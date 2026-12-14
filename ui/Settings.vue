@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import type { DressSheet } from './studio'
+import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { material } from './material'
+import { accents, defaults, type Preferences } from './preferences'
+import Scale from './Scale.vue'
+import Coast from './Coast.vue'
+
+const props = defineProps<{ dress?: DressSheet; initial: Preferences; save: (value: Preferences) => void }>()
+const emit = defineEmits<{close: []; saved: []}>()
+const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
+const page = ref<keyof typeof sections>('reading')
+const draft = reactive({...props.initial})
+const sheet = ref<HTMLElement>()
+let light: ReturnType<DressSheet> | undefined
+onMounted(()=>{
+  if (sheet.value && props.dress) {
+    light=props.dress(sheet.value)
+    light.update(draft)
+  }
+})
+watch(()=>[draft.glass,draft.clarity],()=>light?.update(draft))
+onBeforeUnmount(()=>light?.release())
+const error = ref(false)
+const scene = ref(0)
+// A reversal keeps the view and category, but a discarded draft stays discarded.
+watch(()=>props.initial, value=>{
+  Object.assign(draft,value)
+  error.value=false
+})
+const excerpts = [
+  ['海边的傍晚','最后一班渡轮刚刚离岸。远处的灯塔亮了起来，海面上铺开一道细长的金光。','你沿着堤岸往前走，听见潮水漫过石阶。','走到灯塔下'],
+  ['灯塔下','塔门旁靠着一辆旧自行车。守塔人从窗里探出头，朝你挥了挥手。','回头看时，渡轮已经只剩下一点微光。','沿原路返回']
+] as const
+const sample = computed(() => scene.value ? excerpts[1] : excerpts[0])
+const dirty = computed(() => (Object.keys(draft) as (keyof Preferences)[]).some(k => draft[k] !== props.initial[k]))
+const style = computed(() => ({
+  ...material(draft),
+  '--sample-font': 16 * draft.font / 100 + 'px',
+  '--sample-line': draft.line / 100,
+  '--sample-gap': draft.gap + 'px',
+  '--control-font': 15 * draft.controls / 100 + 'px'
+}))
+function confirm() {
+  try { props.save(draft) } catch { error.value = true; return }
+  emit('saved')
+}
+function resetEdge() {
+  draft.edgeSide = defaults.edgeSide
+  draft.edgeY = defaults.edgeY
+}
+function resetSection() {
+  if (page.value === 'reading') {
+    const {font, line, gap, controls} = defaults
+    Object.assign(draft, {font, line, gap, controls})
+  } else if (page.value==='tools') {
+    resetEdge()
+    draft.edgeEnabled = defaults.edgeEnabled
+    draft.edgeSwipe = defaults.edgeSwipe
+  } else {
+    const {accent, glass, clarity} = defaults
+    Object.assign(draft, {accent, glass, clarity})
+  }
+}
+</script>
+
+<template>
+  <section ref="sheet" class="sheet sw-surface sw-glass" :style="style">
+    <header>
+      <svg class="crest" aria-hidden="true" viewBox="0 0 32 32">
+        <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
+        <path d="m26 2 1.4 3.6L31 7l-3.6 1.4L26 12l-1.4-3.6L21 7l3.6-1.4Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <h1 id="heading">界面设置</h1>
+      <button class="sw-action close" autofocus aria-label="关闭" @click="emit('close')">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+    <nav aria-label="设置分类">
+      <button class="sw-action" v-for="(label,key) in sections" :key="key" :aria-pressed="page===key" @click="page=key">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path v-if="key==='reading'" d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/>
+          <path v-else-if="key==='tools'" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm16 4h-3a5 5 0 0 0 0 10h3M10 9l-3 3 3 3"/>
+          <path v-else d="M12 2C9 6 4.8 10 4.8 14a7.2 7.2 0 0 0 14.4 0C19.2 10 15 6 12 2Zm-3.5 12q0 3 3.5 3.5"/>
+        </svg>{{label}}
+      </button>
+    </nav>
+    <div class="body">
+      <section class="fields" :aria-label="sections[page]">
+        <div class="heading">
+          <h2>{{page==='reading'?'字号与间距':page==='tools'?'贴边工具柄':'颜色与玻璃'}}</h2>
+          <button class="sw-action reset" @click="resetSection">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>恢复本页默认
+          </button>
+        </div>
+        <template v-if="page==='reading'">
+          <Scale field="font" label="正文字号" unit="%" v-model="draft.font"/>
+          <Scale field="controls" label="按钮大小" unit="%" v-model="draft.controls"/>
+          <Scale field="line" label="行距" unit="%" v-model="draft.line"/>
+          <Scale field="gap" label="段落间距" unit=" px" v-model="draft.gap"/>
+        </template>
+        <template v-else-if="page==='tools'">
+          <label class="toggle">显示贴边工具柄<input v-model="draft.edgeEnabled" type="checkbox" role="switch"></label>
+          <label class="toggle">向内轻扫开合<input v-model="draft.edgeSwipe" :disabled="!draft.edgeEnabled" type="checkbox" role="switch"></label>
+          <div class="position">
+            <span>停靠在{{draft.edgeSide==='left'?'左':'右'}}侧</span>
+            <button class="sw-action" @click="resetEdge" :disabled="draft.edgeSide===defaults.edgeSide && draft.edgeY===defaults.edgeY">恢复位置</button>
+          </div>
+          <p class="hint">点按开合，上下拖动调位置。拖过屏幕中线可以换边。隐藏后，可在这里重新开启。</p>
+          <p class="hint">键盘聚焦工具柄后，用方向键移动，按 Esc 收起。</p>
+        </template>
+        <template v-else>
+          <fieldset>
+            <legend>强调色</legend>
+            <div class="colors">
+              <label v-for="([name,color],id) in accents" :key="id">
+                <input type="radio" name="accent" :value="id" v-model="draft.accent" :style="{'--swatch':color}">{{name}}
+              </label>
+            </div>
+          </fieldset>
+          <label class="toggle">Acrylic 玻璃<input v-model="draft.glass" type="checkbox" role="switch"></label>
+          <Scale field="clarity" label="玻璃通透度" unit="%" v-model="draft.clarity" :disabled="!draft.glass"/>
+        </template>
+      </section>
+      <aside aria-label="阅读预览">
+        <Coast/>
+        <div class="sample">
+          <h2>{{sample[0]}}</h2>
+          <p>{{sample[1]}}</p><p>{{sample[2]}}</p>
+          <button class="sw-action" @click="scene=1-scene">{{sample[3]}}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </aside>
+    </div>
+    <footer>
+      <span role="status">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
+      <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
+      <button class="sw-action save" :disabled="!dirty" @click="confirm">保存</button>
+    </footer>
+  </section>
+</template>

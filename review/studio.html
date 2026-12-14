@@ -1,0 +1,61 @@
+<style>
+  .sw-rail,.sw-toolbar {isolation:isolate}
+  .sw-toolbar {position:relative;border-radius:15px}
+  .sw-illustration {position:relative;mask-image:linear-gradient(#000 68%,transparent)}
+  .sw-panorama {height:clamp(226px,35vh,340px)}
+  #weather {display:flex;align-items:center;gap:4px;margin-left:auto}
+  #weather .sw-action {font-size:14px;min-height:44px;padding:0 12px;color:var(--sw-muted)}
+  #weather button[aria-pressed=true] {color:var(--sw-accent);background:var(--sw-tint)}
+  #weather .light {margin-left:12px}
+  #weather~#settings {margin-left:0}
+  @media(max-width:1040px) {
+    .sw-toolbar{flex-wrap:wrap}
+    #weather {order:3;width:100%;justify-content:center}
+    #weather~#settings {margin-left:auto}
+    #weather .sw-action {font-size:13px;padding:0 8px}
+    #weather .light, #weather [data-scene]+.pause {margin-left:auto}
+  }
+  @media(max-width:760px){.sw-panorama {height:clamp(176px,50vw,270px)}}
+</style>
+<nav id="weather" aria-label="海岸光影">
+  <button class="sw-action" data-scene="dusk">暮色</button>
+  <button class="sw-action" data-scene="rain">雨夜</button>
+  <button class="sw-action" data-scene="moon">血月</button>
+  <!-- material-control -->
+  <button class="sw-action pause" aria-label="暂停环境动效" aria-pressed="false">暂停</button>
+</nav>
+<script>
+ const controls=document.querySelector('#weather')
+ opener.before(controls)
+ const studio=SoftWetNext.mountStudio(StoneFreeNext,store,document.querySelector('.sw-illustration'),nodes.sidebar,opener.parentElement,window.MaterialLab)
+ const weather=nodes.sidebar.querySelector('.sw-weather')
+ const sun=weather.innerHTML
+ const icons={
+   rain:'<path d="M9 22a6 6 0 0 1-1-12 9 9 0 0 1 17 1 6 6 0 1 1 2 11H9ZM12 26l-3 6m10-6-3 6m10-6-3 6"/>',
+   moon:'<circle cx="18" cy="18" r="13"/><path d="M4 21h18m-11 4h18M8 14h6"/>'
+ }
+ const scenes=[...controls.querySelectorAll('[data-scene]')]
+ function showScene(value){
+   for (const button of scenes) button.setAttribute('aria-pressed',String(button.dataset.scene===value))
+   weather.innerHTML=value==='dusk'?sun:'<svg aria-hidden="true" viewBox="0 0 36 36" style="color:'+
+     (value==='rain'?'#95d2fc':'#f79485')+'">'+icons[value]+'</svg>'+(value==='rain'?'阵雨　14°':'血月　12°')
+ }
+ showScene('rain')
+ for(const button of scenes) button.onclick=()=>{
+   if(button.getAttribute('aria-pressed')==='true')return
+   studio.select(button.dataset.scene)
+   showScene(button.dataset.scene)
+   window.coastStudio.onchange()
+ }
+ for(const action of studio.light ? ['light','pause'] : ['pause']) {
+   const button=controls.querySelector('.'+action)
+   button.onclick=()=>{
+     const value=button.getAttribute('aria-pressed')!=='true'
+     button.setAttribute('aria-pressed',String(value))
+     if(action==='pause')button.textContent=value?'继续':'暂停'
+     studio[action](value)
+   }
+ }
+ window.coastStudio={dress:studio.dress,night:()=>!controls.querySelector('[data-scene=dusk][aria-pressed=true]')}
+ window.addEventListener('pagehide',e=>{if(!e.persisted)studio.release()})
+</script>

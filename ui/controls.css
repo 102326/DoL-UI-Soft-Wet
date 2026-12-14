@@ -1,0 +1,30 @@
+/* Only our explicitly marked surfaces and controls opt in, including inside Shadow DOM. */
+.sw-surface {
+  --sw-rule:rgb(225 235 255 / .105);
+  --sw-muted:#b3bcc9;
+  --sw-tint:color-mix(in srgb,var(--sw-accent) 14%,transparent);
+  --sw-ink:#edf1f8;
+  --sw-edge:rgb(227 239 255 / .14);
+  color:var(--sw-ink);
+  color-scheme:dark;
+}
+.sw-surface.sw-glass {
+  background:#20232a;
+  border:1px solid var(--sw-edge);
+}
+@supports (backdrop-filter:blur(1px)){
+  .sw-surface.sw-glass {
+    background:linear-gradient(148deg,#f5faff0a,transparent 50%),rgb(26 30 37 / var(--sw-density));
+    backdrop-filter:var(--sw-blur);
+  }
+}
+.sw-surface .sw-action {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid transparent;background:transparent;min-height:44px;min-width:44px;
+  padding:5px 14px;border-radius:12px;color:inherit;cursor:pointer;
+  font:inherit;font-size:var(--sw-action-size,15px);
+}
+.sw-surface .sw-action:disabled{cursor:default;opacity:.55}
+.sw-surface .sw-action:focus-visible{outline:2px solid var(--sw-accent);outline-offset:1px}
+@media(hover:hover){.sw-surface .sw-action:enabled:hover{background-color:#ffffff12}}
+.sw-surface .sw-action:enabled:active{background-color:#ffffff1c}
