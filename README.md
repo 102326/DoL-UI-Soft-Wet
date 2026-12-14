@@ -1,6 +1,8 @@
 # Soft & Wet Next · 阅读、侧栏、设置与贴边工具柄
 
-[跨设备交接](docs/HANDOFF.md) · [架构与设计决议](docs/ARCHITECTURE.md) · [当前中性场景](review.html) · [浏览器验收](test.mts)
+[跨设备交接](docs/HANDOFF.md) · [讨论结论与取舍](docs/DECISIONS.md) · [架构与设计决议](docs/ARCHITECTURE.md) · [原计划和七条评审](docs/DISCUSSION-44.md)
+
+[当前中性场景](review.html) · [浏览器验收](test.mts)
 
 当前研发分支为 `dev/next`，沿用[第二代研发总纲](docs/CHARTER.md)。5.0 工程与 `dev/gen2` 旧工作台已封存。以需求、原生接口和实际行为为依据，独立实现。
 
