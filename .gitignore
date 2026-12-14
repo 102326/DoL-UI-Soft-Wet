@@ -1,0 +1,16 @@
+node_modules/
+dist/
+artifacts/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.local.md
+.env
+.env.*
+.DS_Store
+*.tsbuildinfo
+__pycache__/
+*.zip
+*.ttf
+*.otf
