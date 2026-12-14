@@ -1,6 +1,6 @@
 # Soft & Wet Next · 2026-12-15 Windows → Mac
 
-继续使用私有仓库 `102326/DoL-UI-Soft-Wet` 的 `dev/next`。分支从 `main` 的总纲基线 `7ee3418` 起步。5.0 和 `dev/gen2` 的旧工作台保留作历史对照。先看[研发总纲](CHARTER.md)、[本轮架构与设计决议](ARCHITECTURE.md)和[真实 Loader 记录](LOADER.md)。本批为隔离开发版，无正式发布。
+继续使用私有仓库 `102326/DoL-UI-Soft-Wet` 的 `dev/next`。分支从 `main` 的总纲基线 `7ee3418` 起步。5.0 保留作历史对照。原 `dev/gen2` 工作台退出研发，相关经验见[验收案例](DECISIONS.md#旧工作台留下的验收案例)。先看[研发总纲](CHARTER.md)、[本轮架构与设计决议](ARCHITECTURE.md)和[真实 Loader 记录](LOADER.md)。本批为隔离开发版，无正式发布。
 
 想接着讨论设计，先看[讨论结论与取舍](DECISIONS.md)。需要核对早期方案、反例及其出处时，可离线阅读[第 44 号议题和七条评审](DISCUSSION-44.md)。其中的早期待办按当时状态保存。
 
