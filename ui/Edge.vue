@@ -174,13 +174,25 @@ function leave(){
   open.value=false
   visible.value=false
 }
+let refreshTargets: (()=>void)|undefined
+defineExpose({refresh:()=>refreshTargets?.()})
 function observe() {
   const events=new AbortController()
   const {signal}=events
   const observer=new ResizeObserver(schedule)
   observer.observe(doc.body)
-  const {controls,reading}=tools.avoid()
-  for (const node of [...controls,...reading]) observer.observe(node)
+  // Equal-height passage replacements don't resize the body. Rebind only changed
+  // targets and recalculate once even if the same controls merely moved.
+  let watched=new Set<HTMLElement>()
+  refreshTargets=()=>{
+    const {controls,reading}=tools.avoid()
+    const next=new Set([...controls,...reading])
+    for(const node of watched) if(!next.has(node)) observer.unobserve(node)
+    for(const node of next) if(!watched.has(node)) observer.observe(node)
+    watched=next
+    schedule()
+  }
+  refreshTargets()
   win.addEventListener('resize',resize,{signal})
   win.addEventListener('blur',leave,{signal})
   doc.addEventListener('visibilitychange',leave,{signal})
@@ -189,6 +201,7 @@ function observe() {
   doc.addEventListener('focusin',outside,{signal,capture:true})
   doc.addEventListener('toggle',schedule,{signal,capture:true})
   return ()=>{
+    refreshTargets=undefined
     events.abort()
     observer.disconnect()
     win.cancelAnimationFrame(frame)

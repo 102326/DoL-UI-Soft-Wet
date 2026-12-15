@@ -38,6 +38,34 @@ try{
   await mount('0.5.12.13',undefined,'1.0.0');await empty()
   await mount('0.5.12.13')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
+  // Same root, same document height, new action under the old grip. ResizeObserver
+  // cannot signal a position change if all observed boxes kept their sizes.
+  const settle=()=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
+  await settle()
+  const oldY=await page.locator('.grip').evaluate(el=>el.getBoundingClientRect().top+42)
+  const height=await page.evaluate(()=>document.body.scrollHeight)
+  await page.evaluate(y=>{
+    const action=document.createElement('button')
+    action.id='new-action'
+    action.textContent='new action'
+    action.style.cssText='position:fixed;right:0;width:100px;height:44px;top:'+(y-22)+'px'
+    action.onclick=()=>{action.dataset.clicked='once'}
+    document.querySelector('#passages')!.replaceChildren(action)
+    document.dispatchEvent(new Event('test:passage'))
+  },oldY)
+  await settle()
+  assert.equal(await page.evaluate(()=>document.body.scrollHeight),height)
+  assert.equal(await page.evaluate(y=>document.elementFromPoint(innerWidth-16,y)?.id,oldY),
+    'new-action','a same-height passage must remain clickable under the previous grip position')
+  await page.mouse.click(page.viewportSize()!.width-16,oldY)
+  assert.equal(await page.locator('#new-action').getAttribute('data-clicked'),'once')
+  await page.evaluate(()=>{
+    document.querySelector('#new-action')!.remove()
+    document.dispatchEvent(new Event('test:passage'))
+  })
+  await settle()
+  assert.ok(Math.abs(await page.locator('.grip').evaluate(el=>el.getBoundingClientRect().top+42)-oldY)<1,
+    'unblocked grip should return to its saved position')
   await page.evaluate(()=>{
     document.querySelector('#story-caption')!.remove()
     document.dispatchEvent(new Event('test:passage'))

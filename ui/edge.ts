@@ -26,6 +26,10 @@ export function mountEdge(layer: typeof createLayer, store: PreferenceStore, too
     try { app.unmount() } finally { host.dispose() }
   }
   owners.set(anchor,dispose)
-  try { app.mount(host.slot) } catch (e) { dispose(); throw e }
-  return dispose
+  try {
+    const view=app.mount(host.slot)
+    return Object.assign(dispose,{refresh(){
+      if(owners.get(anchor)===dispose && 'refresh' in view && typeof view.refresh==='function')view.refresh()
+    }})
+  } catch (e) { dispose(); throw e }
 }

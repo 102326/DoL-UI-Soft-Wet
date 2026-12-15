@@ -118,7 +118,7 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
     changes.observe(caption,{childList:true})
     undo.push(()=>{changes.disconnect();state.disconnect()})
     watch()
-    undo.push(mountEdge(host.createLayer,store,{
+    const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,
       actions:{
         settings:settings.openFrom,
@@ -130,8 +130,9 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
         controls:[...document.querySelectorAll<HTMLElement>('#ui-bar button, #passages :is(button,a,input,select,textarea)')],
         reading:[...passages.querySelectorAll<HTMLElement>('.passage > :is(p,h1,h2)')]
       })
-    }))
-    return {nodes,release,refresh(){syncCaption();watch()}}
+    })
+    undo.push(edge)
+    return {nodes,release,refresh(){syncCaption();watch();edge.refresh()}}
   } catch(error){release();throw error}
 }
 

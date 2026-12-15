@@ -11,5 +11,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["**/*.ts", "**/*.mts", "**/*.vue"]
+  "include": ["**/*.ts", "**/*.mts", "**/*.vue"],
+  "exclude": ["node_modules", "dist", "artifacts"]
 }
