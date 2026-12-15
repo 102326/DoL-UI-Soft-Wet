@@ -3,39 +3,45 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
+import type { StoneFree,PanelContent,PanelHandle,Palette } from './sdk/connect'
 
 const folder=resolve(import.meta.dirname,'dist/mods')
 const script=(id:string)=>{
   const boot=JSON.parse(readFileSync(resolve(folder,id,'boot.json'),'utf8'))
   return {code:readFileSync(resolve(folder,id,boot.scriptFileList[0]),'utf8'),version:String(boot.version)}
 }
-const host=script('StoneFreeHost'),ui=script('DoLGameUI')
+const host=script('StoneFreeNext'),ui=script('SoftWetNext')
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage({offline:true})
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   const shell='<div id="ui-bar"><button id="ui-bar-toggle"></button><div id="ui-bar-body"><div id="story-caption"></div></div></div><div id="story"><div id="passages"><div class="passage">test</div></div></div>'
-  async function mount(version:string,order=['StoneFreeHost','DoLGameUI'],hostVersion=host.version){
+  async function mount(version:string,order=['StoneFreeNext','SoftWetNext'],hostVersion=host.version){
     await page.goto('about:blank')
     await page.setContent(shell)
     await page.evaluate(({version,order,hostVersion,uiVersion})=>{
       Object.assign(window,{
         StartConfig:{version},
-        modUtils:{getModListName:()=>order,getMod:(id:string)=>({version:id==='StoneFreeHost'?hostVersion:uiVersion})},
+        modUtils:{getModListName:()=>order,getMod:(id:string)=>({version:id==='StoneFreeNext'?hostVersion:uiVersion})},
         jQuery:()=>({
-          on:(_:string,f:()=>void)=>document.addEventListener('test:passage',f),
-          off:(_:string,f:()=>void)=>document.removeEventListener('test:passage',f)
+          on:(event:string,f:()=>void)=>document.addEventListener(event.startsWith(':passageinit')?'test:leave':'test:passage',f),
+          off:(event:string,f:()=>void)=>document.removeEventListener(event.startsWith(':passageinit')?'test:leave':'test:passage',f)
         })
       })
     },{version,order,hostVersion,uiVersion:ui.version})
     await page.addScriptTag({content:host.code})
-    await page.addScriptTag({content:ui.code})
+    if(order.includes('SoftWetNext'))await page.addScriptTag({content:ui.code})
   }
   const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,.grip').count(),0)
   for(const version of ['0.5.13.0','0.5.14.0','0.5.12.130','']){await mount(version);await empty()}
-  await mount('0.5.12.13',['DoLGameUI','StoneFreeHost']);await empty()
+  await mount('0.5.12.13',['SoftWetNext','StoneFreeNext']);await empty()
   await mount('0.5.12.13',undefined,'1.0.0');await empty()
+  await mount('0.5.12.13',undefined,'0.1.1');await empty() // live script still 0.1.0
+  await mount('0.5.12.13',['StoneFreeNext','StoneFreeNext','SoftWetNext']);await empty()
+  await mount('0.5.12.13',['StoneFreeNext','SoftWetNext','SoftWetNext']);await empty()
+  await mount('0.5.12.13',['StoneFreeHost','StoneFreeNext','SoftWetNext']);await empty()
+  assert.equal(await page.locator('#sf-dependency').count(),1)
   await mount('0.5.12.13')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   // Same root, same document height, new action under the old grip. ResizeObserver
@@ -79,6 +85,81 @@ try{
   })
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   assert.equal(await page.locator('.grip').count(),1)
+  await mount('0.5.12.13',['StoneFreeNext'])
+  await page.emulateMedia({reducedMotion:'reduce'})
+  // External authors may register their own panel while the product mounts.
+  // Only one attachment owns each button. A torn-down child cannot close its successor.
+  const lifecycle=await page.evaluate(()=>{
+    const api:StoneFree=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    let mounts=0,closes=0,widgets=0,disposeCount=0
+    const openings:PanelContent[]=[]
+    const enter=()=>document.dispatchEvent(new Event('test:passage'))
+    const press=(id:string)=>document.getElementById(id)!.click()
+    const focus=()=>document.activeElement?.id
+    let publish!:(palette:Palette)=>void
+    let child!:PanelHandle
+    const release=api.registerInterface({
+      id:'ink',title:'读本',entry:{id:'ink-button',title:'阅读'},
+      mount(_button,_nodes,theme){
+        mounts++
+        if(mounts>1)throw Error('Recursive attach')
+        publish=theme
+        child=api.registerPanel({id:'ink-tool',title:'书签',render(ctx){
+          openings.push(ctx)
+          ctx.signal.addEventListener('abort',()=>closes++)
+        }})
+        return {dispose(){disposeCount++;child.dispose()}}
+      }
+    })
+    const counts=[mounts]
+    Object.assign(window,{Wikifier:class {
+      constructor(node:HTMLElement){
+        const action=document.createElement('button')
+        action.id='nested'
+        action.onclick=()=>child.open(action)
+        node.append(action)
+        widgets++
+      }
+    }})
+    const outer=api.registerPanel({id:'test-panel',title:'手记',widget:'testNotes'})
+    press('test-panel')
+    press('nested')
+    const first=openings[0]!
+    first.close()
+    const returned=focus()
+    press('nested')
+    first.close()
+    const liveAfterStale=!openings[1]!.signal.aborted
+    openings[1]!.close()
+    const before=document.querySelector<HTMLElement>('[data-sf-widget]')!
+    const tone={accent:'#aabbcc',surface:'#191a20',text:'#fdfdfd'}
+    publish(tone)
+    const shared=before.style.getPropertyValue('--sf-accent')
+    const caption=document.querySelector('#story-caption')!
+    caption.innerHTML='<div id="storyCaptionContent"><div id="overlayButtons"></div></div>'
+    enter()
+    const kept=before.isConnected && document.querySelectorAll('#test-panel').length===1
+    const beforeLeave=widgets
+    document.dispatchEvent(new Event('test:leave'))
+    const cleared=!before.isConnected
+    enter()
+    outer.open()
+    const afterLeave=widgets
+    release()
+    release()
+    publish(tone)
+    const next=document.querySelector<HTMLElement>('[data-sf-widget]')!
+    const restored=next.style.getPropertyValue('--sf-accent')
+    outer.dispose()
+    outer.open()
+    window.dispatchEvent(new PageTransitionEvent('pagehide'))
+    enter()
+    counts.push(mounts,disposeCount,closes)
+    return {counts,returned,liveAfterStale,shared,kept,cleared,beforeLeave,afterLeave,restored,
+      remaining:document.querySelectorAll('#test-panel,#ink-tool,#sf-choose,[data-sf-widget]').length}
+  })
+  assert.deepEqual(lifecycle,{counts:[1,1,1,2],returned:'nested',liveAfterStale:true,shared:'#aabbcc',kept:true,
+    cleared:true,beforeLeave:1,afterLeave:2,restored:'#aad0eb',remaining:0})
   assert.deepEqual(errors,[])
-  console.log('PASS neutral only: unknown builds, load order, mismatch, missing caption, reattach once')
+  console.log('PASS neutral only: version/order, grip, reattach, nested focus, stale close, theme, Widget and disposal')
 }finally{await browser.close()}

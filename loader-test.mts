@@ -16,16 +16,24 @@ const builds=['9ecc02d91e481054bed564a4fe1975dd5c2e38edc051e9fac350ae5bebe282a5'
   'b2d2dc5902ed6009f574024ba5d1d0484a91d501d75263d91ae7815e5d8f6b02']
 assert.ok(builds.includes(source),'Unexpected HTML input')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const sums=readFileSync(resolve(folder,'SHA256SUMS.txt'),'utf8').trim().split('\n')
-const names=['StoneFreeHost','DoLGameUI']
-const expected=names.map((name,i)=>{
-  const boot=JSON.parse(readFileSync(resolve(folder,name,'boot.json'),'utf8'))
-  const file=name+'-'+boot.version+'.mod.zip'
-  const zip=hash(readFileSync(resolve(folder,file)))
-  assert.equal(sums[i],zip+'  '+file)
-  return {name,version:boot.version as string,zip,script:hash(readFileSync(resolve(folder,name,boot.scriptFileList[0])))}
-})
-assert.equal(sums.length,2)
+const authorTest=process.argv.includes('--extensions')
+const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
+const names=[framework,ui]
+const files=new Map<string,string>()
+function packages(dir:string,ids:string[]){
+  const sums=readFileSync(resolve(dir,'SHA256SUMS.txt'),'utf8').trim().split('\n')
+  assert.equal(sums.length,ids.length)
+  return ids.map((name,i)=>{
+    const boot=JSON.parse(readFileSync(resolve(dir,name,'boot.json'),'utf8'))
+    const file=name+'-'+boot.version+'.mod.zip'
+    const zip=hash(readFileSync(resolve(dir,file)))
+    assert.equal(sums[i],zip+'  '+file)
+    files.set(name,resolve(dir,file))
+    return {name,version:boot.version as string,zip,script:hash(readFileSync(resolve(dir,name,boot.scriptFileList[0])))}
+  })
+}
+const expected=packages(folder,names)
+if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const browser=await chromium.launch({channel:'chrome'})
 const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block'})
 let p=await context.newPage()
@@ -46,8 +54,9 @@ const failures:string[]=[]
 let inactive=0, deps=0
 context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
-  if(m.text().includes('[Soft & Wet Next] Inactive:'))inactive++
-  if(/DependenceChecker.*DoLGameUI/.test(m.text()))deps++
+  if(m.text().includes('[Stone Free] Inactive:'))inactive++
+  if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
+  if(/DependenceChecker.*SoftWetNext/.test(m.text()))deps++
 })
 await context.addInitScript(()=>{
   window.addEventListener('unhandledrejection',e=>{
@@ -87,7 +96,13 @@ type Game=Window & {
   StartConfig:{version:string}
   modUtils:{version:string;getModListName():string[];getModZip:(id:string)=>RecordOfMod}
 }
-async function start(ids:string[],reload=true){
+async function install(ids:string[]){
+  await manage()
+  await manager.locator('#MyConfig_field_AddMod_I').setInputFiles(ids.map(id=>files.get(id)!))
+  await manager.locator('#MyConfig_field_AddMod_b').click()
+  for(const name of ids)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
+}
+async function start(ids:string[],reload=true,primary=ids.includes(ui)&&ids.includes(framework)?ui:'native'){
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
   else await p.goto(url,{waitUntil:'domcontentloaded'})
   await p.waitForSelector('#passage-start',{timeout:30000})
@@ -125,23 +140,22 @@ async function start(ids:string[],reload=true){
       }finally{db.close()}
     }
     return {game:StartConfig.version,loader:modUtils.version,order,entries}
-  },names)
+  },[framework,ui,notes,reader])
   assert.equal(result.game,'0.5.12.13')
   assert.equal(result.loader,'2.101.1')
   assert.deepEqual(result.order,ids)
-  assert.deepEqual(result.entries,expected.filter(m=>ids.includes(m.name)))
-  const paired=ids.length===2
+  assert.deepEqual(result.entries,ids.map(id=>expected.find(m=>m.name===id)))
+  const paired=primary===ui
+  assert.equal(await p.locator('#sf-reader-mode').count(),primary===reader?1:0)
+  assert.equal(await p.locator('[data-sf-paper]').count(),primary===reader?2:0)
+  assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)?1:0)
   assert.equal(await opener.count(),paired?1:0)
   assert.equal(await grip.count(),paired?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),paired?2:0)
   check('Loader '+result.loader+' / '+result.game+' · '+(ids.join(' → ')||'native'))
 }
-try {
-  await start([],false)
-  await manage()
-  await manager.locator('#MyConfig_field_AddMod_I').setInputFiles(sums.map(line=>resolve(folder,line.split('  ')[1]!)))
-  await manager.locator('#MyConfig_field_AddMod_b').click()
-  for(const name of names)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
+async function gamePair(){
+  await install(names)
   await start(names)
   await opener.click()
   await modal.waitFor()
@@ -202,19 +216,146 @@ try {
   ;({opener,grip,modal,manager,removeList}=controls())
   await start(names,false)
   await manage()
-  await remove('StoneFreeHost')
-  await start(['DoLGameUI'])
+  await remove('StoneFreeNext')
+  await start(['SoftWetNext'])
   assert.ok(inactive && deps)
+  assert.equal(await p.locator('#sf-dependency').count(),1,'loader warning must have a player-facing counterpart')
+  await p.locator('#sf-dependency summary').click()
+  assert.match(await p.locator('#sf-dependency').innerText(),/StoneFreeNext/)
   check('UI alone: dependency warning and no UI mount')
   await manage()
-  await remove('DoLGameUI')
+  await remove('SoftWetNext')
   await start([])
   assert.equal(await p.locator('[data-sw-next-tools]').count(),0)
   check('Pair removed; native layout')
+}
+async function extensions(){
+  const tools=[framework,notes]
+  const both=[...tools,ui]
+  const all=[...both,reader]
+  const travel=()=>p.locator('#sf-travel-notes')
+  const sheet=()=>p.locator('[data-sf-widget="sf-travel-notes"]')
+  const trips=()=>p.evaluate(()=>Reflect.get(window,'sfTravelVisits')??0)
+  const accent=()=>sheet().evaluate(el=>getComputedStyle(el).getPropertyValue('--sf-accent').trim())
+  async function open(count:number,color:string) {
+    await travel().click()
+    await sheet().waitFor()
+    assert.equal(await modal.count(),1)
+    assert.equal(await sheet().locator('#sf-trip-count').textContent(),String(count))
+    assert.equal(await trips(),count)
+    assert.equal(await accent(),color)
+  }
+  async function back(){
+    await p.keyboard.press('Escape')
+    await modal.waitFor({state:'hidden'})
+    await p.waitForFunction("document.activeElement?.id==='sf-travel-notes'")
+    assert.equal(await sheet().count(),0)
+  }
+  async function toStart2(){
+    const enter=p.locator('#passages button').filter({hasText:/Start Game!/i})
+    // Simulate an external game action behind a modal, using the real button
+    // and SugarCube passage events. A user cannot tap through the backdrop.
+    await enter.evaluate(b=>(b as HTMLButtonElement).click())
+    await p.locator('#passage-start2').waitFor()
+    await modal.waitFor({state:'hidden'})
+    assert.equal(await sheet().count(),0)
+    assert.equal(await travel().count(),1)
+    assert.equal(await trips(),1)
+    await travel().waitFor()
+  }
+  async function title(ids:string[],primary:string){
+    await p.close()
+    p=await context.newPage()
+    ;({opener,grip,modal,manager,removeList}=controls())
+    await start(ids,false,primary)
+  }
+  async function select(id:string) {
+    await p.locator('#sf-choose').click()
+    await modal.getByRole('combobox').selectOption(id)
+    await modal.getByRole('button',{name:'下次启动生效'}).click()
+    await modal.getByRole('button',{name:'已保留进度，立即重载'}).waitFor()
+    await p.keyboard.press('Escape')
+    await modal.waitFor({state:'hidden'})
+  }
+
+  await install(tools)
+  await start(tools)
+  assert.equal(await trips(),0)
+  await open(1,'#aad0eb')
+  await sheet().locator('input').fill('海岸')
+  await p.setViewportSize({width:390,height:760})
+  await sheet().getByRole('button',{name:'标记到访'}).click()
+  assert.equal(await sheet().locator('#sf-trip-result').textContent(),'已到访')
+  assert.equal(await sheet().locator('input').inputValue(),'海岸')
+  assert.ok(await modal.evaluate(n=>n.getBoundingClientRect().left>=0 && n.getBoundingClientRect().right<=innerWidth
+    && n.scrollWidth<=n.clientWidth+1))
+  assert.equal(await trips(),1)
+  await p.setViewportSize({width:1280,height:800})
+  await toStart2()
+  await open(2,'#aad0eb')
+  await back()
+  check('No product: Widget once, real replace, 390 px input, native Start2 while open, reopened and refocused')
+
+  await title(tools,'native')
+  await install([ui])
+  await start(both)
+  await open(1,'#8fc9fc')
+  await back()
+  await opener.click()
+  await modal.getByRole('button',{name:'界面外观'}).click()
+  await modal.locator('label').filter({hasText:'松绿'}).click()
+  await modal.locator('.save').click()
+  await modal.waitFor({state:'hidden'})
+  await p.waitForFunction("document.activeElement?.id==='sw-next-settings'")
+  await open(2,'#8dd5bd')
+  await back()
+  assert.equal(await trips(),2)
+  check('Soft & Wet: saved accent reached same tool, one Escape per sheet and original focus')
+
+  await install([reader])
+  await start(all,true,'native')
+  await select(reader)
+  assert.equal(await p.locator('[data-sf-paper],[data-sw-next]').count(),0)
+  await start(all,true,reader)
+  const wide=p.locator('#sf-reader-mode')
+  await wide.click()
+  assert.equal(await p.locator('#passages').getAttribute('data-sf-paper'),'wide')
+  await open(1,'#f6ca91')
+  await toStart2()
+  assert.equal(await wide.getAttribute('aria-pressed'),'true')
+  await open(2,'#f6ca91')
+  await back()
+  check('Both installed: native until chosen, TS reader alone active, live Widget and passage cleanup')
+  await title(all,reader)
+  await select('native')
+  await start(all,true,'native')
+  await open(1,'#aad0eb')
+  await back()
+  await manage()
+  await remove(ui)
+  await start([...tools,reader],true,'native')
+  await select(reader)
+  await start([...tools,reader],true,reader)
+  await open(1,'#f6ca91')
+  await back()
+  await manage()
+  await remove(reader)
+  await start(tools)
+  await open(1,'#aad0eb')
+  await back()
+  assert.equal(await p.locator('#sf-choose').count(),0)
+  check('Explicit native, no Soft & Wet, removed active product: travel tool remains usable')
+  assert.equal(inactive,0)
+  assert.equal(deps,0)
+}
+try{
+  await start([],false)
+  if(authorTest)await extensions()
+  else await gamePair()
   assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
   const report={source,chrome:browser.version(),expected,events,thermometer}
   console.log(report)
-  writeFileSync(resolve(folder,'../loader-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
+  writeFileSync(resolve(folder,'../loader-'+(authorTest?'extensions-':'pair-')+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
   server.close()

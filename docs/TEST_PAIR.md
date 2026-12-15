@@ -1,7 +1,9 @@
-# Soft & Wet Next · 隔离试用双包
+# Stone Free 与 Soft & Wet · 隔离开发预览
 
-此包用于独立开发环境。只在新的浏览器配置中试用，使用原生 Mod 管理器先添加 StoneFreeHost，再添加同版本 DoLGameUI，重新载入。技术名与既有发行版相同，请勿混装或覆盖日常配置。UI 仅在识别到匹配的 Host 与已接入的游戏版本后挂载。
+仅用于独立测试配置，目标为 DoL 0.5.12.13 与 ModLoader 2.101.1。请保留日常配置。预览包有独立技术名，不能与 StoneFreeHost、DoLGameUI 同时启用。
 
-本批目标为 DoL 0.5.12.13、ModLoader 2.101.1。侧栏「界面设置」可保存阅读和外观偏好、找回工具柄。菜单只提供当前页面已识别的原生动作。卸载时在 Mod 管理器移除两包后重新载入，恢复原生页面。隔离测试偏好仅存在此来源的浏览器存储，不读取旧产品的设置。
+1. 在原生 Mod 管理器中先导入 StoneFreeNext 0.1.0。
+2. 按需添加 SoftWetNext 0.0.2、SFTravelNotes 0.0.1 或 SFPlainReader 0.0.1。三者都需要 StoneFreeNext 0.1.x，可以分开试用。SoftWetNext 含 Vue，包内附 Vue-LICENSE.txt。
+3. 重新载入，从侧栏打开「旅行笔记」或「界面设置」。同时启用两套主界面时，首次显示原版。通过「选择主界面」保存选择，下次启动生效。请先保留游戏进度再重载。
 
-Stone Free 提供界面能力，Soft & Wet 提供设置与游戏适配。UI 内含 Vue，许可见 Vue-LICENSE.txt。
+旅行笔记是演示工具，关闭即放弃输入。纸页阅读用于演示另一套主界面。要回到原版，先在「选择主界面」选原版，再按需从管理器移除工具和界面，最后移除 StoneFreeNext 并重新载入。

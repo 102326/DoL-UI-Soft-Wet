@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>海岸邮局 · Stone Free 离线试用</title>
+<style>
+:root { color-scheme:dark; font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif; color:#dce1e9; background:#15171b }
+* { box-sizing:border-box }
+body { margin:0; display:grid; grid-template-columns:258px minmax(0,1fr); grid-template-rows:1fr; min-height:100dvh }
+button { color:inherit; background:transparent; font:inherit; border:1px solid transparent; cursor:pointer; min-height:44px; border-radius:10px }
+button:focus-visible { outline:2px solid #91cfff; outline-offset:2px }
+button:hover { background:#ffffff0b }
+#ui-bar { background:#1b1e23; padding:24px 14px; border-inline-end:1px solid #ffffff12 }
+#ui-bar-toggle { display:flex; align-items:center; gap:12px; padding:0 10px; width:100%; font-size:1.15rem; font-weight:600 }
+#ui-bar-toggle::after { content:'⌄'; margin-left:auto; color:#9da2ad }
+#ui-bar-toggle[aria-expanded=false]::after { content:'›' }
+#ui-bar-toggle svg { width:27px; color:#9ac5dc }
+#overlayButtons { margin:30px 6px 24px; padding-bottom:20px; border-bottom:1px solid #ffffff14 }
+#overlayButtons button { width:100%; text-align:left; padding:0 12px; margin:2px 0; color:#b1b7c3 }
+#overlayButtons button[aria-pressed=true] { background:#ffffff0c; color:#f1f3f7 }
+#overlayButtons span { font:12px monospace; margin-right:1em; color:#8b97a9 }
+#storyCaptionContent>button { background:#ffffff05; border:1px solid #ffffff12; width:calc(100% - 16px); margin:6px 8px }
+aside p { font-size:.85em; line-height:1.9; color:#a3abb8; margin:22px 12px }
+main { width:min(100%,900px); margin-inline:auto; padding:28px clamp(28px,6vw,80px) 48px }
+main header, footer { display:flex; justify-content:space-between; align-items:center; gap:10px; color:#a7aebc; font-size:14px }
+main header { margin:6px 0 30px }
+#mode { color:#d9dfe6 }
+.sw-panorama { width:100%; height:clamp(156px,22vw,240px); display:block; border-radius:16px }
+h1 { font-size:clamp(1.7em,3vw,2.4em); font-weight:620; line-height:1.25; margin:.45em 0 .65em; color:#f2f3f6; text-wrap:balance }
+time { display:block; margin-top:26px; font:13px/1.5 ui-monospace,monospace; letter-spacing:.09em; color:#e3b986 }
+.passage p { margin:.6em 0 }
+blockquote { margin:24px 0; border-inline-start:2px solid #c29466; padding-inline-start:18px; color:#d9c4a5; overflow-wrap:anywhere; white-space:pre-wrap }
+footer { padding-top:16px; border-top:1px solid #ffffff14 }
+footer button { color:#afd0ed; padding:0 14px }
+@media (max-width:760px){
+  body { display:block }
+  #ui-bar { padding:10px 16px; border-bottom:1px solid #ffffff14 }
+  #ui-bar-body { margin-bottom:6px }
+  #overlayButtons { display:flex; margin:10px 0; padding-bottom:10px }
+  aside p { display:none }
+  #storyCaptionContent {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #storyCaptionContent>button {margin-block:3px}
+  #overlayButtons,#sf-postcard,#storyCaptionContent:not(:has(#sw-next-settings,#sf-reader-mode)) #sf-choose {grid-column:1/-1}
+  #storyCaptionContent>#sf-postcard {order:2}
+  main { padding:14px 22px 32px }
+  main header { margin:2px 0 12px }
+}
+</style>
+<aside id="ui-bar">
+  <button id="ui-bar-toggle" aria-expanded="true" aria-controls="ui-bar-body">
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">
+      <path d="M2 8h28v17H2zM2 8l14 11L30 8M2 25l10-9m8 0 10 9"/>
+    </svg>海岸邮局
+  </button>
+  <div id="ui-bar-body">
+    <div id="story-caption"><div id="storyCaptionContent">
+      <nav id="overlayButtons" aria-label="地点">
+        <button aria-pressed="true"><span>01</span>旧码头</button>
+        <button aria-pressed="false"><span>02</span>灯塔下</button>
+      </nav>
+    </div></div>
+    <p>试试「选择主界面」。重载后再写一张明信片，看看窗口颜色和阅读排版的变化。</p>
+  </div>
+</aside>
+<main id="story">
+  <header><span>Stone Free　/　离线试用</span><span id="mode"></span></header>
+  <!-- panorama -->
+  <div id="passages"><article class="passage">
+    <time>17:40　·　旧码头</time>
+    <h1>末班船离岸之前</h1>
+    <p>邮局的窗开着，海风从窗台上吹落几张空白的明信片。收信人那一栏，只印了一枚小小的灯塔。</p>
+    <p>邮差把最后一张递给你。离收件还有十分钟。</p>
+  </article></div>
+  <blockquote id="message" aria-live="polite">明信片背面还空着。</blockquote>
+  <footer><span>内容仅在本页保留</span><button id="next">走向灯塔　→</button></footer>
+</main>
+<template id="postcard">
+  <style>
+    .paper-entry {display:grid;gap:12px}
+    .paper-entry textarea {box-sizing:border-box;font:inherit;color:inherit;background:#0002;border:1px solid #ffffff26;
+      width:100%;resize:vertical;line-height:1.65;padding:14px;min-height:96px;border-radius:12px}
+    .paper-entry small {color:var(--sf-text);opacity:.75}
+    .paper-entry button {justify-self:end;background:color-mix(in srgb,var(--sf-accent) 11%,transparent)}
+    .paper-entry button:disabled {opacity:.45;cursor:default}
+  </style>
+  <div class="paper-entry">
+    <label for="lines">写给远方的人</label>
+    <textarea id="lines" maxlength="140" rows="4"></textarea>
+    <small>关窗保留草稿，重新载入后清空。</small>
+    <button data-keep>写在背面</button>
+  </div>
+</template>
+<script>
+// Only the offline page supplies these four anchors. No Loader, game or Widget interpreter.
+const versions=/* versions */
+window.StartConfig={version:'0.5.12.13'}
+window.modUtils={getModListName:()=>Object.keys(versions),getMod:id=>({version:versions[id]})}
+window.jQuery=node=>({
+  on:(list,fn)=>list.split(' ').forEach(name=>node.addEventListener(name.split('.')[0],fn)),
+  off:(list,fn)=>list.split(' ').forEach(name=>node.removeEventListener(name.split('.')[0],fn))
+})
+const toggle=document.querySelector('#ui-bar-toggle')
+toggle.onclick=()=>{
+  const body=document.querySelector('#ui-bar-body')
+  body.hidden=!body.hidden
+  toggle.setAttribute('aria-expanded',String(!body.hidden))
+}
+const story=document.querySelector('#passages'),home=story.firstElementChild
+const other=document.createElement('article')
+other.className='passage'
+other.innerHTML='<time>17:50　·　灯塔下</time><h1>第一束光</h1><p>船笛响过两声。灯塔把金黄的光铺在海面上，像一条蜿蜒的小路。</p><p>邮差收起了帆布袋。明天还会有船从这里出发。</p>'
+const stops=Array.from(document.querySelectorAll('#overlayButtons button'))
+const next=document.querySelector('#next')
+function visit(where){
+  document.dispatchEvent(new Event(':passageinit'))
+  story.replaceChildren(where?other:home)
+  stops.forEach((el,i)=>el.setAttribute('aria-pressed',String(where===i)))
+  next.textContent=where?'返回码头　→':'走向灯塔　→'
+  document.dispatchEvent(new Event(':passageend'))
+}
+stops.forEach((el,i)=>el.onclick=()=>visit(i))
+next.onclick=()=>visit(story.contains(home)?1:0)
+</script>
+<!-- bundles -->
+<script>
+document.dispatchEvent(new Event(':storyready'))
+document.querySelector('#mode').textContent=story.hasAttribute('data-sf-paper')?'纸页阅读':
+    story.hasAttribute('data-sw-next')?'Soft & Wet':'原版布局'
+</script>
+</html>

@@ -4,10 +4,13 @@ import vue from '@vitejs/plugin-vue'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { relative, isAbsolute, resolve } from 'node:path'
 
-const version = '0.0.1-next.1'
+const framework='StoneFreeNext'
+const product='SoftWetNext'
+const hostVersion='0.1.0'
+const uiVersion='0.0.2'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
-async function compile(side: 'host'|'ui', entry: string, name: string) {
+async function compile(side: 'host'|'ui'|'examples', entry: string, name: string, version=uiVersion) {
   const modules = new Set<string>()
   const bundle = await build({
     root, configFile: false, publicDir: false, envFile: false,
@@ -18,7 +21,8 @@ async function compile(side: 'host'|'ui', entry: string, name: string) {
           if (id.startsWith('\0')) continue
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
           const vueModule = side === 'ui' && /^node_modules\/(@vue\/|vue\/)/.test(file)
-          if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule))
+          const sdk = side !== 'host' && file==='sdk/connect.ts'
+          if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule && !sdk))
             this.error('Unexpected dependency in '+side+': '+file)
           modules.add(file)
         }
@@ -36,7 +40,7 @@ async function compile(side: 'host'|'ui', entry: string, name: string) {
   return {code:script.code, modules:[...modules].sort()}
 }
 
-const host = await compile('host','dialog.ts','StoneFreeNext')
+const host = await compile('host','dialog.ts','StoneFreeNext',hostVersion)
 const ui = await compile('ui','index.ts','SoftWetNext')
 const coast = await readFile(resolve(root, 'review/coast.svg'), 'utf8')
 const demo = (await readFile(resolve(root, 'review.html'), 'utf8')).replace('<!-- panorama -->', coast)
@@ -56,25 +60,53 @@ await writeFile(resolve(out,'material-lab.html'),page.replace('<!-- studio -->',
   '<script>'+lab.code.replaceAll('</script','<\\/script')+'</script>'+compare))
 
 if (process.argv.includes('--mods')) {
-  for(const [id,side,entry] of [['StoneFreeHost','host','loader.ts'],['DoLGameUI','ui','game.ts']] as const) {
-    const {code,modules}=await compile(side,entry,id+'NextEntry')
-    const dir=resolve(out,'mods',id)
+  const examples=process.argv.includes('--examples')
+  const local=new Map<string,{version:string;code:string}>()
+  const targets=[
+    [framework,'host','loader.ts',hostVersion,'stone-free-next.js'],
+    [product,'ui','game.ts',uiVersion,'soft-wet-next.js'],
+    ['SFTravelNotes','examples','notes.ts','0.0.1','sf-travel-notes.js'],
+    ['SFPlainReader','examples','reader.ts','0.0.1','sf-plain-reader.js']
+  ] as const
+  for(const [id,side,entry,version,script] of targets) {
+    if(side==='examples'&&!examples)continue
+    const {code,modules}=await compile(side,entry,id+'Entry',version)
+    if(examples && id!=='SFTravelNotes')local.set(id,{version,code})
+    const folder=side==='examples'?'examples':'mods'
+    const dir=resolve(out,folder,id)
     await mkdir(dir,{recursive:true})
     const dependenceInfo=[{modName:'ModLoader',version:'^2.101.1'}]
-    if(side==='ui')dependenceInfo.push({modName:'StoneFreeHost',version})
+    if(side!=='host')dependenceInfo.push({modName:framework,version:'^0.1.0'})
     const additionFile=['README.md']
     if(side==='ui'){
       additionFile.push('Vue-LICENSE.txt')
       await writeFile(resolve(dir,'Vue-LICENSE.txt'),await readFile(resolve(root,'node_modules/vue/LICENSE')))
     }
     // SugarCube merges equal script paths across mods in its live script cache.
-    const script=side==='host'?'stone-free-next.js':'soft-wet-next.js'
-    const boot={name:id,version,dependenceInfo,styleFileList:[],tweeFileList:[],imgFileList:[],
+    const tweeFileList=id==='SFTravelNotes'?['notes.twee']:[]
+    for(const file of tweeFileList)await writeFile(resolve(dir,file),await readFile(resolve(root,'examples',file)))
+    const boot={name:id,version,dependenceInfo,styleFileList:[],tweeFileList,imgFileList:[],
       scriptFileList:[script],additionFile}
     await writeFile(resolve(dir,'README.md'),await readFile(resolve(root,'docs/TEST_PAIR.md')))
     await writeFile(resolve(dir,'boot.json'),JSON.stringify(boot,null,2)+'\n')
     await writeFile(resolve(dir,script),code)
-    await writeFile(resolve(out,'mods',id+'.modules.json'),JSON.stringify(modules,null,2))
+    await writeFile(resolve(out,folder,id+'.modules.json'),JSON.stringify(modules,null,2))
   }
-  execFileSync(process.platform==='win32'?'python':'python3',['package_pair.py'],{cwd:root,stdio:'inherit'})
+  execFileSync(process.platform==='win32'?'python':'python3',
+    examples?['package_pair.py','--examples']:['package_pair.py'],{cwd:root,stdio:'inherit'})
+  if(examples){
+    // The offline page shares the compiled framework and interfaces. Its
+    // TypeScript panel needs no game or simulation of SugarCube macros.
+    const version='0.0.1'
+    const {code}=await compile('examples','postcard.ts','PostcardDemo',version)
+    local.set('SFPostcard',{version,code})
+    const versions=Object.fromEntries([...local].map(([key,m])=>[key,m.version]))
+    const scripts=[...local.values()].map(m=>'<script>'+m.code.replaceAll('</script','<\\/script')+'</script>')
+    const license=await readFile(resolve(root,'node_modules/vue/LICENSE'),'utf8')
+    const html=(await readFile(resolve(root,'review/authors.html'),'utf8'))
+      .replace('/* versions */',()=>JSON.stringify(versions))
+      .replace('<!-- panorama -->',()=>coast)
+      .replace('<!-- bundles -->',()=>'<!-- '+license+' -->\n'+scripts.join('\n'))
+    await writeFile(resolve(out,'authors.html'),html)
+  }
 }

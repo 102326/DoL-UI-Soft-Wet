@@ -1,4 +1,5 @@
-import type * as Host from '../host/dialog'
+import {connect} from '../sdk/connect'
+import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { preferences } from './preferences'
 import { material } from './material'
 import { mountSettings } from './settings-entry'
@@ -6,46 +7,8 @@ import { mountEdge } from './edge'
 import css from './game.css?inline'
 
 declare const __NEXT_BUILD__: string
-type Runtime = typeof Host & { version:string }
-type Loader = {
-  getModListName():string[]
-  getMod(name:string):{version:string}|undefined
-}
-interface GameWindow extends Window {
-  StartConfig?:{version?:unknown}
-  modUtils?: Loader
-  jQuery?:(doc:Document)=>{on(events:string,fn:()=>void):void;off(events:string,fn:()=>void):void}
-}
-
-function pair(win:GameWindow):Runtime|undefined {
-  const host:Runtime|undefined=Reflect.get(win,Symbol.for('stone-free.next.host'))
-  const loader=win.modUtils
-  if (!loader || typeof loader.getModListName!=='function' || typeof loader.getMod!=='function'
-    || !host || host.version!==__NEXT_BUILD__ || typeof host.createDialog!=='function'
-    || typeof host.createLayer!=='function')return
-  const ids=loader.getModListName().filter(id=>id==='DoLGameUI'||id==='StoneFreeHost')
-  if(ids.length!==2 || ids[0]!=='StoneFreeHost' || ids[1]!=='DoLGameUI'
-    || ids.some(id=>loader.getMod(id)?.version!==__NEXT_BUILD__))return
-  return host
-}
-
-// Add a version only after checking its actual caption, navigation and passage lifecycle.
-function roots(win:GameWindow) {
-  if(win.StartConfig?.version!=='0.5.12.13')return
-  const doc=win.document
-  const rail=doc.querySelector<HTMLElement>('body > #ui-bar')
-  const caption=rail?.querySelector<HTMLElement>(':scope > #ui-bar-body > #story-caption')
-  const passages=doc.querySelector<HTMLElement>('body > #story > #passages')
-  if(!rail || !caption || !passages || !rail.querySelector('#ui-bar-toggle'))return
-  return {rail,caption,passages}
-}
-
-function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
+function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void) {
   const {rail,caption,passages}=nodes
-  const opener=document.createElement('button')
-  opener.id='sw-next-settings'
-  opener.type='button'
-  opener.textContent='界面设置'
   const edgeSlot=document.createElement('div')
   edgeSlot.dataset.swNextTools=''
   // The native bar stacks at 300. A left-docked grip must still receive taps.
@@ -53,16 +16,8 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
   const style=document.createElement('style')
   const store=preferences(()=>localStorage,'soft-wet.next.game.v1')
   const undo:(()=>void)[]=[]
-  function syncCaption(){
-    // During play the portrait occupies the top of the bar. Its controls scroll separately.
-    const group=caption.querySelector('#storyCaptionContent > #overlayButtons')
-    if(group) {
-      if(group.nextElementSibling!==opener)group.after(opener)
-    } else if(caption.previousElementSibling!==opener)caption.before(opener)
-  }
   function release(){
     for(const stop of undo.splice(0).reverse())stop()
-    opener.remove()
     edgeSlot.remove()
     style.remove()
     rail.removeAttribute('data-sw-next')
@@ -80,7 +35,6 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
   }
 
   try {
-    syncCaption()
     document.body.append(edgeSlot)
     rail.dataset.swNext=''
     passages.dataset.swNext=''
@@ -91,6 +45,7 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
     undo.push(()=>vars.remove())
     undo.push(store.subscribe(p=>{
       const m=material(p)
+      publish({accent:m['--sw-accent'],surface:'#20232a',text:'#edf1f8'})
       vars.textContent=`#ui-bar[data-sw-next]{
         --swn-accent:${m['--sw-accent']}; --swn-button:${p.controls}%;
         --swn-density:${m['--sw-density']}; --swn-blur:${m['--sw-blur']};
@@ -114,9 +69,7 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
       }
       syncOverlay()
     }
-    const changes=new MutationObserver(syncCaption)
-    changes.observe(caption,{childList:true})
-    undo.push(()=>{changes.disconnect();state.disconnect()})
+    undo.push(()=>state.disconnect())
     watch()
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,
@@ -132,38 +85,13 @@ function attach(host:Runtime, nodes:NonNullable<ReturnType<typeof roots>>) {
       })
     })
     undo.push(edge)
-    return {nodes,release,refresh(){syncCaption();watch();edge.refresh()}}
+    return {dispose:release,refresh(){watch();edge.refresh()}}
   } catch(error){release();throw error}
 }
 
-function start(win:GameWindow) {
-  const host=pair(win)
-  const events=win.jQuery?.(document)
-  if(!host || !events){
-    console.warn('[Soft & Wet Next] Inactive: check the matching Host and UI pair and load order.')
-    return
-  }
-  let live:ReturnType<typeof attach>|undefined
-  const eventsList=':storyready.swNext :passageend.swNext'
-  function refresh(){
-    const next=roots(win)
-    if(next && live && live.nodes.rail===next.rail && live.nodes.caption===next.caption &&
-       live.nodes.passages===next.passages){live.refresh();return}
-    live?.release()
-    live=undefined
-    if(!next || !host || document.getElementById('sw-next-settings'))return
-    try{live=attach(host,next)}
-    catch(error){console.warn('[Soft & Wet Next] Native layout retained.',error)}
-  }
-  function dispose(){
-    events?.off(eventsList,refresh)
-    win.removeEventListener('pagehide',leave)
-    live?.release()
-    live=undefined
-  }
-  function leave(e:PageTransitionEvent){if(!e.persisted)dispose()}
-  events.on(eventsList,refresh)
-  win.addEventListener('pagehide',leave)
-  refresh()
-}
-start(window)
+const host=connect('SoftWetNext',__NEXT_BUILD__)
+if(host)host.registerInterface({
+  id:'SoftWetNext',title:'Soft & Wet',
+  entry:{id:'sw-next-settings',title:'界面设置'},
+  mount:(button,nodes,publish)=>attach(host,button,nodes,publish)
+})

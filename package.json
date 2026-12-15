@@ -7,7 +7,9 @@
     "check": "vue-tsc --noEmit",
     "build": "node build.mts",
     "build:mods": "node build.mts --mods",
+    "build:examples": "node build.mts --mods --examples",
     "test:versions": "node version-test.mts",
+    "test:examples": "node examples-test.mts",
     "test:loader": "node loader-test.mts",
     "test": "npm run check && npm run build && node test.mts"
   },

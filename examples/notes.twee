@@ -1,0 +1,8 @@
+:: StoneFreeTravelNotes [widget]
+<<widget "sfTravelNotes">><<nobr>>
+<<run window.sfTravelVisits = (window.sfTravelVisits || 0) + 1>>
+<p>本次载入第 <output id="sf-trip-count"><<print window.sfTravelVisits>></output> 次打开</p>
+<p><label>随手记<br><input type="text" maxlength="48" autocomplete="off" placeholder="只在本次打开时保留"></label></p>
+<<button "标记到访">><<replace "#sf-trip-result">>已到访<</replace>><</button>>
+<span id="sf-trip-result" role="status"></span>
+<</nobr>><</widget>>

@@ -2,14 +2,14 @@
 from hashlib import sha256
 from pathlib import Path
 import json
+import sys
 import zipfile
 
-root = Path(__file__).parent / 'dist' / 'mods'
-sums = []
-for name in ('StoneFreeHost', 'DoLGameUI'):
+def package(root: Path, name: str):
     folder = root / name
     boot = json.loads((folder / 'boot.json').read_bytes())
-    members = ['boot.json', *boot['scriptFileList'], *boot['additionFile']]
+    assert boot['name'] == name
+    members = ['boot.json', *boot['scriptFileList'], *boot['tweeFileList'], *boot['additionFile']]
     target = root / f"{name}-{boot['version']}.mod.zip"
     with zipfile.ZipFile(target, 'w') as z:
         for member in members:
@@ -20,7 +20,14 @@ for name in ('StoneFreeHost', 'DoLGameUI'):
     with zipfile.ZipFile(target) as z:
         assert z.testzip() is None and z.namelist() == members
         assert all(z.read(m) == (folder / m).read_bytes() for m in members)
-    sums.append(sha256(target.read_bytes()).hexdigest() + '  ' + target.name)
-manifest = '\n'.join(sums) + '\n'
-(root / 'SHA256SUMS.txt').write_bytes(manifest.encode('ascii'))
-print(manifest)
+    return sha256(target.read_bytes()).hexdigest() + '  ' + target.name
+
+
+groups = {'mods': ('StoneFreeNext', 'SoftWetNext')}
+if '--examples' in sys.argv:
+    groups['examples'] = ('SFTravelNotes', 'SFPlainReader')
+for group, names in groups.items():
+    folder = Path(__file__).parent / 'dist' / group
+    manifest = '\n'.join(package(folder, name) for name in names) + '\n'
+    (folder / 'SHA256SUMS.txt').write_bytes(manifest.encode('ascii'))
+    print(manifest)

@@ -1,0 +1,19 @@
+:host { color-scheme:dark; font:16px/1.6 system-ui,sans-serif }
+dialog {
+  width:min(28rem,calc(100vw - 24px)); max-width:none; box-sizing:border-box;
+  color:var(--sf-text); background:var(--sf-surface); border:1px solid #ffffff1c;
+  border-radius:18px; padding:0; box-shadow:0 10px 40px #0004;
+}
+dialog::backdrop { background:#080c1466 }
+section { display:flex; flex-direction:column; max-height:80vh; max-height:80dvh }
+header { display:flex; align-items:center; gap:16px; padding:14px 20px }
+h2 { font-size:1.12em; margin:0; flex:1; overflow-wrap:anywhere }
+.sf-content { overflow:auto; overscroll-behavior:contain; padding:0 20px 22px; overflow-wrap:anywhere }
+button,select { min-height:44px; padding:6px 14px; font:inherit; color:var(--sf-accent);
+  border:1px solid #ffffff24; border-radius:12px; background:#ffffff06; cursor:pointer }
+button:hover { background:#ffffff10 }
+:focus-visible { outline:2px solid var(--sf-accent); outline-offset:2px }
+@media(max-width:600px) {
+  dialog {margin:auto 0 0; width:100%; border-radius:18px 18px 0 0}
+  .sf-content {padding-bottom:max(22px,env(safe-area-inset-bottom))}
+}
