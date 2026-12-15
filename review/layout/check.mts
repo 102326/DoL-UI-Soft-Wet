@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
 import {checkShop} from './shop-check.mts'
+import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
@@ -16,7 +17,7 @@ try {
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('request',r=>{
-    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop'].includes(r.url())
+    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop',url+'?wardrobe'].includes(r.url())
     if(!desk && !r.url().startsWith('data:'))errors.push('unexpected external request')
   })
   await page.addInitScript(()=>{
@@ -313,6 +314,8 @@ try {
   console.log('PASS desk: coat layers, outside tap, nested settings, new chapter, late layers, ambiguity, teardown')
   await checkShop(page,shot)
   console.log('PASS desk: live selection, reflow, modal edges, anchor return, one try, release and native fallback')
+  await checkWardrobeSource(page,shot)
+  console.log('PASS desk: neutral wardrobe node turnover, layered names, delayed coat and withdrawal')
   await page.goto(railUrl)
   await checkHiddenStart(page)
   console.log('PASS desk: initially hidden character area recovers at wide and narrow widths without remounting')

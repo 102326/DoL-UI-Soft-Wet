@@ -216,6 +216,20 @@ footer a { display:inline-flex; align-items:center; min-height:44px }
 @media(min-width:761px) {
   .sample:has(#ui-bar.stowed) #story {margin-left:32px}
 }
+#passage-wardrobe {
+  & header, & .wardrobeItem, & .layers div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  & h1 {margin:0;font-size:1.5em}
+  & #clotheson {margin:4px 0 16px;color:#ebc69f}
+  & #wardrobeLinks {display:flex;gap:1.4em}
+  & a {display:inline-flex;align-items:center;min-height:44px;color:var(--key)}
+  & [aria-current] {color:#f1f3f6;text-decoration-thickness:2px}
+  & .wardrobeItem {min-height:54px;border-top:1px solid var(--rule);color:var(--muted);padding-right:8px}
+  & .wardrobeItem a::before {content:'';width:.75em;height:.75em;border-radius:50%;margin-right:.8em;background:var(--swatch)}
+  & details {margin-top:16px;border-top:1px solid var(--rule);padding-top:8px;font-size:.9em}
+  & summary {cursor:pointer;padding:10px 0}
+  & details p {color:var(--muted);margin-bottom:8px}
+  & button {border-color:var(--rule);padding-inline:.85em;margin-block:4px}
+}
 .tailor {
   & :is(.work,#passages,footer) {max-width:910px}
   & .work {margin-bottom:10px}

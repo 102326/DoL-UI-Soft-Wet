@@ -1,5 +1,6 @@
 import {formats,paintPortrait} from './portrait'
 import {coastalShop} from './shop'
+import {dutyWardrobe} from './wardrobe'
 
 // A local document owns the story, switching, overlay and drawing. Stone Free
 // and Soft & Wet attach to it exactly as they attach to a host document.
@@ -15,19 +16,20 @@ const log=find('#log')
 const phone=matchMedia('(max-width:760px)')
 const query=new URLSearchParams(location.search)
 const shop=query.has('shop')
-const sample=shop || query.has('rail')
-const portraitButton=()=>find<HTMLButtonElement>(sample?'#img':'#portrait')
+const wardrobe=!shop && query.has('wardrobe')
+const sample=shop || wardrobe || query.has('rail')
+const portraitArea=()=>find(sample?'#img':'#portrait')
 const format=find<HTMLButtonElement>('#portrait-format')
-let art=0, dark=false, stop=0, moves=0
+let art=0, fabric=0, stop=0, moves=0
 const places=[
   ['17:40','末班船离岸之前','退潮后，栈桥下的石阶又多露出两级。你站在旧码头，等最后一批旅客上船。','「起雾的时候，记得把北岬的灯提早点亮。」','去沿岸栈道','10 分钟'],
   ['17:50','风从栈道那头来','船笛渐渐听不见了。你沿着栈道向北走，远处岩壁上浮起一线橙红。','「上个月修好的雾钟，就在第三个弯道旁。」','登上北岬灯塔','15 分钟'],
   ['18:05','第一束灯光','你推开沉重的塔门。光束扫过海面，在远去的渡轮上停了一瞬，又转向山的另一侧。','「把今天的观测写在最后一页。晚安。」','沿原路回到旧码头','25 分钟']
 ] as const
-function draw() {
-  const portrait=portraitButton()
-  portrait.setAttribute('aria-pressed',String(dark))
-  void paintPortrait(portrait,art,dark)
+function draw(hold?:Promise<void>) {
+  const portrait=portraitArea()
+  if(portrait instanceof HTMLButtonElement)portrait.setAttribute('aria-pressed',String(fabric!==0))
+  void paintPortrait(portrait,art,fabric,hold)
 }
 format.onclick=()=>{
   art=(art+1)%formats.length
@@ -118,7 +120,16 @@ function populate(time:string){
   const group=find('#storyCaptionDiv')
   group.prepend(stats)
   const clothes=find('#portrait')
-  const root=portrait.querySelector('#img')!
+  let root=portrait.querySelector('#img')!
+  if(wardrobe && !moves){
+    // In Wardrobe the source owns the outfit. The sidebar is a display.
+    const image=document.createElement('div')
+    image.id='img'
+    image.setAttribute('role','img')
+    image.setAttribute('aria-label','当前穿搭')
+    root.replaceWith(image)
+    root=image
+  }
   root.append(...clothes.children)
   root.children[1]!.classList.add('mainCanvas')
   find('#storyCaptionContent').prepend(find('.stats'))
@@ -197,7 +208,8 @@ function visit(next:number) {
     row.textContent=note
     find('.reports').append(row)
   }
-  portraitButton().onclick=()=>{dark=!dark;draw()}
+  const portrait=portraitArea()
+  if(portrait instanceof HTMLButtonElement)portrait.onclick=()=>{fabric=fabric===0?1:0;draw()}
   draw()
   const pack=find<HTMLButtonElement>('.pack button')
   const contents=find('#contents')
@@ -228,16 +240,21 @@ function visit(next:number) {
   moves++
 }
 visit(0)
-if(shop){
-  document.body.classList.add('tailor')
-  const heading=find('.work span'),link=find('#shop-example')
+if(shop || wardrobe){
+  const heading=find('.work span'),link=find(shop?'#shop-example':'#wardrobe-example')
   const previous=heading.textContent
-  heading.textContent='候潮站　/　海岸衣铺'
+  heading.textContent='候潮站　/　'+link.textContent
   link.hidden=true
-  coastalShop(find('.passage'),log,()=>{
+  function leave(){
     document.body.classList.remove('tailor')
     heading.textContent=previous
     link.hidden=false
     visit(1)
-  })
+  }
+  if(shop){
+    document.body.classList.add('tailor')
+    coastalShop(find('.passage'),log,leave)
+  }else{
+    dutyWardrobe(find('.passage'),log,(next,hold)=>{fabric=next;draw(hold)},leave)
+  }
 }
