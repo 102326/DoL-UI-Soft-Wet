@@ -1,4 +1,8 @@
-# Soft & Wet Next · 阅读、侧栏、设置与贴边工具柄
+# Stone Free 与 Soft & Wet Next
+
+Stone Free 面向 DoL 界面开发者。目标是让作者只依赖框架，就能给原版加一个面板，或开发自己的完整界面。Soft & Wet 是我们的旗舰 UI，采用 Vue 3、墨线设计与 B 贴边工具柄。
+
+**开发预览**　[Stone Free 0.1.0 与 Soft & Wet Next 0.0.2 分开构建](docs/TEST_PAIR.md)。同一份旅行笔记已在原版、Soft & Wet、纸页阅读下使用。框架提供侧栏入口、窗口、切页释放和回焦，作者保有工具内容与业务。[作者接入指南](docs/AUTHORS.md) · [Windows 与平板实测](docs/LOADER.md#独立框架联验)
 
 [跨设备交接](docs/HANDOFF.md) · [讨论结论与取舍](docs/DECISIONS.md) · [架构与设计决议](docs/ARCHITECTURE.md) · [原计划和七条评审](docs/DISCUSSION-44.md)
 
@@ -6,13 +10,14 @@
 
 当前研发分支为 `dev/next`，沿用[第二代研发总纲](docs/CHARTER.md)。5.0 工程已封存，旧工作台只保留[验收案例与性能观察](docs/DECISIONS.md#旧工作台留下的验收案例)。以需求、原生接口和实际行为为依据，独立实现。
 
-## 真实 Loader · 首批隔离接入
+## 先试独立工具
 
-**分发方向已更新**　[Stone Free 内部引擎决议](docs/DECISIONS.md#stone-free-内部引擎决议) 确定第二代主 UI 采用单 ZIP。迁移尚未实施，以下说明适用于现有双包测试版。
+安装锁定依赖后，运行 `npm run build:examples`。打开 `dist/authors.html`，用「写一张明信片」体验独立工具。通过「选择主界面」切换原版、Soft & Wet、纸页阅读。这个离线示例无需游戏或联网。切勿把离线页当作游戏安装包。
 
-[双包使用说明](docs/TEST_PAIR.md) · [实载范围和复验入口](docs/LOADER.md) · [Host 入口](host/loader.ts) · [游戏适配](ui/game.ts)
+- [写一个工具](docs/AUTHORS.md) · [连接与类型](sdk/connect.ts) · [SugarCube 示例](examples/notes.twee) · [原生 TS 示例](examples/postcard.ts)。
+- [试用安装](docs/TEST_PAIR.md) · [版本识别与入口](host/dol.ts) · [主界面选择](host/interfaces.ts) · [旗舰产品](ui/game.ts)。
 
-运行 `npm run build:mods` 生成 `dist/mods/` 下的两份研发 ZIP 和 SHA256SUMS.txt。打包另需 Python 3。仅供隔离测试，同名旧 Mod 不可混装。游戏读取专用偏好键 `soft-wet.next.game.v1`，不迁移旧版设置。游戏包不接入试读页的海岸场景和流光实验。
+只需研发双包时用 `npm run build:mods`。两种构建都需要 Python 3。以 `dist/mods/SHA256SUMS.txt` 为双包清单。两个游戏示例单列在 `dist/examples/SHA256SUMS.txt`，不进入双包。旧研发包技术名不同，先在独立配置移除旧包，再导入新包。保留日常环境。
 
 ## 本地体验
 
@@ -42,7 +47,7 @@ npm test
 
 - [Host 窗口](host/dialog.ts) 负责 Shadow DOM、模态、键盘取消和回焦。[设置入口](ui/settings-entry.ts) 从调用方取得窗口能力和共享偏好，挂载 Vue，释放旧绑定。
 - [偏好](ui/preferences.ts) 校验读写，写入成功后再通知订阅者。[设置](ui/Settings.vue) 持有局部草稿。[材质](ui/material.ts) 与[公共控件样式](ui/controls.css) 同时服务设置和阅读页。新增偏好需明确范围、校验、默认值和实际消费位置。
-- [阅读绑定](ui/reader.ts) 只取得调用方给出的节点，写入变化的 CSS 变量，管理侧栏和释放。示例正文、时间和事件属于 [review.html](review.html)，[海岸插图](review/coast.svg) 只用作离线场景。真实页面识别、游戏版本和业务逻辑不放在 Host。
+- [阅读绑定](ui/reader.ts) 只取得调用方给出的节点，写入变化的 CSS 变量，管理侧栏和释放。示例正文、时间和事件属于 [review.html](review.html)，[海岸插图](review/coast.svg) 只用作离线场景。当前版本及页面识别在 [UI 游戏入口](ui/game.ts)。后续将公共识别提取到框架的 DoL 适配模块。
 - [工具柄入口](ui/edge.ts) 接收阅读页交给它的动作与避让节点。[交互](ui/Edge.vue) 负责指针捕获、取消和键盘，[位置计算](ui/placement.ts) 优先避开已登记控件，再尽量避开正文。偏好只记录侧别和相对高度，临时避让不写回。隐藏时回收监听和观察器，保留找回所需的偏好订阅。
 - [构建脚本](build.mts) 分别产出 Host 和 UI 浏览器脚本。Host 只用本库 host 源码，UI 只用 ui 源码及 Vue 运行依赖。检查 `dist/modules.json` 可核对运行来源。
 
@@ -50,7 +55,7 @@ npm test
 
 Windows Node 26.13.0，独立 Chrome 离线上下文，`npm test` 已通过类型检查、双入口构建和浏览器操作。100% → 120% 时观察正文、外框、侧栏三处内联样式，只有正文发生一次修改。验证了时间、原按钮身份、原生详情节点和展开状态保持，另测取消、保存失败重试、重载、切换入口、卸载、键盘回焦和窄屏背景误触。矮屏曾出现关闭按钮重开时仍在可视区外，现已加入回归。浏览器触控和组字为合成输入。
 
-**范围**　上述为中性试读。Windows 已在独立 Chrome 下用实际 Loader 验证 0.5.12.13 的标准与 polyfill 两份 HTML。Android 隔离 Lyra 已核对同批双包实载和设置入口，详见[平板记录](docs/HANDOFF.md)。单包迁移、后续游戏版本、六包适配与旧偏好迁移仍待验。
+**范围**　上述为中性试读。Windows 已在独立 Chrome 下用实际 Loader 验证 0.5.12.13 的标准与 polyfill 两份 HTML。Android 隔离 Lyra 已核对同批双包实载和设置入口，详见[平板记录](docs/HANDOFF.md)。独立扩展接入、后续游戏版本、六包适配与旧偏好迁移仍待验。
 
 ### 贴边工具柄 B
 

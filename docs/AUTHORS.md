@@ -1,0 +1,65 @@
+# 用 Stone Free 做第一个侧栏工具
+
+如果你已有 SugarCube Widget，可以直接用它做内容。只装 StoneFreeNext 和你的工具就能试。安装 Soft & Wet 或切到另一套主界面后，工具仍是同一份。
+
+## 在电脑上试
+
+在项目根目录运行 `npm run build:examples`，用 Chrome 打开 `dist/authors.html`。选择「写一张明信片」，输入几行字，关掉再打开。草稿留在工具里。点「写在背面」，内容回到正文，焦点回到侧栏。再选「选择主界面」，切到纸页阅读或 Soft & Wet，确认重载后再试。重载会清空这张演示明信片。
+
+[离线页](../review/authors.html)模拟游戏区域和切页信号，使用构建好的框架、两套主界面与[独立 TS 面板](../examples/postcard.ts)。它没有游戏、Loader 或宏解释器。公司电脑可以在这里试布局、焦点和返回。真实宏和加载顺序的证据见[实载记录](LOADER.md#独立框架联验)。
+
+## 已有 Widget
+
+[旅行笔记](../examples/notes.ts)的完整接入如下。构建时把 `__NEXT_BUILD__` 替换为工具自己的版本号。
+
+```ts
+import {connect} from '../sdk/connect'
+
+declare const __NEXT_BUILD__:string
+connect('SFTravelNotes',__NEXT_BUILD__)?.registerPanel({
+  id:'sf-travel-notes',
+  title:'旅行笔记',
+  widget:'sfTravelNotes'
+})
+```
+
+1. 将[宏定义](../examples/notes.twee)放入自己的 `tweeFileList`，给脚本取独立文件名。不同 Mod 用同一个脚本路径可能在 Loader 缓存中拼接。
+2. 在 `boot.json` 的 `dependenceInfo` 里声明 `ModLoader ^2.101.1` 和 `StoneFreeNext ^0.1.0`。先加载框架。`connect` 的第一个参数和本包 `name` 一致，第二个参数和本包 `version` 一致。当前版本范围中已实测的框架是 0.1.0。
+3. 面板 `id` 是自己的唯一入口 ID。`widget` 只填已注册的宏名。点击后由游戏的 Wikifier 执行，节点留在原文档里，通过插槽显示在弹窗中，原生 `<<replace>>` 可按 ID 找到目标。
+4. 换页时窗口和内容释放，按钮重新定位。只有明确打开才执行宏。标题栏换色、视口变化和退场中重开都不需要重放宏。挂载时不要提前执行有业务副作用的代码。
+
+## 用原生 TypeScript 写面板
+
+`render` 和 `widget` 二选一。框架负责模态窗口、回焦、窄屏抽屉、动效和移除入口。草稿及实际操作由作者管理。以下片段沿用上面的 `connect`。
+
+```ts
+const host = connect('MyTool', __NEXT_BUILD__)
+let draft = ''
+const note = host?.registerPanel({
+  id: 'my-note', title: '随手记',
+  render({element, signal, close}) {
+    const field = document.createElement('textarea')
+    field.setAttribute('aria-label', '随手记')
+    field.value = draft
+    field.addEventListener('input', () => {draft = field.value}, {signal})
+    const done = document.createElement('button')
+    done.textContent = '完成'
+    done.addEventListener('click', close, {signal})
+    element.append(field, done)
+  }
+})
+```
+
+- 已有可靠入口时可以用 `note?.open(button)` 指定回焦点。当前注册仍会创建侧栏按钮。扩展退出时调用 `note?.dispose()`，不会卸载相邻工具。
+- 每次打开有独立的 `signal`。异步操作返回后先确认 `!signal.aborted`，操作游戏前还要复核当前原生目标。框架会阻止过期的 `close` 关掉下一次打开的面板。
+- `--sf-accent`、`--sf-surface`、`--sf-text` 提供当前主界面的强调、底色与正文色。原生状态色和服装实色留给原控件。普通面板默认不持久化内容。
+
+## 做一套其他主界面
+
+看[纸页阅读](../examples/reader.ts)。用 `registerInterface` 声明稳定 ID、名称、入口和 `mount`。通过传入的 `rail`、`caption`、`passages` 定位当前区域，发布三项六位十六进制颜色。返回的 `dispose` 只移除本方样式、事件和标记。`refresh` 可在同一根换内容时复核目标，`leave` 处理离开当前页面。
+
+单独安装一套主界面时，未选择过的玩家直接使用它。装了两套又未选择时，保留原版。选择下次启动生效。已选产品缺失时保留原版和独立工具。各产品自行保存偏好，框架只保存选择。
+
+[类型与连接检查](../sdk/connect.ts) · [面板生命周期](../host/panels.ts) · [侧栏定位](../host/dol.ts) · [构建与依赖示例](../build.mts)
+
+这是同仓开发预览。暂未发布公共 SDK 或承诺正式技术名。
