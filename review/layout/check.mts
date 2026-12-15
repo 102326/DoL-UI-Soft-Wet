@@ -3,7 +3,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
-import {checkRail,checkSample,withinFrame} from './rail.mts'
+import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
 const url=pathToFileURL(resolve(out,'desk.html')).href
@@ -310,5 +310,7 @@ try {
   await page.keyboard.press('Escape')
   await page.locator('[data-swn-shade]').waitFor({state:'detached'})
   console.log('PASS desk: coat layers, outside tap, nested settings, new chapter, late layers, ambiguity, teardown')
+  await checkHiddenStart(page)
+  console.log('PASS desk: initially hidden character area recovers at wide and narrow widths without remounting')
   assert.deepEqual(errors,[])
 } finally {await browser.close()}

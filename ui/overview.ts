@@ -116,8 +116,11 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   let wasOpen=false
   // The native image may legitimately be wider than its visible aperture.
   // Size the sheet from the existing coordinate system, never canvas.width.
-  const width=rail.clientWidth
+  // Lyra can mount a complete but hidden rail. Only measure the native
+  // layout. Once the sheet is open its width belongs to the viewport.
+  let width=0
   function layout(){
+    if(!mode)width=rail.clientWidth
     const origin=sky.getBoundingClientRect()
     const aperture=image.getBoundingClientRect()
     const top=content.getBoundingClientRect().top-origin.top
@@ -134,12 +137,14 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
     if(next!==mode){
       mode=next
       if(mode){
+        geometry.unobserve(rail)
         rail.style.setProperty('--swn-frame',width+'px')
         rail.dataset.swnOverview=mode
       }else{
         delete rail.dataset.swnOverview
         rail.style.removeProperty('--swn-frame')
         restore()
+        geometry.observe(rail)
       }
     }
     const minimum=mode?needs+'px':''
@@ -149,15 +154,29 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
       label('aria-expanded',String(open))
       label('aria-label',open?'收起角色概览':'打开角色概览')
     }
-    if(mode==='sheet' && open && !wasOpen)content.scrollTop=0
-    wasOpen=mode==='sheet' && open
-    cover(wasOpen && !blocked)
+    const sheet=mode==='sheet' && open
+    if(sheet && !wasOpen)content.scrollTop=0
+    wasOpen=open
+    cover(sheet && !blocked)
     changed()
   }
-  const geometry=new ResizeObserver(layout)
+  // Only reveal focus on reflow. Never pull a list back during manual
+  // scrolling or scroll the story behind it via scrollIntoView().
+  function reflow(){
+    layout()
+    const target=doc.activeElement
+    if(!mode || !wasOpen || blocked || !target || target===content || !content.contains(target))return
+    const pane=content.getBoundingClientRect()
+    const item=target.getBoundingClientRect()
+    if(!item.height || !pane.height)return
+    if(item.top<pane.top)content.scrollTop-=Math.ceil(pane.top-item.top)
+    else if(item.bottom>pane.bottom)content.scrollTop+=Math.ceil(Math.min(item.top-pane.top,item.bottom-pane.bottom))
+  }
+  const geometry=new ResizeObserver(reflow)
+  geometry.observe(rail)
   geometry.observe(image)
   geometry.observe(sky)
-  window.addEventListener('resize',layout,{signal})
+  window.addEventListener('resize',reflow,{signal})
   return {
     update(overlay:boolean){blocked=overlay;layout()},
     dispose(){

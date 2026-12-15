@@ -6,6 +6,41 @@ import type {Page} from 'playwright'
 const settle=(p:Page)=>p.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 const canvases='#story-caption :is(#canvasSkybox,#sidebar-img-container) canvas'
 
+// Lyra can deliver the caption and all three layers while the native bar is
+// still hidden. Revealing it need not send a passage or window resize event.
+export async function checkHiddenStart(p:Page){
+  await p.addInitScript(()=>{
+    const gate=new CSSStyleSheet()
+    gate.replaceSync('#ui-bar {display:none!important}')
+    document.adoptedStyleSheets=[...document.adoptedStyleSheets,gate]
+    Reflect.set(window,'showNativeRail',()=>{gate.replaceSync('')})
+  })
+  for(const width of [1280,390]){
+    await p.setViewportSize({width,height:700})
+    await p.reload()
+    const rail=p.locator('#ui-bar')
+    await p.locator('#ui-bar-toggle[data-swn-time]').waitFor({state:'attached'})
+    assert.equal(await rail.evaluate(el=>el.clientWidth),0)
+    assert.equal(await rail.getAttribute('data-swn-overview'),null)
+    const layer=await p.locator('#img canvas.mainCanvas').elementHandle()
+    assert.ok(layer)
+    await p.evaluate(()=>Reflect.get(window,'showNativeRail')())
+    await settle(p)
+    const mode=width===390?'sheet':'desk'
+    assert.equal(await rail.getAttribute('data-swn-overview'),mode,'a hidden mount must recover when the rail becomes measurable')
+    assert.ok(await layer.evaluate(el=>el===document.querySelector('#img canvas.mainCanvas')))
+    await layer.dispose()
+    if(mode==='sheet'){
+      assert.equal(await p.locator('[data-swn-shade]').count(),0)
+      await p.locator('#ui-bar-toggle').tap()
+      await p.locator('[data-swn-shade]').waitFor()
+    }
+    await withinFrame(p)
+    assert.equal(await rail.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--swn-frame')),'280px')
+    assert.equal(await p.locator('#sw-next-settings').count(),1)
+  }
+}
+
 export async function withinFrame(p:Page){
   const clipped=await p.locator('#ui-bar-body').evaluate(frame=>{
     const bounds=frame.getBoundingClientRect()
@@ -148,7 +183,34 @@ export async function checkRail(p:Page){
   for(const layer of layers)await layer.dispose()
   assert.equal(await events.evaluate(read=>read(true)),10)
   await events.dispose()
+  await checkFocusedResize(p)
   return shape
+}
+
+// Keep the actual return target usable across a layout change. A focused
+// element below the scrollport passes a focus-only check on Android.
+export async function checkFocusedResize(p:Page){
+  const entry=p.locator('#sw-next-settings')
+  const modal=p.getByRole('dialog',{name:'界面设置'})
+  await entry.click()
+  await modal.waitFor()
+  await p.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  const original=await entry.elementHandle()
+  assert.ok(original)
+  for(const [width,height] of [[1280,800],[390,700],[700,450],[1280,800]] as const){
+    await p.setViewportSize({width,height})
+    await settle(p)
+    const at=await original.evaluate(el=>{
+      const list=el.closest('#storyCaptionContent')!.getBoundingClientRect()
+      const r=el.getBoundingClientRect()
+      return {same:document.activeElement===el,top:r.top-list.top,bottom:list.bottom-r.bottom,
+        reached:el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}
+    })
+    assert.ok(at.same && at.top>=-.5 && at.bottom>=-.5 && at.reached,
+      'focused settings must remain in the visible list at '+width+'x'+height+' '+JSON.stringify(at))
+  }
+  await original.dispose()
 }
 
 // Neutral artwork only. The actual game check above never reads canvas pixels.
