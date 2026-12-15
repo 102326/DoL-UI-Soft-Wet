@@ -12,6 +12,8 @@ const shade=find('#ui-overlay')
 const toggle=find<HTMLButtonElement>('#ui-bar-toggle')
 const log=find('#log')
 const phone=matchMedia('(max-width:760px)')
+const sample=new URLSearchParams(location.search).has('rail')
+const portraitButton=()=>find<HTMLButtonElement>(sample?'#img':'#portrait')
 const format=find<HTMLButtonElement>('#portrait-format')
 let art=0, dark=false, stop=0, moves=0
 const places=[
@@ -20,7 +22,7 @@ const places=[
   ['18:05','第一束灯光','你推开沉重的塔门。光束扫过海面，在远去的渡轮上停了一瞬，又转向山的另一侧。','「把今天的观测写在最后一页。晚安。」','沿原路回到旧码头','25 分钟']
 ] as const
 function draw() {
-  const portrait=find<HTMLButtonElement>('#portrait')
+  const portrait=portraitButton()
   portrait.setAttribute('aria-pressed',String(dark))
   void paintPortrait(portrait,art,dark)
 }
@@ -39,7 +41,7 @@ reference.onclick=()=>mode(true)
 reading.onclick=()=>mode(false)
 
 function syncMask(){
-  const drawer=phone.matches && !rail.hidden
+  const drawer=!sample && phone.matches && !rail.hidden
   story.inert=drawer
   shade.hidden=!drawer
   shade.classList.toggle('open',drawer || !!text.querySelector('dialog[open]'))
@@ -53,38 +55,85 @@ function showRail(show:boolean) {
   if(show && phone.matches)rail.scrollTop=0
   syncMask()
 }
-showRail(!phone.matches)
-let pulled=false
-toggle.onclick=e=>{if(!pulled || !e.detail)showRail(rail.hidden)}
-phone.addEventListener('change',()=>showRail(!phone.matches))
-shade.onclick=()=>showRail(false)
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.isComposing||e.defaultPrevented||e.repeat||
-     document.querySelector(':modal')||!phone.matches||rail.hidden)return
-  e.preventDefault()
-  showRail(false)
-  toggle.focus({preventScroll:true})
-})
-// The sheet can also be pulled down by its header. Scroll gestures in the
-// contents go to the native scroller and never issue a close request.
-let grab:{id:number;y:number}|undefined
-toggle.onpointerdown=e=>{
-  if(!e.isPrimary)return
-  pulled=false
-  if(phone.matches && !rail.hidden && e.button===0) {
-    grab={id:e.pointerId,y:e.clientY}
-    toggle.setPointerCapture(e.pointerId)
-  }
-}
-toggle.onpointerup=e=>{
-  if(grab?.id!==e.pointerId)return
-  if(e.clientY-grab.y>44) {
-    pulled=true
+if(sample){
+  // This route supplies only a host document and an ordinary native toggle.
+  // The real pair must discover the geometry and own the sheet interaction.
+  document.body.classList.add('sample')
+  find('#rail-example').setAttribute('href','?')
+  find('#rail-example').textContent='返回连读'
+  find('.work [role=group]').remove()
+  find('.work span').textContent='候潮站　/　角色侧栏'
+  const tray=document.createElement('div')
+  tray.id='ui-bar-tray'
+  toggle.before(tray)
+  tray.append(toggle)
+  toggle.replaceChildren()
+  toggle.setAttribute('aria-label','切换侧栏')
+  toggle.removeAttribute('aria-expanded')
+  const bar=find('#ui-bar')
+  bar.classList.toggle('stowed',phone.matches)
+  toggle.onclick=()=>bar.classList.toggle('stowed')
+}else{
+  showRail(!phone.matches)
+  let pulled=false
+  toggle.onclick=e=>{if(!pulled || !e.detail)showRail(rail.hidden)}
+  phone.addEventListener('change',()=>showRail(!phone.matches))
+  shade.onclick=()=>showRail(false)
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||e.defaultPrevented||e.repeat||
+       document.querySelector(':modal')||!phone.matches||rail.hidden)return
+    e.preventDefault()
     showRail(false)
+    toggle.focus({preventScroll:true})
+  })
+  // The sheet can also be pulled down by its header. Scroll gestures in the
+  // contents go to the native scroller and never issue a close request.
+  let grab:{id:number;y:number}|undefined
+  toggle.onpointerdown=e=>{
+    if(!e.isPrimary)return
+    pulled=false
+    if(phone.matches && !rail.hidden && e.button===0) {
+      grab={id:e.pointerId,y:e.clientY}
+      toggle.setPointerCapture(e.pointerId)
+    }
   }
-  grab=undefined
+  toggle.onpointerup=e=>{
+    if(grab?.id!==e.pointerId)return
+    if(e.clientY-grab.y>44) {
+      pulled=true
+      showRail(false)
+    }
+    grab=undefined
+  }
+  toggle.onlostpointercapture=()=>{grab=undefined}
 }
-toggle.onlostpointercapture=()=>{grab=undefined}
+
+function populate(time:string){
+  const portrait=copy('rail-scene')
+  const stats=portrait.querySelector('#stats')!
+  stats.querySelector('.hour')!.textContent=time
+  const group=find('#storyCaptionDiv')
+  group.prepend(stats)
+  const clothes=find('#portrait')
+  const root=portrait.querySelector('#img')!
+  root.append(...clothes.children)
+  root.children[1]!.classList.add('mainCanvas')
+  find('#storyCaptionContent').prepend(find('.stats'))
+  find('.identity').remove()
+  group.before(portrait)
+  const ctx=find<HTMLCanvasElement>('#canvasSkybox canvas').getContext('2d')!
+  const sky=ctx.createLinearGradient(0,0,0,192)
+  sky.addColorStop(0,'#202b39')
+  sky.addColorStop(.74,'#c38762')
+  sky.addColorStop(.75,'#415563')
+  sky.addColorStop(1,'#293542')
+  ctx.fillStyle=sky
+  ctx.fillRect(0,0,64,192)
+  ctx.fillStyle='#ffe1ad'
+  ctx.beginPath()
+  ctx.arc(34,110+stop*12,11,0,Math.PI*2)
+  ctx.fill()
+}
 
 function overlay(label:string,body:string) {
   const dialog=find<HTMLDialogElement>('#customOverlayContainer')
@@ -126,6 +175,7 @@ function visit(next:number) {
   if(moves)signal(':passagerender')
   text.replaceChildren(chapter,copy('overlay'))
   caption.replaceChildren(copy('caption'))
+  if(sample)populate(time)
   if(moves)signal(':passagedisplay')
   find('time').textContent=time+'　/　海风转南'
   find('h1').textContent=title
@@ -144,7 +194,7 @@ function visit(next:number) {
     row.textContent=note
     find('.reports').append(row)
   }
-  find('#portrait').onclick=()=>{dark=!dark;draw()}
+  portraitButton().onclick=()=>{dark=!dark;draw()}
   draw()
   const pack=find<HTMLButtonElement>('.pack button')
   const contents=find('#contents')

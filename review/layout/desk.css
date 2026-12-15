@@ -180,3 +180,38 @@ footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--r
   body:not(.reference) .identity {grid-template-columns:1fr 1fr}
   body:not(.reference) #portrait {height:138px}
 }
+
+/* Geometry of a neutral document before either package attaches. No
+   disclosure layout or input handling is supplied by this route. */
+.sample {
+  --rail:281px;
+  & #ui-bar {inset:0 auto 0 0; width:281px; border:0; border-right:1px solid var(--rule); border-radius:0}
+  & #ui-bar.stowed {left:-248px}
+  & #ui-bar.stowed #ui-bar-body {visibility:hidden}
+  & #ui-bar-tray {position:absolute;inset:3px 0 auto;z-index:1}
+  & #ui-bar-toggle {position:absolute;right:0;width:32px;height:33px;min-height:0;padding:0;justify-content:center}
+  & #ui-bar-toggle::before {content:'‹'}
+  & .stowed #ui-bar-toggle::before {content:'›'}
+  & #ui-bar-body {height:calc(100dvh - 40px);margin:40px 0;padding:0 24px}
+  & #canvasSkybox, & #img {position:absolute;top:0;height:192px;overflow:hidden;border:none}
+  & #canvasSkybox {left:0;width:64px}
+  & #img {
+    left:64px; width:216px; padding:0; border-radius:0;
+    background:linear-gradient(110deg,#7e777536,#bb987420 50%,#23293366)
+  }
+  & #img canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+  & #storyCaptionDiv {position:absolute;inset:192px 0 0}
+  & #stats {
+    position:absolute;inset:0 0 auto;height:26px;display:flex;align-items:center;justify-content:space-around;
+    font-size:13px;background:#090d142b;color:#bdc4cc
+  }
+  & .hour {color:#efc492}
+  & #storyCaptionContent {position:absolute;inset:26px 0 14px;overflow-y:auto;padding:0 9px}
+  & .stats {padding:10px 12px 4px}
+  & .stats h2 {display:inline;margin-left:12px;font-size:16px}
+  & .stats div {margin-top:6px}
+  & #rail-example {display:inline-flex;align-items:center;min-height:44px}
+}
+@media(min-width:761px) {
+  .sample:has(#ui-bar.stowed) #story {margin-left:32px}
+}

@@ -37,7 +37,7 @@ try{
   for(const version of ['0.5.13.0','0.5.14.0','0.5.12.130','']){await mount(version);await empty()}
   await mount('0.5.12.13',['SoftWetNext','StoneFreeNext']);await empty()
   await mount('0.5.12.13',undefined,'1.0.0');await empty()
-  await mount('0.5.12.13',undefined,'0.1.1');await empty() // live script still 0.1.0
+  await mount('0.5.12.13',undefined,host.version==='0.1.0'?'0.1.1':'0.1.0');await empty()
   await mount('0.5.12.13',['StoneFreeNext','StoneFreeNext','SoftWetNext']);await empty()
   await mount('0.5.12.13',['StoneFreeNext','SoftWetNext','SoftWetNext']);await empty()
   await mount('0.5.12.13',['StoneFreeHost','StoneFreeNext','SoftWetNext']);await empty()

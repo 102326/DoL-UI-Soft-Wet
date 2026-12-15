@@ -30,7 +30,7 @@
     <button id="portrait-format" aria-label="切换画幅">常规立绘</button>
   </header>
   <div id="passages"></div>
-  <footer><span>原创中性样例</span><output id="log" aria-live="polite">第 1 站</output></footer>
+  <footer><a href="?rail" id="rail-example">试用角色侧栏</a><output id="log" aria-live="polite">第 1 站</output></footer>
 </main>
 
 <template id="caption">
@@ -74,6 +74,18 @@
         </div>
       </div>
     </div>
+  </div>
+</template>
+
+<template id="rail-scene">
+  <div id="canvasSkybox"><canvas width="64" height="192" aria-hidden="true"></canvas></div>
+  <div id="sidebar-img-container">
+    <button type="button" id="img" aria-label="更换外套" title="轻点更换外套"></button>
+  </div>
+  <div id="stats">
+    <span>候潮站</span>
+    <span><i class="clockContainer" aria-hidden="true"></i><span class="hour"></span></span>
+    <span>值守中</span>
   </div>
 </template>
 

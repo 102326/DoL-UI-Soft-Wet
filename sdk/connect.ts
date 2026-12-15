@@ -4,11 +4,13 @@ import type { InterfaceSpec } from '../host/interfaces'
 import type { PanelHandle, PanelSpec } from '../host/panels'
 export type { PanelContent, PanelHandle, PanelSpec, Palette } from '../host/panels'
 export type { InterfaceSpec } from '../host/interfaces'
-export type { Region, Attachment } from '../host/dol'
+export type { Region, Attachment, CharacterArea } from '../host/dol'
 
 export type StoneFree = typeof Surfaces & {
   readonly version:string
   readonly apiVersion:1
+  /** Active non-modal surface on a supported Android shell. Release when hidden. */
+  onBack?(dismiss:()=>boolean):()=>void
   registerPanel(spec:PanelSpec):PanelHandle
   registerInterface(spec:InterfaceSpec):()=>void
 }

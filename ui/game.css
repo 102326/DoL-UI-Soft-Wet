@@ -29,7 +29,7 @@
 }
 @media(max-width:760px) {
   html:has(> body > #story > #passages[data-sw-next] > .passage[data-swn-trial]) {overflow-y:hidden}
-  body:has(> #story > #passages[data-sw-next] > .passage[data-swn-trial]) > :is(#ui-bar[data-sw-next],[data-sw-next-tools]) {
+  body:has(> #story > #passages[data-sw-next] > .passage[data-swn-trial]) > :is(#ui-bar[data-sw-next],[data-sw-next-tools],[data-swn-shade]) {
     opacity:0;pointer-events:none;
   }
 }

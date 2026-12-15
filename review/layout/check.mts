@@ -3,16 +3,21 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
+import {checkRail,checkSample,withinFrame} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
 const url=pathToFileURL(resolve(out,'desk.html')).href
+const railUrl=url+'?rail'
 const browser=await chromium.launch({channel:'chrome'})
 try {
   const page=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1280,height:800}})
   page.setDefaultTimeout(3500)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  page.on('request',r=>{if(r.url()!==url && !r.url().startsWith('data:'))errors.push('unexpected external request')})
+  page.on('request',r=>{
+    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && (r.url()===url || r.url()===railUrl)
+    if(!desk && !r.url().startsWith('data:'))errors.push('unexpected external request')
+  })
   await page.addInitScript(()=>{
     const read=Storage.prototype.getItem
     const calls={read:0,journal:0,passage:0}
@@ -271,5 +276,39 @@ try {
   assert.equal(await page.locator('.passage').evaluate(e=>getComputedStyle(e).fontSize),'16px')
   console.log('PASS desk: one preference owner through root replacement and a clean unmount')
   await checkReading(page,out)
+  await width(1280,800)
+  await page.locator('#rail-example').click()
+  assert.equal(page.url(),railUrl)
+  // The reading stress test saved 50%. Restore normal reading size from
+  // the product control before capturing the separate character example.
+  await settings.click()
+  await slider.fill('100')
+  await save.click()
+  await settingClosed()
+  await page.reload()
+  await page.locator('#img[data-drawn]').waitFor()
+  assert.equal(await page.locator('.passage').evaluate(e=>getComputedStyle(e).fontSize),'16px')
+  await shot('rail-wide')
+  await width(390,700)
+  await settle()
+  await shot('rail-open')
+  await bar.tap()
+  await page.locator('[data-swn-shade]').waitFor({state:'detached'})
+  await settle()
+  await shot('rail-read')
+  await bar.click()
+  await checkRail(page)
+  console.log('PASS desk: production overview, original live layers, touch, dismissal, scroll and journal')
+  await checkSample(page)
+  await page.reload()
+  await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+  await bar.tap()
+  await page.locator('[data-swn-shade]').waitFor()
+  await page.locator('#img[data-drawn]').waitFor()
+  await withinFrame(page)
+  assert.equal(await bar.getAttribute('data-swn-time'),'17:40')
+  await page.keyboard.press('Escape')
+  await page.locator('[data-swn-shade]').waitFor({state:'detached'})
+  console.log('PASS desk: coat layers, outside tap, nested settings, new chapter, late layers, ambiguity, teardown')
   assert.deepEqual(errors,[])
 } finally {await browser.close()}

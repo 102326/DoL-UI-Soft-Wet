@@ -39,16 +39,30 @@ async function bind(win:Lyra,signal:AbortSignal,consume:()=>boolean){
   signal.addEventListener('abort',()=>{if(slots[id]===routed)slots[id]=native},{once:true})
 }
 
-// Only installed for the Loader entry, for the lifetime of an open native
-// dialog. The browser-only surface API and any underlying game menus survive.
-export function gameDialogs(win:Lyra):typeof createDialog {
+// One connection for the active surfaces. A modal always gets first refusal,
+// including while composing or closing. Never also dismiss the surface below.
+export function gameSurfaces(win:Lyra) {
   const stack=new Map<HTMLDialogElement,()=>boolean>()
+  const disclosures=new Set<()=>boolean>()
   let bridge:AbortController|undefined
-  return (doc,css,label,cancel,closed,effect)=>{
-    function detach(){
-      stack.delete(surface.panel)
-      if(!stack.size){bridge?.abort();bridge=undefined}
+  function update(){
+    if(!stack.size && !disclosures.size){
+      bridge?.abort()
+      bridge=undefined
+    }else if(!bridge){
+      bridge=new AbortController()
+      const last=()=>[...(stack.size ? stack.values() : disclosures)].at(-1)?.()??false
+      void bind(win,bridge.signal,last).catch(()=>console.warn('[Stone Free] Native back retained.'))
     }
+  }
+  function onBack(dismiss:()=>boolean){
+    const request=()=>dismiss()
+    disclosures.add(request)
+    update()
+    return ()=>{disclosures.delete(request);update()}
+  }
+  const modal:typeof createDialog=(doc,css,label,cancel,closed,effect)=>{
+    function detach(){stack.delete(surface.panel);update()}
     const surface=createDialog(doc,css,label,cancel,()=>{detach();closed()},effect)
     const {show,panel,dispose}=surface
     let composing=false
@@ -65,13 +79,10 @@ export function gameDialogs(win:Lyra):typeof createDialog {
         if(!composing && !surface.closing)cancel()
         return true
       })
-      if(!bridge){
-        bridge=new AbortController()
-        const last=()=>[...stack.values()].at(-1)?.()??false
-        void bind(win,bridge.signal,last).catch(()=>console.warn('[Stone Free] Native back retained.'))
-      }
+      update()
     }
     surface.dispose=()=>{detach();dispose()}
     return surface
   }
+  return {createDialog:modal,onBack}
 }

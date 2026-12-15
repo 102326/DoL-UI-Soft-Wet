@@ -1,0 +1,194 @@
+import type { CharacterArea, Region, StoneFree } from '../sdk/connect'
+
+// Keep SugarCube's button and stowed flag as the only collapse operation.
+// In particular, no canvas moves and no second rendering of StoryCaption.
+function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:()=>void) {
+  const {toggle,sky,image,stats,content}=area
+  const doc=rail.ownerDocument
+  const events=new AbortController()
+  const {signal}=events
+  const shade=doc.createElement('div')
+  shade.dataset.swnShade=''
+  shade.setAttribute('aria-hidden','true')
+  const original=new Map<string,string|null>()
+  const applied=new Map<string,string>()
+  function label(name:string,value:string){
+    if(!original.has(name))original.set(name,toggle.getAttribute(name))
+    if(toggle.getAttribute(name)!==value)toggle.setAttribute(name,value)
+    applied.set(name,value)
+  }
+  function restore(){
+    for(const [name,value] of original){
+      if(toggle.getAttribute(name)!==applied.get(name))continue
+      if(value===null)toggle.removeAttribute(name)
+      else toggle.setAttribute(name,value)
+    }
+    original.clear()
+    applied.clear()
+  }
+
+  function time(){
+    const value=stats.querySelector('.clockContainer')?.parentElement?.textContent?.trim()
+    if(value && /^\d{1,2}:\d{2}$/.test(value))toggle.dataset.swnTime=value
+    else delete toggle.dataset.swnTime
+  }
+  const clock=new MutationObserver(time)
+  clock.observe(stats,{childList:true,characterData:true,subtree:true})
+  time()
+
+  let blocked=false
+  let releaseBack:(()=>void)|undefined
+  let paper:HTMLElement|undefined
+  let pressed:{id:number;x:number;y:number}|undefined
+  let suppress=false
+  const expanded=()=>!rail.classList.contains('stowed')
+  function dismiss(){
+    if(!shade.isConnected || blocked || !expanded() || toggle.disabled || !toggle.isConnected ||
+       doc.querySelector(':modal') || toggle.closest('[inert]'))return false
+    toggle.click()
+    if(expanded())return false
+    toggle.focus({preventScroll:true})
+    return true
+  }
+  function cover(show:boolean){
+    const current=show?passages.querySelector<HTMLElement>(':scope > .passage:not(.passage-out)'):null
+    if(paper && current!==paper){
+      paper.inert=false
+      paper=undefined
+    }
+    if(current && !current.inert){
+      paper=current
+      paper.inert=true
+    }
+    if(show){
+      if(shade.isConnected)return
+      doc.body.append(shade)
+      releaseBack=host.onBack?.(dismiss)
+    }else{
+      shade.remove()
+      releaseBack?.()
+      releaseBack=undefined
+    }
+  }
+  shade.addEventListener('click',dismiss,{signal})
+  shade.addEventListener('wheel',e=>e.preventDefault(),{signal,passive:false})
+  doc.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+    if(dismiss())e.preventDefault()
+  },{signal})
+
+  // Chrome can emit a click after a mouse pull but omit it after touch.
+  // Commit at release and consume only the trailing pointer click.
+  toggle.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0)return
+    suppress=false
+    if(!shade.isConnected)return
+    pressed={id:e.pointerId,x:e.clientX,y:e.clientY}
+    toggle.setPointerCapture(e.pointerId)
+  },{signal})
+  // Keep a drag on the handle out of the browser's scroll gesture. On
+  // Chromium touch-action alone can still leave the next tap without a click.
+  toggle.addEventListener('touchmove',e=>{
+    const finger=e.touches[0]
+    if(pressed && finger && e.touches.length===1 && e.cancelable &&
+       Math.hypot(finger.clientX-pressed.x,finger.clientY-pressed.y)>8)e.preventDefault()
+  },{signal,passive:false})
+  toggle.addEventListener('pointerup',e=>{
+    if(pressed?.id!==e.pointerId)return
+    const dy=e.clientY-pressed.y,dx=Math.abs(e.clientX-pressed.x)
+    suppress=Math.hypot(dx,dy)>8
+    pressed=undefined
+    if(dy>=44 && dy>dx)dismiss()
+  },{signal})
+  toggle.addEventListener('lostpointercapture',e=>{
+    if(pressed?.id===e.pointerId)pressed=undefined
+  },{signal})
+  toggle.addEventListener('click',e=>{
+    if(suppress && e.detail){
+      suppress=false
+      e.stopImmediatePropagation()
+      e.preventDefault()
+    }
+  },{signal,capture:true})
+
+  const narrow=matchMedia('(max-width:760px)')
+  let mode:string|undefined
+  let wasOpen=false
+  // The native image may legitimately be wider than its visible aperture.
+  // Size the sheet from the existing coordinate system, never canvas.width.
+  const width=rail.clientWidth
+  function layout(){
+    const origin=sky.getBoundingClientRect()
+    const aperture=image.getBoundingClientRect()
+    const top=content.getBoundingClientRect().top-origin.top
+    // Leave room for the header, two controls and some exposed reading
+    // space. A non-standard frame that would be clipped keeps native layout.
+    const available=narrow.matches?Math.min(innerHeight-48,570):innerHeight
+    const needs=Math.ceil(top)+48+88
+    const canFit=width>0 && width<=innerWidth && (!narrow.matches || width<=440) &&
+      origin.width>0 && origin.height>0 && aperture.width>0 && aperture.height>0 &&
+      aperture.left>=origin.left-.25 && aperture.right<=origin.left+width+.25 &&
+      Math.max(aperture.bottom,origin.bottom)<=origin.top+top+.25 && needs<=available
+    const open=expanded()
+    const next=canFit?(narrow.matches?'sheet':open?'desk':undefined):undefined
+    if(next!==mode){
+      mode=next
+      if(mode){
+        rail.style.setProperty('--swn-frame',width+'px')
+        rail.dataset.swnOverview=mode
+      }else{
+        delete rail.dataset.swnOverview
+        rail.style.removeProperty('--swn-frame')
+        restore()
+      }
+    }
+    const minimum=mode?needs+'px':''
+    if(rail.style.getPropertyValue('--swn-min')!==minimum)rail.style.setProperty('--swn-min',minimum)
+    if(mode){
+      label('aria-hidden','false')
+      label('aria-expanded',String(open))
+      label('aria-label',open?'收起角色概览':'打开角色概览')
+    }
+    if(mode==='sheet' && open && !wasOpen)content.scrollTop=0
+    wasOpen=mode==='sheet' && open
+    cover(wasOpen && !blocked)
+    changed()
+  }
+  const geometry=new ResizeObserver(layout)
+  geometry.observe(image)
+  geometry.observe(sky)
+  window.addEventListener('resize',layout,{signal})
+  return {
+    update(overlay:boolean){blocked=overlay;layout()},
+    dispose(){
+      events.abort()
+      clock.disconnect()
+      geometry.disconnect()
+      if(pressed && toggle.hasPointerCapture(pressed.id))toggle.releasePointerCapture(pressed.id)
+      cover(false)
+      restore()
+      delete toggle.dataset.swnTime
+      delete rail.dataset.swnOverview
+      rail.style.removeProperty('--swn-frame')
+      rail.style.removeProperty('--swn-min')
+    }
+  }
+}
+
+export function overview(host:StoneFree,region:Region,changed:()=>void) {
+  let current:CharacterArea|undefined
+  let active:ReturnType<typeof bind>|undefined
+  function leave(){
+    active?.dispose()
+    active=undefined
+    current=undefined
+  }
+  return {leave,refresh(overlay:boolean){
+    if(current!==region.character){
+      leave()
+      current=region.character
+      if(current)active=bind(host,region,current,changed)
+    }
+    active?.update(overlay)
+  }}
+}

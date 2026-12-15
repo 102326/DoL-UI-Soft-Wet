@@ -5,7 +5,9 @@ import { material } from './material'
 import { readingPreview, readingTokens } from './reading'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
+import { overview } from './overview'
 import css from './game.css?inline'
+import characterCss from './overview.css?inline'
 
 declare const __NEXT_BUILD__: string
 function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
@@ -39,7 +41,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css
+    style.textContent=css+characterCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     document.head.append(railVars,readingVars)
@@ -72,10 +74,13 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         return readingPreview(page,panel)
     }})
     undo.push(settings)
+    const view=overview(host,nodes,()=>edge.refresh())
+    undo.push(view.leave)
     const syncOverlay=()=>{
       edgeSlot.hidden=rail.classList.contains('gateBlur') ||
         !!document.querySelector('#ui-overlay.open') ||
         !!passages.querySelector('#customOverlayContainer')?.getClientRects().length
+      view.refresh(edgeSlot.hidden)
     }
     const state=new MutationObserver(syncOverlay)
     const watch=()=>{
@@ -86,7 +91,6 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       syncOverlay()
     }
     undo.push(()=>state.disconnect())
-    watch()
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,returnTarget,
       actions:{
@@ -96,12 +100,12 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       },
       available:key=>key==='settings'||((key==='character'||key==='journal') && !!native(key)),
       avoid:()=>({
-        controls:[...document.querySelectorAll<HTMLElement>('#ui-bar button, #passages :is(button,a,input,select,textarea)')],
+        controls:[...document.querySelectorAll<HTMLElement>('#ui-bar button, #ui-bar[data-swn-overview] :is(#img,#stats), #passages :is(button,a,input,select,textarea)')],
         reading:[...passages.querySelectorAll<HTMLElement>('.passage > :is(p,h1,h2)')]
       })
     })
     undo.push(edge)
-    return {dispose:release,leave:settings.leave,refresh(){watch();edge.refresh()}}
+    return {dispose:release,leave(){state.disconnect();view.leave();settings.leave()},refresh(){watch();edge.refresh()}}
   } catch(error){release();throw error}
 }
 

@@ -13,6 +13,38 @@ export interface Region {
   rail:HTMLElement
   caption:HTMLElement
   passages:HTMLElement
+  /** Optional live anchors. A page change may replace these without replacing the rail. */
+  character?:CharacterArea
+}
+
+export interface CharacterArea {
+  toggle:HTMLButtonElement
+  sky:HTMLElement
+  image:HTMLElement
+  stats:HTMLElement
+  content:HTMLElement
+}
+
+// The sky has its own canvas. The visible character is the aperture around
+// several live layers, not any one canvas or its backing-store dimensions.
+function readCharacter({rail,caption}:Region):CharacterArea|undefined {
+  const toggle=rail.querySelector<HTMLButtonElement>(':scope > #ui-bar-tray > button#ui-bar-toggle:empty')
+  const sky=caption.querySelector<HTMLElement>(':scope > #canvasSkybox')
+  const image=caption.querySelector<HTMLElement>(':scope > #sidebar-img-container > #img')
+  const stats=caption.querySelector<HTMLElement>(':scope > #storyCaptionDiv > #stats')
+  const content=caption.querySelector<HTMLElement>(':scope > #storyCaptionDiv > #storyCaptionContent')
+  if(toggle && sky && image && stats && content && stats.parentElement===content.parentElement &&
+     sky.querySelectorAll(':scope > canvas').length===1 && image.querySelectorAll(':scope > canvas.mainCanvas').length===1 &&
+     content.querySelector(':scope > #overlayButtons'))return {toggle,sky,image,stats,content}
+}
+
+function updateCharacter(region:Region) {
+  const before=region.character
+  const after=readCharacter(region)
+  if(before===after || (before && after && before.toggle===after.toggle &&
+    before.sky===after.sky && before.image===after.image && before.stats===after.stats && before.content===after.content))return false
+  region.character=after
+  return true
 }
 
 export interface Attachment {
@@ -73,7 +105,17 @@ export function sidebar(win:GameWindow) {
       anchor=button
     }
   }
-  const captionChange=new MutationObserver(place)
+  // Only a structural replacement needs a new binding. Counter text, skin
+  // repaints and insertion of our own extension buttons must not remount a UI.
+  const anchors=new Set(['ui-bar-body','ui-bar-tray','ui-bar-toggle','sidebar-img-container','img','canvasSkybox','storyCaptionDiv','storyCaptionContent'])
+  const captionChange=new MutationObserver(records=>{
+    const current=region
+    if(!current || stopped)return
+    if(!records.some(({target})=>target===current.caption || target===current.rail ||
+      (target instanceof HTMLElement && anchors.has(target.id))))return
+    if(!current.caption.isConnected || updateCharacter(current))refresh()
+    else place()
+  })
   let syncing=false
   let changed=false
   function refresh() {
@@ -93,9 +135,10 @@ export function sidebar(win:GameWindow) {
       region=undefined
       for(const b of [...entries.values()])detach(b)
       region=next
-      if(region)captionChange.observe(region.caption,{childList:true,subtree:true})
     }
     if(!region)return
+    captionChange.observe(region.rail,{childList:true,subtree:true})
+    updateCharacter(region)
     for(const b of [...entries.values()]){
       if(entries.get(b.entry.id)!==b)continue
       try{
@@ -114,6 +157,7 @@ export function sidebar(win:GameWindow) {
     }
   }
   function leave(){
+    captionChange.disconnect()
     for(const b of [...entries.values()]){
       try {b.live?.leave?.()} catch {invalid(b.entry.id);detach(b)}
     }

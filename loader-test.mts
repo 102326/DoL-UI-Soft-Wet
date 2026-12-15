@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
+import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -39,7 +40,7 @@ function packages(dir:string,ids:string[]){
 const expected=packages(folder,names)
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block'})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:process.argv.includes('--layout')})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -171,6 +172,18 @@ async function coldReading(){
     await start(names,!i)
     await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
     await p.locator('#passage-start2').waitFor()
+    await p.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+    const header=p.locator('#ui-bar-toggle')
+    assert.equal(await header.getAttribute('aria-expanded'),'false')
+    assert.equal(await p.locator('[data-swn-shade], .passage[inert]').count(),0)
+    if(i===0){
+      await header.click()
+      await p.locator('[data-swn-shade]').waitFor()
+      await withinFrame(p)
+      await p.keyboard.press('Escape')
+      await p.locator('[data-swn-shade]').waitFor({state:'detached'})
+      check('390 px cold start: native folded state, view and close character overview')
+    }
     const applied=(n:number)=>p.waitForFunction(value=>
       Math.abs(parseFloat(getComputedStyle(document.querySelector('#passage-start2')!).fontSize)-value*.16)<.01,n)
     await applied(current)
@@ -251,11 +264,14 @@ async function gamePair(){
   await p.keyboard.press('Escape')
   await modal.waitFor({state:'hidden'})
   check('390 CSS px responsive settings')
+  let frame:Awaited<ReturnType<typeof aperture>>|undefined
   if(inspect) {
     await checkLiveReading(p)
     check('Start2 live reading on the original text, independent link scale, draft discarded and focus restored')
     await checkSettingsReturn(p)
     check('320/390 px, 100/120/150%: toggle hit and clicked, hide grip, keyboard return and re-enable')
+    frame=await checkRail(p)
+    check('Native toggle, touch pull and cancel, journal once, live canvas identity across four viewports')
   }
   await p.setViewportSize({width:1280,height:800})
   // A fresh tab on the same isolated origin starts at the title without a session passage.
@@ -279,6 +295,9 @@ async function gamePair(){
     await p.locator('#passage-start2').waitFor()
     await p.setViewportSize({width:390,height:760})
     await railHit(p,'native')
+    assert.deepEqual(frame,await aperture(p))
+    console.log('Native apertures and anchors after removal',frame)
+    check('Sky, character, status and hit targets match the unmodified page after removing both ZIPs')
   }
 }
 async function extensions(){
@@ -303,7 +322,7 @@ async function extensions(){
     await p.waitForFunction("document.activeElement?.id==='sf-travel-notes'")
     assert.equal(await sheet().count(),0)
   }
-  async function toStart2(){
+  async function toStart2(count=1,overview=false){
     const enter=p.locator('#passages button').filter({hasText:/Start Game!/i})
     // Simulate an external game action behind a modal, using the real button
     // and SugarCube passage events. A user cannot tap through the backdrop.
@@ -312,8 +331,9 @@ async function extensions(){
     await modal.waitFor({state:'hidden'})
     assert.equal(await sheet().count(),0)
     assert.equal(await travel().count(),1)
-    assert.equal(await trips(),1)
+    assert.equal(await trips(),count)
     await travel().waitFor()
+    assert.equal(await p.locator('[data-swn-overview]').count(),Number(overview))
   }
   async function title(ids:string[],primary:string){
     await p.close()
@@ -363,6 +383,28 @@ async function extensions(){
   await back()
   assert.equal(await trips(),2)
   check('Soft & Wet: saved accent reached same tool, one Escape per sheet and original focus')
+
+  await open(3,'#8dd5bd')
+  await toStart2(3,true)
+  const canvases=await p.locator('#story-caption canvas').elementHandles()
+  assert.ok(canvases.length>=3)
+  await p.setViewportSize({width:390,height:700})
+  const shade=p.locator('[data-swn-shade]')
+  await shade.waitFor()
+  await open(4,'#8dd5bd')
+  await back()
+  assert.equal(await shade.count(),1)
+  await p.keyboard.press('Escape')
+  await shade.waitFor({state:'detached'})
+  await p.locator('#ui-bar-toggle').click()
+  await shade.waitFor()
+  assert.equal(await trips(),4)
+  assert.ok(await p.locator('#story-caption canvas').evaluateAll((now,before)=>
+    now.length===before.length && now.every((el,i)=>el===before[i]),canvases))
+  for(const c of canvases)await c.dispose()
+  check('Independent Widget in character sheet: refocus, dismiss one level, no macro replay or canvas replacement')
+  await p.setViewportSize({width:1280,height:800})
+  await title(both,ui)
 
   await install([reader])
   await start(all,true,'native')
