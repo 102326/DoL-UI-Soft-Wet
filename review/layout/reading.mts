@@ -176,10 +176,42 @@ export async function checkReading(page:Page, out:string) {
   assert.equal((await geometry()).size,8)
   await page.keyboard.press('Escape')
   await close()
+  // MapleBirch 5.6.2 on the tablet places the narrative between two
+  // separate zones. Only the middle zone participates in reading changes.
+  await current.evaluate(root=>{
+    root.innerHTML=`<div id="passage-header">海湾</div>
+      <div id="passage-content">潮水向外退去，礁石上留下弯弯的水线。<br>
+        <a class="link-internal macro-link" data-passage="harbor" tabindex="0" role="link">回到码头</a><br>
+        <a class="link-internal macro-link extra" data-passage="other" tabindex="0" role="link">另一项</a><br>
+        <div id="append"></div>
+      </div>
+      <div id="passage-footer">潮汐表</div>`
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  const link=await page.locator('#passage-content a').first().elementHandle()
+  assert.ok(link)
+  assert.equal(await css('#passage-content'),8)
+  assert.equal(await css('#passage-header'),16)
+  assert.equal(await css('#passage-footer'),16)
+  await read()
+  await font.fill('135')
+  await frames()
+  assert.ok(Math.abs(await css('#passage-content')-21.6)<.01)
+  assert.equal(await css('#passage-header'),16)
+  assert.equal(await css('#passage-footer'),16)
+  assert.ok(await link.evaluate(a=>a.getBoundingClientRect().height>=44 && getComputedStyle(a).fontSize==='16px'))
+  assert.equal(await page.locator('#passage-content a.extra').evaluate(a=>getComputedStyle(a).display),'inline')
+  await action('放弃更改').click()
+  await close()
+  await clear()
+  assert.equal(await css('#passage-content'),8)
+  assert.ok(await link.evaluate(a=>a===document.querySelector('#passage-content a')))
+  await link.dispose()
   // A panel supplied by another author is not an article, even if it
   // contains a paragraph. Do not borrow it for a live preview.
   await current.evaluate(root=>{
     const panel=document.createElement('section')
+    panel.id='passage-content'
     panel.style.fontSize='17px'
     const copy=document.createElement('p')
     copy.textContent='独立面板'
@@ -207,5 +239,5 @@ export async function checkReading(page:Page, out:string) {
   assert.equal((await geometry()).size,16)
   assert.equal(await grip.count(),0)
   assert.equal(JSON.parse((await stored())!).font,50)
-  console.log('PASS reading: long paragraph, retry, 75/50 reload, passage leave, foreign panel and teardown')
+  console.log('PASS reading: long paragraph, retry, 75/50 reload, passage leave, wrapped text, foreign panel and teardown')
 }

@@ -1,22 +1,28 @@
 /* Scope every rule to verified native roots or the one button we own. */
-#story > #passages[data-sw-next] > .passage {
+/* Only scale the middle zone when MapleBirch splits the passage. Never
+   apply the percentage to both the parent and the text inside it. */
+#story > #passages[data-sw-next] > .passage:where(:not(:has(> #passage-content))),
+#story > #passages[data-sw-next] > .passage > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)) {
   font-size:var(--swn-font);
   line-height:var(--swn-line);
-}
-#story > #passages[data-sw-next] > .passage > p + p {margin-block-start:var(--swn-gap)}
-/* Plain native navigation on its own line. Keep the existing anchor, key
-   handling and colour. Never turn an inline link or a group into a row. */
-#story > #passages[data-sw-next] > .passage > br + a:is(
-  [class="link-internal macro-link"],[class="macro-link link-internal"]
-)[data-passage][tabindex][role=link]:has(+ br):not(
-  [id],[hidden],[inert],[aria-disabled],[style],:has(*)
-) {
-  display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
-  min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;
-  font-size:var(--swn-action);line-height:1.45;
+  & > p + p {margin-block-start:var(--swn-gap)}
+  /* Keep the native link on its own line. Exclude groups, inline links
+     and buttons customised by another author. */
+  & > br + a:is(
+    [class="link-internal macro-link"],[class="macro-link link-internal"]
+  )[data-passage][tabindex][role=link]:has(+ br):not(
+    [id],[hidden],[inert],[aria-disabled],[style],:has(*)
+  ) {
+    display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
+    min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;
+    font-size:var(--swn-action);line-height:1.45;
+  }
 }
 /* Trial only. The host normally eases every style change for 200 ms. Keep
    the current line under the reader while the slider is under their finger. */
+#story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)) {
+  transition-property:opacity,transform;
+}
 #story > #passages[data-sw-next] > .passage[data-swn-trial] {
   transition-property:opacity,transform;
   padding-block-end:100dvh;overflow-anchor:none;
@@ -32,8 +38,12 @@
 #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {font-size:.6rem}
 #story > #passages[data-sw-next] > .passage > #gameVersionDisplay2:not(:has(*)) {font-size:.55rem}
 @media(max-width:760px) {
-  /* The native sidebar sits at 300. A long version can reach its toggle. */
-  #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {z-index:299}
+  /* The native sidebar sits at 300. Keep the Loader's version shortcut
+     clickable in the space beside the rail, also in the wrapped footer. */
+  #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)),
+  #story > #passages[data-sw-next] > .passage > div#passage-header + div#passage-content + div#passage-footer > div#gameVersionDisplay:not(:has(*)) {
+    z-index:299;
+  }
 }
 #ui-bar[data-sw-next] {
   background:linear-gradient(150deg,#e1efff08,transparent 42%),rgb(26 30 37 / var(--swn-density));

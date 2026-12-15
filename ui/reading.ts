@@ -9,6 +9,10 @@ export const readingTokens = (p:Reading) =>
 // Keep a live point on the first visible line. A long paragraph can start
 // many screens above it. Do not copy, wrap or rewrite the original text.
 function firstLine(passage:HTMLElement) {
+  // MapleBirch separates the page into three sibling zones. Do not search
+  // arbitrary descendants for text: they may belong to another Mod.
+  const body=passage.querySelector(':scope > #passage-content') ?? passage
+  if(body!==passage && !body.matches('div#passage-header + div#passage-content:has(+ div#passage-footer)'))return
   const range=passage.ownerDocument.createRange()
   function visible(text:Text) {
     const start=text.data.search(/\S/)
@@ -27,7 +31,7 @@ function firstLine(passage:HTMLElement) {
     range.setEnd(text,low+1)
     return range
   }
-  for(const child of passage.childNodes) {
+  for(const child of body.childNodes) {
     if(child instanceof Text && visible(child))return range
     if(child instanceof HTMLParagraphElement) {
       const walker=passage.ownerDocument.createTreeWalker(child,NodeFilter.SHOW_TEXT)

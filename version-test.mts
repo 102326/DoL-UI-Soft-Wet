@@ -44,8 +44,8 @@ try{
   assert.equal(await page.locator('#sf-dependency').count(),1)
   await mount('0.5.12.13')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
-  // Only fixed text labels may be lowered behind the rail. A replacement
-  // containing an action still belongs to its provider, even under the same ID.
+  // The Loader binds a click directly on the version text. A replacement
+  // containing child controls still belongs to its provider.
   const viewport=page.viewportSize()!
   await page.setViewportSize({width:390,height:700})
   const labels=await page.evaluate(()=>{
@@ -65,6 +65,35 @@ try{
     return {plain,changed,count}
   })
   assert.deepEqual(labels,{plain:'299',changed:'auto',count:1})
+  await page.setViewportSize({width:320,height:620})
+  const wrapped=await page.evaluate(()=>{
+    const zone=document.querySelector('#passages > .passage')!
+    const bar=document.getElementById('ui-bar')!
+    const toggle=document.getElementById('ui-bar-toggle')!
+    const original=[...zone.childNodes]
+    zone.innerHTML='<div id="passage-header"></div><div id="passage-content"></div><div id="passage-footer"><div id="gameVersionDisplay">vTest</div></div>'
+    const label=document.getElementById('gameVersionDisplay')!
+    const style=document.createElement('style')
+    style.textContent=`#ui-bar{position:fixed;left:0;top:0;width:280px;height:50px;z-index:300}
+      #ui-bar-toggle{position:absolute;top:3px;right:0;width:32px;height:32px}
+      #gameVersionDisplay{position:fixed;top:1px;right:3px;width:98px;height:17px;z-index:1000}`
+    document.head.append(style)
+    let clicks=0
+    label.onclick=()=>clicks++
+    const hit=(x:number,y:number)=>document.elementFromPoint(x,y)
+    const covered=[254,264,274].flatMap(x=>[9,19,29].map(y=>hit(x,y)===toggle))
+    const end=hit(308,10)===label
+    bar.style.left='-248px'
+    const center=hit(268,10)
+    if(center instanceof HTMLElement)center.click()
+    label.append(document.createElement('button'))
+    const replacement=getComputedStyle(label).zIndex
+    zone.replaceChildren(...original)
+    bar.style.removeProperty('left')
+    style.remove()
+    return {covered,end,center:center===label,clicks,replacement}
+  })
+  assert.deepEqual(wrapped,{covered:Array(9).fill(true),end:true,center:true,clicks:1,replacement:'1000'})
   const targets=await page.evaluate(()=>{
     const passage=document.querySelector('#passages > .passage')!
     const control=document.createElement('a')
