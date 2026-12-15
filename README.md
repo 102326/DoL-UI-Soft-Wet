@@ -8,6 +8,8 @@
 
 ## 真实 Loader · 首批隔离接入
 
+**分发方向已更新**　[Stone Free 内部引擎决议](docs/DECISIONS.md#stone-free-内部引擎决议) 确定第二代主 UI 采用单 ZIP。迁移尚未实施，以下说明适用于现有双包测试版。
+
 [双包使用说明](docs/TEST_PAIR.md) · [实载范围和复验入口](docs/LOADER.md) · [Host 入口](host/loader.ts) · [游戏适配](ui/game.ts)
 
 运行 `npm run build:mods` 生成 `dist/mods/` 下的两份研发 ZIP 和 SHA256SUMS.txt。打包另需 Python 3。仅供隔离测试，同名旧 Mod 不可混装。游戏读取专用偏好键 `soft-wet.next.game.v1`，不迁移旧版设置。游戏包不接入试读页的海岸场景和流光实验。
@@ -48,7 +50,7 @@ npm test
 
 Windows Node 26.13.0，独立 Chrome 离线上下文，`npm test` 已通过类型检查、双入口构建和浏览器操作。100% → 120% 时观察正文、外框、侧栏三处内联样式，只有正文发生一次修改。验证了时间、原按钮身份、原生详情节点和展开状态保持，另测取消、保存失败重试、重载、切换入口、卸载、键盘回焦和窄屏背景误触。矮屏曾出现关闭按钮重开时仍在可视区外，现已加入回归。浏览器触控和组字为合成输入。
 
-**范围**　上述为中性试读。Windows 已在独立 Chrome 下用实际 Loader 验证 0.5.12.13 的标准与 polyfill 两份 HTML。Android 隔离 Lyra 已核对同批双包实载和设置入口，详见[平板记录](docs/HANDOFF.md)。正式 Host 接口、后续游戏版本、六包适配与旧偏好迁移仍待验。
+**范围**　上述为中性试读。Windows 已在独立 Chrome 下用实际 Loader 验证 0.5.12.13 的标准与 polyfill 两份 HTML。Android 隔离 Lyra 已核对同批双包实载和设置入口，详见[平板记录](docs/HANDOFF.md)。单包迁移、后续游戏版本、六包适配与旧偏好迁移仍待验。
 
 ### 贴边工具柄 B
 
