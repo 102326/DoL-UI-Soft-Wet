@@ -2,7 +2,7 @@ import type { CharacterArea, Region, StoneFree } from '../sdk/connect'
 
 // Keep SugarCube's button and stowed flag as the only collapse operation.
 // In particular, no canvas moves and no second rendering of StoryCaption.
-function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:()=>void) {
+function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:()=>void,keepContent:()=>boolean) {
   const {toggle,sky,image,stats,content}=area
   const doc=rail.ownerDocument
   const events=new AbortController()
@@ -132,6 +132,10 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
       origin.width>0 && origin.height>0 && aperture.width>0 && aperture.height>0 &&
       aperture.left>=origin.left-.25 && aperture.right<=origin.left+width+.25 &&
       Math.max(aperture.bottom,origin.bottom)<=origin.top+top+.25 && needs<=available
+    // A visible desktop column becomes a modal on a phone. If the reader
+    // is using the passage, don't let rotation put that modal over the edit.
+    if(mode==='desk' && narrow.matches && expanded() && !blocked && !toggle.disabled &&
+       !rail.inert && keepContent())toggle.click()
     const open=expanded()
     const next=canFit?(narrow.matches?'sheet':open?'desk':undefined):undefined
     if(next!==mode){
@@ -194,7 +198,7 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   }
 }
 
-export function overview(host:StoneFree,region:Region,changed:()=>void) {
+export function overview(host:StoneFree,region:Region,changed:()=>void,keepContent:()=>boolean) {
   let current:CharacterArea|undefined
   let active:ReturnType<typeof bind>|undefined
   function leave(){
@@ -206,7 +210,7 @@ export function overview(host:StoneFree,region:Region,changed:()=>void) {
     if(current!==region.character){
       leave()
       current=region.character
-      if(current)active=bind(host,region,current,changed)
+      if(current)active=bind(host,region,current,changed,keepContent)
     }
     active?.update(overlay)
   }}

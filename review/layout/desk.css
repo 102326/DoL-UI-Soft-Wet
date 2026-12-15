@@ -104,7 +104,8 @@ h1:focus { outline:none }
 .small-links { display:flex; align-items:center; flex-wrap:wrap; gap:0 15px; margin-top:12px; font-size:var(--swn-action,1rem); color:var(--muted) }
 .small-links a { display:inline-flex; align-items:center; min-height:44px }
 .small-links [aria-current] { color:#eec799 }
-footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--rule) }
+footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--rule); flex-wrap:wrap; gap:8px }
+footer a { display:inline-flex; align-items:center; min-height:44px }
 #customOverlayContainer {
   margin:auto; width:min(390px,90vw); padding:20px 22px 26px; border:1px solid #ffffff20;
   border-radius:20px; background:#23262bf5; color:#e2e5eb
@@ -214,4 +215,23 @@ footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--r
 }
 @media(min-width:761px) {
   .sample:has(#ui-bar.stowed) #story {margin-left:32px}
+}
+.tailor {
+  & :is(.work,#passages,footer) {max-width:910px}
+  & .work {margin-bottom:10px}
+  & #shopCategories {display:flex;align-items:baseline;gap:12px}
+  & #shopCategories strong {font-size:1.3em;font-weight:600}
+  & #shop-pagination {text-align:center;color:var(--muted);font-size:.82em}
+  & .clothing-icon canvas {display:block;width:52px;margin-inline:6px 0}
+  & .clothing-item,.try-button {display:flex;align-items:center;gap:12px;cursor:pointer}
+  & .clothing-body small {display:block;color:var(--muted)}
+  & .clothing-details h2 {margin:0;font-size:1.2em;font-weight:600}
+  & .clothing-details p {color:#c4cbd4;margin:16px auto}
+  & .mannequin {text-align:center;margin:16px 0;background:radial-gradient(ellipse,#b7c9df0d,transparent 70%)}
+  & .canvas-mannequin {max-width:82%;width:194px;height:auto}
+  & .clothing-colours-div label {display:flex;justify-content:space-between;align-items:center}
+  & select {min-width:55%}
+  & .button-back-to-shop a, & .try-button {display:inline-flex;align-items:center;cursor:pointer}
+  & .try-button {justify-content:center;min-width:112px}
+  & .searchGroup > button {width:100%;min-width:100px}
 }

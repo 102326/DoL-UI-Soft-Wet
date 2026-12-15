@@ -1,5 +1,6 @@
 import { createLayer, mountGraphic, fragment } from './dialog'
 import { gameSurfaces } from './lyra'
+import {presentSheet} from './sheet'
 import {sidebar} from './dol'
 import {panels} from './panels'
 import {interfaces} from './interfaces'
@@ -12,6 +13,8 @@ if (!Reflect.has(window,slot)) {
   const tools=panels(window,region,createDialog)
   Reflect.set(window,slot,Object.freeze({
     version:__NEXT_BUILD__,apiVersion:1,createDialog,onBack,createLayer,mountGraphic,fragment,
+    presentSheet:(node:HTMLElement,entry:HTMLElement,label:string,request:()=>boolean)=>
+      presentSheet(node,entry,label,request,onBack),
     registerPanel:tools.registerPanel,registerInterface:interfaces(window,region,tools)
   }))
 }

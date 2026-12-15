@@ -1,4 +1,5 @@
 import {formats,paintPortrait} from './portrait'
+import {coastalShop} from './shop'
 
 // A local document owns the story, switching, overlay and drawing. Stone Free
 // and Soft & Wet attach to it exactly as they attach to a host document.
@@ -12,7 +13,9 @@ const shade=find('#ui-overlay')
 const toggle=find<HTMLButtonElement>('#ui-bar-toggle')
 const log=find('#log')
 const phone=matchMedia('(max-width:760px)')
-const sample=new URLSearchParams(location.search).has('rail')
+const query=new URLSearchParams(location.search)
+const shop=query.has('shop')
+const sample=shop || query.has('rail')
 const portraitButton=()=>find<HTMLButtonElement>(sample?'#img':'#portrait')
 const format=find<HTMLButtonElement>('#portrait-format')
 let art=0, dark=false, stop=0, moves=0
@@ -225,3 +228,16 @@ function visit(next:number) {
   moves++
 }
 visit(0)
+if(shop){
+  document.body.classList.add('tailor')
+  const heading=find('.work span'),link=find('#shop-example')
+  const previous=heading.textContent
+  heading.textContent='候潮站　/　海岸衣铺'
+  link.hidden=true
+  coastalShop(find('.passage'),log,()=>{
+    document.body.classList.remove('tailor')
+    heading.textContent=previous
+    link.hidden=false
+    visit(1)
+  })
+}

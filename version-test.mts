@@ -164,6 +164,48 @@ try{
   assert.equal(await page.locator('.grip').count(),1)
   await mount('0.5.12.13',['StoneFreeNext'])
   await page.emulateMedia({reducedMotion:'reduce'})
+  // Existing content can use a sheet without the flagship product. Keep
+  // native delegation and don't unlock a sibling which was already inert.
+  const ownership=await page.evaluate(async()=>{
+    const api:StoneFree=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    const parent=document.querySelector('.passage')!
+    const panel=document.createElement('section')
+    const field=document.createElement('input')
+    const neighbour=document.createElement('button')
+    const locked=document.createElement('button')
+    locked.inert=true
+    panel.append(field)
+    parent.append(neighbour,panel,locked)
+    let requests=0
+    const open=()=>api.presentSheet!(panel,field,'收件箱',()=>{requests++;return true})!
+    const first=open()
+    const later=document.createElement('button')
+    parent.append(later)
+    await Promise.resolve()
+    const held=neighbour.inert && later.inert && field===document.activeElement && panel.parentNode===parent
+    field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,isComposing:true}))
+    field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+    const end=new Promise<void>((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('sheet retained after external hide')),2000)
+      first.signal.addEventListener('abort',()=>{clearTimeout(timer);resolve()},{once:true})
+    })
+    panel.hidePopover()
+    await end
+    const reset=!neighbour.inert && !later.inert && locked.inert && !panel.hasAttribute('role')
+    const second=open()
+    first.dispose()
+    const owns=panel.matches(':popover-open') && !second.signal.aborted
+    panel.remove()
+    await Promise.resolve()
+    const clean=second.signal.aborted && !neighbour.inert && !later.inert && locked.inert && !panel.hasAttribute('popover')
+    panel.setAttribute('role','region')
+    parent.append(panel)
+    const foreign=open()===undefined && panel.getAttribute('role')==='region'
+    panel.remove();neighbour.remove();later.remove();locked.remove()
+    return {held,requests,reset,owns,clean,foreign}
+  })
+  assert.deepEqual(ownership,{held:true,requests:1,reset:true,owns:true,clean:true,foreign:true})
+  console.log('PASS Host alone: in-place sheet, neighbours, IME, external hide, stale disposal and removal')
   // External authors may register their own panel while the product mounts.
   // Only one attachment owns each button. A torn-down child cannot close its successor.
   const lifecycle=await page.evaluate(()=>{

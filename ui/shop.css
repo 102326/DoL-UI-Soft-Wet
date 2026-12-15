@@ -1,0 +1,136 @@
+/* A stowing rail normally animates the story margin. During an active
+   edit that briefly leaves a 68px column and anchors the field several
+   screens away. Resolve the margin before measuring the focused field. */
+#story:has(> #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar #textbox--shopnamefiltertextbox:focus) {
+  transition:margin-left 0s
+}
+/* Only the recognised native department. Preserve item swatches, icons, status
+   colours, disabled actions and the game's own aperture around the canvas. */
+#passages[data-sw-next] #clothes-list[data-swn-shop] {
+  --shop-edge: #dce7ff1a;
+  --shop-fill: #edf3ff08;
+  --shop-key: var(--swn-accent);
+  --shop-radius: 14px;
+  overflow-anchor:none;
+
+  & > br:first-child {display:none}
+  & > .button-back-to-shop {
+    position:relative;inset:auto;display:flex;align-items:center;width:fit-content;
+    box-sizing:border-box;min-height:44px;max-width:calc(100% - 154px);margin:0 0 8px;
+    padding:0;gap:9px;border:0;font-size:var(--swn-action);line-height:1.35;color:var(--shop-key);
+    &::before {content:"";display:block;position:static;z-index:auto;
+      width:7px;height:7px;border:solid currentColor;border-width:0 0 1.5px 1.5px;
+      margin-inline-start:4px;transform:rotate(45deg);transform-origin:center}
+    &::after {display:none}
+  }
+  & > #shopCategories {
+    min-width:0;width:auto;max-width:100%;flex-wrap:wrap;margin:0 0 8px
+  }
+  & > .optionsBar {
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    width:100%;min-width:0;padding:0;margin:0 0 12px;
+  }
+  & > .optionsBar .searchGroup {
+    display:flex;align-items:center;gap:8px;flex:1 1 17rem;
+    max-width:100%;min-width:0;width:auto;box-sizing:border-box;
+  }
+  & > .optionsBar .searchBar {
+    display:flex;align-items:center;gap:8px;flex:1;
+    min-width:0;max-width:100%;box-sizing:border-box;white-space:nowrap;
+  }
+  & > .optionsBar .searchBar input {width:auto;min-width:3em;flex:1 1 0}
+  & > .optionsBar .searchGroup > button {width:auto;min-width:44px;flex:none}
+  & > .optionsBar .itemsPerPageLabel {
+    display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;white-space:normal
+  }
+  & > .optionsBar :is(input,select,button), & > .clothing-details select {
+    box-sizing:border-box;min-height:44px;max-width:100%;margin:0;padding:6px 12px;
+    font-size:var(--swn-action);border:1px solid var(--shop-edge);border-radius:11px;
+    color-scheme:dark
+  }
+  & > .optionsBar input,& > .optionsBar select,& > .clothing-details select {background-color:#15181e}
+  & > .optionsBar button {background-color:var(--shop-fill);white-space:nowrap}
+  & > #shop-list-pages .clothing-shop-page {gap:7px;align-content:start}
+  & > #shop-list-pages .clothing-item {
+    box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:64px;
+    margin:0;border:1px solid var(--shop-edge);border-radius:var(--shop-radius);
+    background-color:var(--shop-fill);
+  }
+  & > #shop-list-pages .clothing-body {min-width:0}
+  & > #shop-list-pages .clothing-name {overflow-wrap:anywhere}
+  & > #shop-list-pages [data-swn-chosen] {
+    border-color:color-mix(in srgb,var(--shop-key) 46%,transparent);
+    background:color-mix(in srgb,var(--shop-key) 10%,transparent)
+  }
+  & > #shop-list-pages .clothing-item:has(:focus-visible),
+  & > :is(.optionsBar,.clothing-details) :focus-visible {
+    outline:2px solid var(--shop-key);outline-offset:-2px
+  }
+  & > #shop-list-pages .clothing-name a:focus-visible {outline:none}
+  & > #shop-pagination {flex-wrap:wrap;max-width:100%;margin:12px 0}
+  & > .clothing-details {
+    box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;
+    color:inherit;line-height:inherit;font-size:inherit;
+  }
+  & > .clothing-details :is(.try-buttons,.buy-buttons) {flex-wrap:wrap}
+  & > .clothing-details :is(.try-button,.buy-button) {
+    box-sizing:border-box;min-height:44px;border-radius:11px;
+    border:1px solid var(--shop-edge);max-width:100%;min-width:0
+  }
+  & > .clothing-details .try-button {padding:6px 12px;font-size:var(--swn-action);min-width:min(100%,6.5em);justify-content:center}
+  &[data-swn-shop="sheet"] > .clothing-details .try-buttons > .try-button:only-child {width:100%}
+  & > .clothing-details .buy-button-inner {box-sizing:border-box;min-height:44px;flex-wrap:wrap;align-items:center}
+  & > .clothing-details .try-button:has(a.link-internal) {
+    background-color:color-mix(in srgb,var(--shop-key) 12%,transparent)
+  }
+  &[data-swn-shop="browse"] > #shop-list-pages .clothing-shop-page {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21em),1fr))
+  }
+  &[data-swn-shop="browse"] > #shop-list-pages .clothing-shop-page.hidden {display:none}
+
+  &[data-swn-shop="split"] {
+    display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);
+    column-gap:18px;grid-template-rows:auto auto auto 1fr auto;align-items:start;
+    & > .button-back-to-shop {grid-area:1/1/2/3}
+    & > #shopCategories {grid-area:2/1}
+    & > .optionsBar {grid-area:3/1}
+    & > #shop-list-pages {grid-area:4/1;min-width:0}
+    & > #shop-list-pages .clothing-shop-page:not(.hidden,[hidden]) {display:grid;grid-template-columns:minmax(0,1fr)}
+    & > #shop-pagination {grid-area:5/1}
+    & > .clothing-details {
+      grid-area:2/2/6/3;position:sticky;top:12px;width:100%;margin:0;padding:18px;
+      overflow:auto;max-height:calc(100dvh - 32px);scrollbar-width:thin;
+      border:1px solid var(--shop-edge);border-radius:18px;
+      background:linear-gradient(140deg,#e0eaff07,transparent 65%),#22262e
+    }
+  }
+
+  &[data-swn-shop="sheet"] > .clothing-details:popover-open {
+    position:fixed;inset:auto 0 0;width:min(100%,38rem);max-width:100vw;
+    margin:0 auto;max-height:calc(100dvh - 56px);padding:0 16px max(18px,env(safe-area-inset-bottom));
+    border:1px solid var(--shop-edge);border-bottom:0;border-radius:22px 22px 0 0;
+    background:#20242c;color:inherit;overflow:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;
+    &::backdrop {background:#080a0f91;touch-action:none}
+    & > button[data-swn-return] {
+      display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10;
+      margin:0 0 12px;width:100%;min-height:52px;padding:0 6px;border:0;
+      border-bottom:1px solid var(--shop-edge);border-radius:10px;
+      background:#20242c;color:var(--shop-key);font-size:var(--swn-action);cursor:pointer;
+      &::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 5px 0}
+      &:focus-visible {outline-offset:-5px;outline-width:1px}
+    }
+  }
+}
+@supports (backdrop-filter:blur(1px)) {
+  #passages[data-sw-next] #clothes-list[data-swn-shop="sheet"] > .clothing-details:popover-open {
+    background:rgb(28 32 40 / max(.82,var(--swn-density)));
+    backdrop-filter:var(--swn-blur);
+  }
+}
+html:has(#clothes-list[data-swn-shop="sheet"] > .clothing-details:popover-open){overflow:hidden}
+@media(hover:hover) {
+  #passages[data-sw-next] #clothes-list[data-swn-shop] > #shop-list-pages .clothing-item:hover {
+    border-color:color-mix(in srgb,var(--shop-key) 40%,transparent)
+  }
+}

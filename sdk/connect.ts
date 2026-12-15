@@ -11,6 +11,10 @@ export type StoneFree = typeof Surfaces & {
   readonly apiVersion:1
   /** Active non-modal surface on a supported Android shell. Release when hidden. */
   onBack?(dismiss:()=>boolean):()=>void
+  /** Present an existing light-DOM subtree without moving it. Call the
+   * disposer on replacement or navigation. The owner resolves return focus. */
+  presentSheet?(node:HTMLElement,entry:HTMLElement,label:string,request:()=>boolean):
+    {dispose:()=>void;signal:AbortSignal}|undefined
   registerPanel(spec:PanelSpec):PanelHandle
   registerInterface(spec:InterfaceSpec):()=>void
 }

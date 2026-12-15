@@ -1,0 +1,217 @@
+import type {StoneFree} from '../sdk/connect'
+import {shopSearch} from './shop-search'
+
+// This is a display option, not a second source of selection state. When
+// Back goes straight to the whole store, a backdrop tap must not trigger it.
+function returnsToList(){
+  const game=Reflect.get(window,'SugarCube')
+  return game?.State?.variables?.shopDefaults?.alwaysBackToShopButton===false
+}
+
+const link='.clothing-name > a.link-internal.macro-link[role=link]'
+// The first numbering pass prepends a text node. Renumbering can merge
+// the shortcut with the name. Only compare plain native item labels.
+function label(el:HTMLElement){
+  const text=el.textContent.trim()
+  return el.childElementCount ? text : text.replace(/^\((?:(?:Shift|Ctrl|Alt) \+ )?\d\)\s+/,'')
+}
+function locationOf(row:HTMLElement,search:string){
+  const page=row.parentElement
+  const name=row.querySelector<HTMLElement>(link)
+  if(!name || !page?.matches('#shop-list-pages > .clothing-shop-page:not(.hidden)'))return
+  return {search,name:label(name),page:page.className,index:[...page.children].indexOf(row),
+    top:row.getBoundingClientRect().top,scroll:window.scrollY}
+}
+
+function match(root:HTMLElement){
+  const lists=root.querySelectorAll<HTMLElement>(':scope > #clothes-list.clothes-list')
+  const list=lists[0]
+  if(!list || lists.length!==1)return
+  const unique=<T extends HTMLElement>(selector:string)=>{
+    const nodes=list.querySelectorAll<T>(':scope > '+selector)
+    return nodes.length===1 ? nodes[0] : undefined
+  }
+  const detail=unique('.clothing-details')
+  const back=unique<HTMLAnchorElement>('.button-back-to-shop.div-link > a.link-internal.macro-link[role=link]')
+  const input=unique<HTMLInputElement>('.optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox')
+  const pages=unique('#shop-list-pages.shop-list-pages')
+  if(!detail || !back || !input || !pages || !unique('#shopCategories.shop-category-tabs'))return
+  return {list,detail,back,input,pages}
+}
+
+function bind(host:StoneFree,root:HTMLElement){
+  type View=NonNullable<ReturnType<typeof match>>
+  let view:View|undefined
+  let choice:ReturnType<typeof locationOf>
+  let current:HTMLElement|undefined
+  let closeSheet:(()=>void)|undefined
+  let yielded:HTMLElement|undefined
+  let stopInput:(()=>void)|undefined
+  let pending=false, returning=false
+  let expire=0
+  const events=new AbortController()
+  const {signal}=events
+  function bottomEdge(){
+    const rail=document.querySelector('#ui-bar[data-swn-overview="sheet"].stowed')
+    return Math.min(innerHeight,rail?.getBoundingClientRect().top ?? innerHeight)
+  }
+  function revealFilter(){
+    if(!view || document.activeElement!==view.input)return
+    const r=view.input.getBoundingClientRect()
+    if(r.top<0 || r.bottom>bottomEdge())view.input.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+  }
+  window.addEventListener('resize',revealFilter,{signal})
+
+  function item(v:View){
+    if(!choice || v.input.value!==choice.search)return
+    const page=v.pages.querySelector(':scope > .clothing-shop-page:not(.hidden)')
+    if(!page || page.className!==choice.page)return
+    const row=page.children[choice.index]
+    const name=row?.querySelector<HTMLElement>(link)
+    if(row instanceof HTMLElement && name && label(name)===choice.name)return {row,name}
+  }
+  function reset(){
+    closeSheet?.()
+    closeSheet=undefined
+    yielded=undefined
+    if(view)delete view.list.dataset.swnShop
+    if(current)delete current.dataset.swnChosen
+    current=undefined
+  }
+  function request(){
+    const back=view?.back
+    if(!back?.isConnected || !returnsToList() || back.closest('[hidden],[aria-disabled=true]') ||
+      match(root)?.back!==back)return false
+    // Use the same anchor as the original Back control, never a second
+    // assignment to shop variables or a replay of the category widget.
+    back.click()
+    return true
+  }
+  function open(v:View){
+    if(!host.presentSheet || !returnsToList())return
+    const button=document.createElement('button')
+    button.type='button'
+    button.dataset.swnReturn=''
+    button.textContent='返回列表'
+    button.onclick=request
+    v.detail.prepend(button)
+    const frame=host.presentSheet(v.detail,button,'商品详情',request)
+    if(!frame){button.remove();return}
+    const dispose=()=>{closeSheet=undefined;frame.dispose()}
+    closeSheet=dispose
+    frame.signal.addEventListener('abort',()=>{
+      button.remove()
+      if(closeSheet!==dispose)return
+      closeSheet=undefined
+      yielded=v.detail
+      v.list.dataset.swnShop='browse'
+    },{once:true})
+    return button
+  }
+
+  function layout(){
+    if(!view)return
+    const {list,detail,back}=view
+    const width=list.clientWidth
+    const selected=!!detail.querySelector(':scope > .try-buttons')
+    // The rail may open or fold without a window resize. Measure the actual
+    // list and allow more room for the text as reading size increases.
+    const wide=width>=Math.max(730,41*parseFloat(getComputedStyle(list).fontSize))
+    const active=document.activeElement
+    // The user has moved back to the search field. Keep the current detail
+    // inline through this edit, even when the keyboard subsequently hides.
+    if(wide)yielded=undefined
+    else if(selected && active===view.input)yielded=detail
+    const mode=selected && detail!==yielded ? wide?'split':'sheet' : 'browse'
+    if(list.dataset.swnShop===mode && (!closeSheet || detail.querySelector('[data-swn-return]')))return
+    const header=active?.hasAttribute('data-swn-return')
+    const keep=active instanceof HTMLElement && detail.contains(active) && !header
+    const offset=detail.scrollTop
+    closeSheet?.()
+    closeSheet=undefined
+    list.dataset.swnShop=mode
+    if(mode==='sheet' && !open(view)){
+      list.dataset.swnShop='browse'
+      return
+    }
+    if(keep)active.focus({preventScroll:true})
+    else if(header && wide)back.focus({preventScroll:true})
+    detail.scrollTop=offset
+    revealFilter()
+  }
+
+  const resize=new ResizeObserver(layout)
+  const observer=new MutationObserver(sync)
+  function sync(){
+    observer.disconnect()
+    observer.observe(root,{childList:true})
+    const next=match(root)
+    if(next?.input!==view?.input){
+      stopInput?.()
+      stopInput=next && shopSearch(root,next.input)
+    }
+    const replaced=view?.detail!==next?.detail || view?.list!==next?.list
+    if(replaced){
+      resize.disconnect()
+      reset()
+      if(next)resize.observe(next.list)
+    }
+    view=next
+    if(!next){choice=undefined;pending=returning=false;return}
+    const {list,detail}=next
+    const target=item(next)
+    if(!target)choice=undefined
+    layout()
+    if(replaced && choice && target){
+      if(pending || returning){
+        // The game scrolls to the top and rebuilds the results on selection.
+        // Anchor a single verified result, never match by translated name alone.
+        const rect=target.row.getBoundingClientRect()
+        const limit=Math.max(0,bottomEdge()-rect.height-10)
+        const old=choice.scroll>0 || returning ? choice.top : rect.top
+        window.scrollBy({top:rect.top-Math.min(limit,Math.max(0,old)),behavior:'instant'})
+        if(!closeSheet)target.name.focus({preventScroll:true})
+      }
+      if(returning)choice=undefined
+      else {
+        current=target.row
+        current.dataset.swnChosen=''
+      }
+    }
+    pending=returning=false
+    observer.observe(list,{childList:true})
+    observer.observe(detail,{childList:true})
+  }
+
+  root.addEventListener('click',e=>{
+    if(!view || !(e.target instanceof Element))return
+    if(view.back.parentElement?.contains(e.target)){
+      returning=true
+    }else{
+      const row=e.target.closest<HTMLElement>('.clothing-item.div-link')
+      if(!row || !view.pages.contains(row))return
+      choice=locationOf(row,view.input.value)
+      pending=true
+    }
+    // A cancelled action must not turn a later redraw into a return.
+    cancelAnimationFrame(expire)
+    expire=requestAnimationFrame(()=>{pending=returning=false})
+  },{capture:true,signal})
+  sync()
+  return ()=>{events.abort();cancelAnimationFrame(expire);observer.disconnect();resize.disconnect();stopInput?.();reset()}
+}
+
+export function clothingShop(host:StoneFree,passages:HTMLElement){
+  let current:HTMLElement|undefined, dispose:(()=>void)|undefined
+  function leave(){dispose?.();dispose=undefined;current=undefined}
+  function engaged(){
+    return !!current?.querySelector(':scope > [data-swn-shop]:focus-within')
+  }
+  return {leave,engaged,refresh(){
+    const page=passages.querySelector<HTMLElement>(':scope > #passage-clothing-shop.passage:not(.passage-out)')
+    const root=page?.querySelector<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
+    if(root===current)return
+    leave()
+    if(root){current=root;dispose=bind(host,root)}
+  }}
+}

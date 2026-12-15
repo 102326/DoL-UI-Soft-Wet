@@ -6,8 +6,10 @@ import { readingPreview, readingTokens } from './reading'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import { overview } from './overview'
+import { clothingShop } from './shop'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
+import shopCss from './shop.css?inline'
 
 declare const __NEXT_BUILD__: string
 function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
@@ -41,14 +43,14 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss
+    style.textContent=css+characterCss+shopCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     document.head.append(railVars,readingVars)
     undo.push(()=>{railVars.remove();readingVars.remove()})
     undo.push(store.subscribe(['accent','glass','clarity','controls'],p=>{
       const m=material(p)
-      railVars.textContent=`#ui-bar[data-sw-next]{
+      railVars.textContent=`#ui-bar[data-sw-next],#passages[data-sw-next]{
         --swn-accent:${m['--sw-accent']}; --swn-button:${p.controls}%;
         --swn-density:${m['--sw-density']}; --swn-blur:${m['--sw-blur']};
       }`
@@ -74,7 +76,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         return readingPreview(page,panel)
     }})
     undo.push(settings)
-    const view=overview(host,nodes,()=>edge.refresh())
+    const storeView=clothingShop(host,passages)
+    undo.push(storeView.leave)
+    const view=overview(host,nodes,()=>edge.refresh(),storeView.engaged)
     undo.push(view.leave)
     const syncOverlay=()=>{
       edgeSlot.hidden=rail.classList.contains('gateBlur') ||
@@ -105,7 +109,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       })
     })
     undo.push(edge)
-    return {dispose:release,leave(){state.disconnect();view.leave();settings.leave()},refresh(){watch();edge.refresh()}}
+    return {dispose:release,leave(){state.disconnect();storeView.leave();view.leave();settings.leave()},
+      refresh(){watch();storeView.refresh();edge.refresh()}}
   } catch(error){release();throw error}
 }
 
