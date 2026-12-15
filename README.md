@@ -2,13 +2,23 @@
 
 Stone Free 面向 DoL 界面开发者。目标是让作者只依赖框架，就能给原版加一个面板，或开发自己的完整界面。Soft & Wet 是我们的旗舰 UI，采用 Vue 3、墨线设计与 B 贴边工具柄。
 
-**开发预览**　[Stone Free 0.1.0 与 Soft & Wet Next 0.0.2 分开构建](docs/TEST_PAIR.md)。同一份旅行笔记已在原版、Soft & Wet、纸页阅读下使用。框架提供侧栏入口、窗口、切页释放和回焦，作者保有工具内容与业务。[作者接入指南](docs/AUTHORS.md) · [Windows 与平板实测](docs/LOADER.md#独立框架联验)
+**开发预览**　[Stone Free 0.1.0 与 Soft & Wet Next 0.0.3 分开构建](docs/TEST_PAIR.md)。同一份旅行笔记可在原版、Soft & Wet、纸页阅读下使用。框架提供侧栏入口、窗口、切页释放和回焦，作者保有工具内容与业务。[作者接入指南](docs/AUTHORS.md) · [Windows 0.0.3](docs/LOADER.md#侧栏折叠与偏好) · [平板 0.0.2](docs/LOADER.md#独立框架联验)
 
 [跨设备交接](docs/HANDOFF.md) · [讨论结论与取舍](docs/DECISIONS.md) · [架构与设计决议](docs/ARCHITECTURE.md) · [原计划和七条评审](docs/DISCUSSION-44.md)
 
 [当前中性场景](review.html) · [浏览器验收](test.mts)
 
 当前研发分支为 `dev/next`，沿用[第二代研发总纲](docs/CHARTER.md)。5.0 工程已封存，旧工作台只保留[验收案例与性能观察](docs/DECISIONS.md#旧工作台留下的验收案例)。以需求、原生接口和实际行为为依据，独立实现。
+
+## 候潮站离线工作台
+
+在没有游戏的电脑上试阅读、侧栏和工具柄。使用 Node 26.12.1 或更高的 26.x。首次运行 `npm ci`，之后用 `npm run build:desk` 生成单文件 `dist/desk.html`，在 Chrome 打开。Mac 可直接执行 `open dist/desk.html`。生成后不需要联网、游戏、Python 或本地服务。
+
+1. 在「连读」翻三站，点「随身物品」核对正文位置。点击人物换外套，点右上角「常规立绘」切换画幅。在手机宽度点底栏，打开底舱后点外部回到正文。
+2. 选「结构对照」，在侧栏内部向下滚动找到「界面设置」。保存 120% 字号再换页。试从贴边工具柄打开设置、隐藏工具柄，再用键盘打开侧栏将它找回。
+3. 需要自动回归时运行 `npm run test:desk`。使用独立的离线 Chrome 上下文，截图只写入 `dist/desk-*.png`。
+
+[工作台](review/layout/)内联双包的真实入口脚本。文字、图像、切页信号和两种排版来自本地样例。[结构依据与限制](docs/LOADER.md#工作台的结构依据)列出能与真实页面对照的部分。若曾选原版，可从「选择主界面」切回 Soft & Wet，保存后刷新。
 
 ## 先试独立工具
 
