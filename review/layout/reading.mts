@@ -176,19 +176,18 @@ export async function checkReading(page:Page, out:string) {
   assert.equal((await geometry()).size,8)
   await page.keyboard.press('Escape')
   await close()
-  // MapleBirch 5.6.2 on the tablet places the narrative between two
-  // separate zones. Only the middle zone participates in reading changes.
-  await current.evaluate(root=>{
-    root.innerHTML=`<div id="passage-header">海湾</div>
-      <div id="passage-content">潮水向外退去，礁石上留下弯弯的水线。<br>
-        <a class="link-internal macro-link" data-passage="harbor" tabindex="0" role="link">回到码头</a><br>
-        <a class="link-internal macro-link extra" data-passage="other" tabindex="0" role="link">另一项</a><br>
-        <div id="append"></div>
-      </div>
-      <div id="passage-footer">潮汐表</div>`
-    document.dispatchEvent(new Event(':passageend'))
+  // Visit the wrapped second stop via the same link a reader uses. Include
+  // a direct text run and two probes with the exact native link signatures.
+  await page.locator('a[href="#next"]').tap()
+  const body=page.locator('#passage-content')
+  await body.waitFor()
+  const link=await body.evaluateHandle(root=>{
+    root.querySelector('.intro')!.replaceWith('潮水向外退去，礁石上留下弯弯的水线。')
+    root.insertAdjacentHTML('beforeend',`<br>
+      <a class="link-internal macro-link" data-passage="harbor" tabindex="0" role="link">回到码头</a><br>
+      <a class="link-internal macro-link extra" data-passage="other" tabindex="0" role="link">另一项</a><br>`)
+    return root.querySelector('a[data-passage="harbor"]')!
   })
-  const link=await page.locator('#passage-content a').first().elementHandle()
   assert.ok(link)
   assert.equal(await css('#passage-content'),8)
   assert.equal(await css('#passage-header'),16)
@@ -205,8 +204,17 @@ export async function checkReading(page:Page, out:string) {
   await close()
   await clear()
   assert.equal(await css('#passage-content'),8)
-  assert.ok(await link.evaluate(a=>a===document.querySelector('#passage-content a')))
+  assert.ok(await link.evaluate(a=>a===document.querySelector('#passage-content a[data-passage="harbor"]')))
   await link.dispose()
+  await page.locator('a[href="#next"]').tap()
+  assert.equal(await body.count(),0)
+  assert.equal(await css('.intro'),8)
+  await read()
+  await action('字号回到 100%').click()
+  assert.equal(await css('.intro'),16)
+  await action('放弃更改').click()
+  await close()
+  assert.equal(await css('.intro'),8)
   // A panel supplied by another author is not an article, even if it
   // contains a paragraph. Do not borrow it for a live preview.
   await current.evaluate(root=>{

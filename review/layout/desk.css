@@ -89,7 +89,7 @@ h1:focus { outline:none }
 .passage p+p { margin-top:.8em }
 .passage p a, .small-links a { color:var(--key) }
 .message { color:#efd1a7; margin-bottom:1.2em!important }
-.passage>br { display:none }
+.passage>br, #passage-content>br { display:none }
 .action {
   display:flex; align-items:center; justify-content:space-between; gap:18px;
   font-size:var(--swn-action,1rem);

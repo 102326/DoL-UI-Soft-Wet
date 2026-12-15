@@ -3,7 +3,7 @@ import {formats,paintPortrait} from './portrait'
 // A local document owns the story, switching, overlay and drawing. Stone Free
 // and Soft & Wet attach to it exactly as they attach to a host document.
 const find=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!
-const copy=(id:string)=>find<HTMLTemplateElement>('#'+id).content.cloneNode(true)
+const copy=(id:string)=>document.importNode(find<HTMLTemplateElement>('#'+id).content,true)
 const rail=find('#ui-bar-body')
 const caption=find('#story-caption')
 const text=find('#passages')
@@ -100,12 +100,29 @@ function overlay(label:string,body:string) {
 }
 
 function signal(stage:string) {document.dispatchEvent(new Event(stage))}
+// The second stop reproduces the zone boundaries observed on Android.
+// Build them before the chapter is attached. Keep the same neutral artwork,
+// links and handlers so a trip tests both transitions without a page reload.
+function splitChapter(root:DocumentFragment) {
+  const passage=root.querySelector('.passage')!
+  const header=document.createElement('div')
+  const body=document.createElement('div')
+  const footer=document.createElement('div')
+  header.id='passage-header'
+  body.id='passage-content'
+  footer.id='passage-footer'
+  header.append(...passage.querySelectorAll('.view,.byline'))
+  footer.append(passage.querySelector('.small-links')!)
+  body.append(...passage.childNodes)
+  passage.append(header,body,footer)
+}
 function visit(next:number) {
   if(moves)signal(':passageinit')
   stop=next
   const [time,title,intro,message,option,length]=places[stop]!
   if(moves)signal(':passagestart')
   const chapter=copy('chapter')
+  if(stop===1)splitChapter(chapter)
   if(moves)signal(':passagerender')
   text.replaceChildren(chapter,copy('overlay'))
   caption.replaceChildren(copy('caption'))
