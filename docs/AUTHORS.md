@@ -24,7 +24,7 @@ connect('SFTravelNotes',__NEXT_BUILD__)?.registerPanel({
 ```
 
 1. 将[宏定义](../examples/notes.twee)放入自己的 `tweeFileList`，给脚本取独立文件名。不同 Mod 用同一个脚本路径可能在 Loader 缓存中拼接。
-2. 在 `boot.json` 的 `dependenceInfo` 里声明 `ModLoader ^2.101.1` 和 `StoneFreeNext ^0.1.0`。先加载框架。`connect` 的第一个参数和本包 `name` 一致，第二个参数和本包 `version` 一致。当前版本范围中已实测的框架是 0.1.0。
+2. 在 `boot.json` 的 `dependenceInfo` 里声明 `ModLoader ^2.101.1` 和 `StoneFreeNext ^0.1.0`。先加载框架。`connect` 的第一个参数和本包 `name` 一致，第二个参数和本包 `version` 一致。当前版本范围中已实测的框架是 0.1.0 和 0.1.1。
 3. 面板 `id` 是自己的唯一入口 ID。`widget` 只填已注册的宏名。点击后由游戏的 Wikifier 执行，节点留在原文档里，通过插槽显示在弹窗中，原生 `<<replace>>` 可按 ID 找到目标。
 4. 换页时窗口和内容释放，按钮重新定位。只有明确打开才执行宏。标题栏换色、视口变化和退场中重开都不需要重放宏。挂载时不要提前执行有业务副作用的代码。
 
@@ -59,6 +59,10 @@ const note = host?.registerPanel({
 看[纸页阅读](../examples/reader.ts)。用 `registerInterface` 声明稳定 ID、名称、入口和 `mount`。通过传入的 `rail`、`caption`、`passages` 定位当前区域，发布三项六位十六进制颜色。返回的 `dispose` 只移除本方样式、事件和标记。`refresh` 可在同一根换内容时复核目标，`leave` 处理离开当前页面。
 
 单独安装一套主界面时，未选择过的玩家直接使用它。装了两套又未选择时，保留原版。选择下次启动生效。已选产品缺失时保留原版和独立工具。各产品自行保存偏好，框架只保存选择。
+
+从 0.1.1 起，主界面可以在 `mount` 和 `refresh` 时读取 `region.character`。只有识别到原生折叠按钮、天空、角色显示区、状态栏和动作滚动区时才提供这组活节点。切页或重绘可以替换其中一项。对照当前引用，变化时释放旧监听，缺失时保留原布局。不要把第一张画布当作角色，也不要为刷新侧栏再执行 StoryCaption。
+
+已有面板继续用框架的对话框返回与回焦。独立的非模态层如需处理已适配的 Lyra 系统返回，可在展开期间用 `const release = host.onBack?.(dismiss)`。只有本次接管了返回时，`dismiss` 才返回 `true`。弹窗优先，同层最后登记者优先，收起、离页或卸载时调用 `release?.()`。该入口不代管桌面 Escape，也不承诺所有宿主都提供系统返回。保留可点按的关闭方式。
 
 [类型与连接检查](../sdk/connect.ts) · [面板生命周期](../host/panels.ts) · [侧栏定位](../host/dol.ts) · [构建与依赖示例](../build.mts)
 
