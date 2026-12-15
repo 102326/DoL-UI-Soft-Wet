@@ -54,6 +54,16 @@ const note = host?.registerPanel({
 - 每次打开有独立的 `signal`。异步操作返回后先确认 `!signal.aborted`，操作游戏前还要复核当前原生目标。框架会阻止过期的 `close` 关掉下一次打开的面板。
 - `--sf-accent`、`--sf-surface`、`--sf-text` 提供当前主界面的强调、底色与正文色。原生状态色和服装实色留给原控件。普通面板默认不持久化内容。
 
+## 让已有控件在原处展开
+
+从 0.1.2 起，可以用 [`presentSheet`](../host/sheet.ts) 展示已经在页面里的 Widget。浏览器把节点显示到顶层，原父节点、事件委托、表单和画布不变。自己的新窗口仍优先使用上面的 `registerPanel`。
+
+`const sheet = host?.presentSheet?.(detail, firstButton, '商品详情', requestReturn)`
+
+- `detail` 是给定区域，`firstButton` 必须在其中且可聚焦。产品决定内容和样式。显示失败会返回 `undefined`，保留原显示方式。已有弹窗、其他控件拥有该区域或浏览器缺少 popover 时不接管。
+- 框架负责隔离相邻节点、Tab 边界、Escape、外侧点按和已适配的系统返回。`requestReturn` 只在实际处理返回后给出 `true`。由调用方走原操作，等待内容退出或明确调用 `sheet.dispose()`，再把焦点放到仍有效的入口。
+- 换页或撤回时调用 `sheet?.dispose()`。外部隐藏或移除节点也会触发清理，可以监听 `sheet.signal` 的 `abort` 清掉本方的临时按钮。释放不应再触发一次业务返回。参见[服装店接入](../ui/shop.ts)。
+
 ## 做一套其他主界面
 
 看[纸页阅读](../examples/reader.ts)。用 `registerInterface` 声明稳定 ID、名称、入口和 `mount`。通过传入的 `rail`、`caption`、`passages` 定位当前区域，发布三项六位十六进制颜色。返回的 `dispose` 只移除本方样式、事件和标记。`refresh` 可在同一根换内容时复核目标，`leave` 处理离开当前页面。
