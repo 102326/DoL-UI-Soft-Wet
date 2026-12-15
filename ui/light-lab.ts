@@ -40,7 +40,7 @@ export function mount(host:typeof Graphics, store:PreferenceStore, rail:HTMLElem
     current?.invalidate()
   }
   place()
-  const unsub=store.subscribe(sync)
+  const unsub=store.subscribe(['glass','clarity'],sync)
   narrow.addEventListener('change',place)
   return {
     show(slot?:HTMLElement){sheet=slot;draft=undefined;place();sync()},

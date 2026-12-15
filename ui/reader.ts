@@ -81,16 +81,19 @@ export function bindReader({shell, text, sidebar, toggle, dismiss, content}: Rea
   dismiss.addEventListener('click',dismissal)
   toggle.addEventListener('click',switchRail)
   narrow.addEventListener('change',layout)
-  const unsubscribe = store.subscribe(p=>{
+  const stopMaterial = store.subscribe(['accent','glass','clarity','controls'],p=>{
     const {'--sw-accent':accent,...glass} = material(p)
     update(shell,{'--sw-accent':accent,'--sw-action-size':15*p.controls/100+'px'})
     update(sidebar,glass)
+  })
+  const stopReading = store.subscribe(['font','line','gap'],p=>{
     update(text,{'--sw-font':p.font/100+'rem','--sw-leading':String(p.line/100),'--sw-gap':p.gap+'px'})
   })
   function dispose() {
     if (owners.get(shell)!==dispose) return
     owners.delete(shell)
-    unsubscribe()
+    stopReading()
+    stopMaterial()
     narrow.removeEventListener('change',layout)
     toggle.removeEventListener('click',switchRail)
     sidebar.removeEventListener('toggle',onToggle)

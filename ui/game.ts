@@ -1,20 +1,19 @@
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
-import { preferences } from './preferences'
+import { accents, preferences, type PreferenceStore } from './preferences'
 import { material } from './material'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import css from './game.css?inline'
 
 declare const __NEXT_BUILD__: string
-function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void) {
+function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
   const {rail,caption,passages}=nodes
   const edgeSlot=document.createElement('div')
   edgeSlot.dataset.swNextTools=''
   // The native bar stacks at 300. A left-docked grip must still receive taps.
   edgeSlot.style.cssText='position:relative;z-index:301'
   const style=document.createElement('style')
-  const store=preferences(()=>localStorage,'soft-wet.next.game.v1')
   const undo:(()=>void)[]=[]
   function release(){
     for(const stop of undo.splice(0).reverse())stop()
@@ -40,17 +39,22 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     passages.dataset.swNext=''
     document.head.append(style)
     style.textContent=css
-    const vars=document.createElement('style')
-    document.head.append(vars)
-    undo.push(()=>vars.remove())
-    undo.push(store.subscribe(p=>{
+    const railVars=document.createElement('style')
+    const readingVars=document.createElement('style')
+    document.head.append(railVars,readingVars)
+    undo.push(()=>{railVars.remove();readingVars.remove()})
+    undo.push(store.subscribe(['accent','glass','clarity','controls'],p=>{
       const m=material(p)
-      publish({accent:m['--sw-accent'],surface:'#20232a',text:'#edf1f8'})
-      vars.textContent=`#ui-bar[data-sw-next]{
+      railVars.textContent=`#ui-bar[data-sw-next]{
         --swn-accent:${m['--sw-accent']}; --swn-button:${p.controls}%;
         --swn-density:${m['--sw-density']}; --swn-blur:${m['--sw-blur']};
-      }
-      #passages[data-sw-next]{
+      }`
+    }))
+    undo.push(store.subscribe(['accent'],p=>{
+      publish({accent:accents[p.accent][1],surface:'#20232a',text:'#edf1f8'})
+    }))
+    undo.push(store.subscribe(['font','line','gap'],p=>{
+      readingVars.textContent=`#passages[data-sw-next]{
         --swn-font:${p.font}%; --swn-gap:${p.gap}px; --swn-line:${p.line/100};
       }`
     }))
@@ -90,8 +94,11 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
 }
 
 const host=connect('SoftWetNext',__NEXT_BUILD__)
+// A passage can replace every native root without starting a new UI session.
+let session:PreferenceStore|undefined
 if(host)host.registerInterface({
   id:'SoftWetNext',title:'Soft & Wet',
   entry:{id:'sw-next-settings',title:'界面设置'},
-  mount:(button,nodes,publish)=>attach(host,button,nodes,publish)
+  mount:(button,nodes,publish)=>attach(host,button,nodes,publish,
+    session ??= preferences(()=>localStorage,'soft-wet.next.game.v1'))
 })

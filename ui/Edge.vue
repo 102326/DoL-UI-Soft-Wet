@@ -17,7 +17,8 @@ const entries = [
 const { store, tools, motion } = props
 const doc = tools.anchor.ownerDocument
 const win = doc.defaultView!
-const prefs = shallowRef(store.read())
+const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','accent','glass','clarity','controls'] as const
+const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read())
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
 const open = ref(false)
@@ -51,9 +52,9 @@ function schedule() {
   if (!frame && !drag && prefs.value.edgeEnabled)
     frame = win.requestAnimationFrame(()=>{ frame=0; place() })
 }
-function save(change: Partial<Preferences>) {
+function save(change: Partial<Pick<Preferences,'edgeEnabled'|'edgeSide'|'edgeY'>>) {
   failure.value = false
-  try { store.commit({...store.read(),...change}); return true }
+  try { store.commit(change); return true }
   catch { failure.value=true; place(); return false }
 }
 function close(focus=false) {
@@ -212,7 +213,7 @@ function observe() {
 let release: (()=>void)|undefined
 let stop: (()=>void)|undefined
 onMounted(()=>{
-  stop=store.subscribe(p=>{
+  stop=store.subscribe(edgeFields,p=>{
     const previous=prefs.value
     prefs.value=p
     failure.value=false

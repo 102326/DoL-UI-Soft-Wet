@@ -2,11 +2,11 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
-import { accents, defaults, type Preferences } from './preferences'
+import { accents, defaults, preferenceChanges, type Preferences } from './preferences'
 import Scale from './Scale.vue'
 import Coast from './Coast.vue'
 
-const props = defineProps<{ dress?: DressSheet; initial: Preferences; save: (value: Preferences) => void }>()
+const props = defineProps<{ dress?: DressSheet; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
 const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
 const page = ref<keyof typeof sections>('reading')
@@ -33,7 +33,8 @@ const excerpts = [
   ['灯塔下','塔门旁靠着一辆旧自行车。守塔人从窗里探出头，朝你挥了挥手。','回头看时，渡轮已经只剩下一点微光。','沿原路返回']
 ] as const
 const sample = computed(() => scene.value ? excerpts[1] : excerpts[0])
-const dirty = computed(() => (Object.keys(draft) as (keyof Preferences)[]).some(k => draft[k] !== props.initial[k]))
+const edits = computed(() => preferenceChanges(props.initial, draft))
+const dirty = computed(() => Object.keys(edits.value).length > 0)
 const style = computed(() => ({
   ...material(draft),
   '--sample-font': 16 * draft.font / 100 + 'px',
@@ -42,7 +43,7 @@ const style = computed(() => ({
   '--control-font': 15 * draft.controls / 100 + 'px'
 }))
 function confirm() {
-  try { props.save(draft) } catch { error.value = true; return }
+  try { props.save(edits.value) } catch { error.value = true; return }
   emit('saved')
 }
 function resetEdge() {

@@ -11,7 +11,7 @@
     "test:versions": "node version-test.mts",
     "test:examples": "node examples-test.mts",
     "test:loader": "node loader-test.mts",
-    "test": "npm run check && npm run build && node test.mts"
+    "test": "npm run check && node preferences-test.mts && npm run build && node test.mts"
   },
   "dependencies": { "vue": "3.5.43" },
   "devDependencies": {

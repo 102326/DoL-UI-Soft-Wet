@@ -50,27 +50,72 @@ function decode(value: unknown): Preferences {
   return result
 }
 
+type Field = keyof Preferences
+const fields = Object.keys(defaults) as Field[]
+
+// Compute against the snapshot taken when editing began, never against a
+// newer view that may already contain changes from another control.
+export function preferenceChanges(base: Readonly<Preferences>, draft: Readonly<Preferences>) {
+  const patch: Partial<Preferences> = {}
+  fields.forEach(<K extends Field>(field: K) => {
+    if (draft[field] !== base[field]) patch[field] = draft[field]
+  })
+  return patch
+}
+
 export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, key=reviewKey) {
-  const listeners = new Set<() => void>()
-  let saved = {...defaults}
-  try { saved = decode(JSON.parse(storage().getItem(key) ?? 'null')) }
-  catch { /* An unavailable or malformed record never gets written on mount. */ }
+  const listeners = new Set<(changed: readonly Field[]) => void>()
+  let notifying = 0
+  function readRecord(): Record<string,unknown> {
+    const text = storage().getItem(key)
+    if (text !== null) {
+      try {
+        const data: unknown = JSON.parse(text)
+        if (data && typeof data === 'object' && !Array.isArray(data)) return {...data}
+      } catch { /* Recover on an explicit save, never on mount. */ }
+    }
+    return {}
+  }
+  let raw: Record<string,unknown> | undefined
+  try { raw = readRecord() } catch { /* Retry unavailable storage before writing. */ }
+  let saved = decode(raw)
+
   return {
     read: () => ({...saved}),
-    subscribe(listener: (value: Readonly<Preferences>) => void) {
-      const notify = () => listener({...saved})
+    subscribe<K extends Field>(scope: readonly K[], listener: (p: Readonly<Pick<Preferences,K>>) => void) {
+      const keys = [...scope]
+      function send() {
+        const view = Object.fromEntries(keys.map(k => [k, saved[k]])) as Pick<Preferences,K>
+        notifying++
+        try { listener(view) } finally { notifying-- }
+      }
+      const notify = (changed: readonly Field[]) => {
+        if (keys.some(k => changed.includes(k))) send()
+      }
       listeners.add(notify)
-      try { notify() } catch (error) { listeners.delete(notify); throw error }
+      try { send() } catch (error) { listeners.delete(notify); throw error }
       return () => { listeners.delete(notify) }
     },
-    commit(draft: Preferences) {
-      const next = decode(draft)
-      storage().setItem(key, JSON.stringify(next))
+    commit(patch: Partial<Preferences>) {
+      if (notifying) throw Error('Cannot save preferences inside a preference listener')
+      // Reading a newer format may fall back. An invalid edit must fail as a
+      // unit instead of silently resetting one field and saving the others.
+      const checked = decode(patch)
+      for (const [name,value] of Object.entries(patch)) {
+        if (!Object.hasOwn(checked,name) || checked[name as Field] !== value)
+          throw Error('Invalid preference edit')
+      }
+      const edits = preferenceChanges(saved, {...saved,...patch})
+      if (!Object.keys(edits).length) return
+      const record = {...(raw ?? readRecord()),...edits}
+      const next = decode(record)
+      const changed = fields.filter(k => saved[k] !== next[k])
+      storage().setItem(key, JSON.stringify(record))
+      raw = record
       saved = next
-      // A failed view must not turn a successful write into a storage error.
       for (const notify of [...listeners]) {
         if (!listeners.has(notify)) continue
-        try { notify() } catch (error) { console.error('Preference view update failed', error) }
+        try { notify(changed) } catch { console.error('Preference view update failed') }
       }
     }
   }

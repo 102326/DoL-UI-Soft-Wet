@@ -8,7 +8,7 @@ export function clampY(y: number, height: number) {
 }
 
 // Choose the nearest free centre. If text fills the viewport, keep controls usable first.
-export function restingY(p: Preferences, width: number, height: number, targets: AvoidTargets, move?: {from:number; step:number}) {
+export function restingY(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: number, height: number, targets: AvoidTargets, move?: {from:number; step:number}) {
   const desired = clampY(move ? move.from + move.step*32 : p.edgeY * height,height)
   const bands: [number,number][] = []
   let best = move?.from ?? desired
