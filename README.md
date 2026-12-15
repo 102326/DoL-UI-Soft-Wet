@@ -2,7 +2,7 @@
 
 Stone Free 面向 DoL 界面开发者。目标是让作者只依赖框架，就能给原版加一个面板，或开发自己的完整界面。Soft & Wet 是我们的旗舰 UI，采用 Vue 3、墨线设计与 B 贴边工具柄。
 
-**开发预览**　[Stone Free 0.1.1 与 Soft & Wet Next 0.0.5 分开构建](docs/TEST_PAIR.md)。窄屏点底部「角色概览」看角色与状态，点外侧或下拉标题栏收起。宽屏保留侧栏与原文并排。两端继续使用原版绘制的角色。[本轮 Windows 验证](docs/LOADER.md#角色概览与原生画布) · [上一批平板试读](docs/LOADER.md#当前正文试读)
+**开发预览**　[Stone Free 0.1.1 与 Soft & Wet Next 0.0.6 分开构建](docs/TEST_PAIR.md)。窄屏点底部「角色概览」看角色与状态，点外侧或下拉标题栏收起。宽屏保留侧栏与原文并排。两端继续使用原版绘制的角色。[Windows 和隔离 Lyra 实测](docs/LOADER.md#lyra-侧栏冷启动和缩窗) · [原生画布对照](docs/LOADER.md#角色概览与原生画布)
 
 用同一份旅行笔记可以试原版、Soft & Wet 和纸页阅读。框架提供侧栏入口、窗口、切页释放和回焦，作者保有工具内容与业务。[作者接入指南](docs/AUTHORS.md) · [三种界面联验](docs/LOADER.md#独立框架联验)
 
