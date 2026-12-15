@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
-import { followPassage, checkSettingsReturn, railHit } from './review/layout/survey.mts'
+import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -18,6 +18,9 @@ const builds=['9ecc02d91e481054bed564a4fe1975dd5c2e38edc051e9fac350ae5bebe282a5'
 assert.ok(builds.includes(source),'Unexpected HTML input')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const authorTest=process.argv.includes('--extensions')
+const readingTest=process.argv.includes('--reading')
+assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading'].includes(a)).length<=1,
+  'Choose a single Loader scenario')
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[framework,ui]
 const files=new Map<string,string>()
@@ -155,6 +158,38 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)&&ids.incl
   assert.equal(await p.locator('[data-sw-next]').count(),paired?2:0)
   check('Loader '+result.loader+' / '+result.game+' · '+(ids.join(' → ')||'native'))
 }
+async function freshTab(){
+  await p.close()
+  p=await context.newPage()
+  ;({opener,grip,modal,manager,removeList}=controls())
+}
+async function coldReading(){
+  await install(names)
+  for(const [i,current,next] of [[0,100,75],[1,75,50],[2,50,100]] as const) {
+    if(i)await freshTab()
+    await p.setViewportSize({width:390,height:700})
+    await start(names,!i)
+    await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+    await p.locator('#passage-start2').waitFor()
+    const applied=(n:number)=>p.waitForFunction(value=>
+      Math.abs(parseFloat(getComputedStyle(document.querySelector('#passage-start2')!).fontSize)-value*.16)<.01,n)
+    await applied(current)
+    await grip.click()
+    await p.locator('#shortcuts button').filter({hasText:'界面设置'}).click()
+    await modal.locator('.reading-sheet').waitFor()
+    const slider=modal.getByRole('slider',{name:'正文字号'})
+    assert.equal(await slider.inputValue(),String(current))
+    if(next===100)await modal.getByRole('button',{name:'字号回到 100%'}).click()
+    else await slider.fill(String(next))
+    await applied(next)
+    await modal.locator('.save').click()
+    await modal.waitFor({state:'hidden'})
+    await applied(next)
+    assert.ok(await grip.evaluate(e=>e.matches(':focus')))
+    assert.equal(await p.locator('[data-swn-trial]').count(),0)
+    check('Start2 390 × 700 · opened at '+current+'%, saved '+next+'% and returned to the same grip')
+  }
+}
 async function gamePair(){
   await install(names)
   await start(names)
@@ -217,14 +252,14 @@ async function gamePair(){
   await modal.waitFor({state:'hidden'})
   check('390 CSS px responsive settings')
   if(inspect) {
+    await checkLiveReading(p)
+    check('Start2 live reading on the original text, independent link scale, draft discarded and focus restored')
     await checkSettingsReturn(p)
     check('320/390 px, 100/120/150%: toggle hit and clicked, hide grip, keyboard return and re-enable')
   }
   await p.setViewportSize({width:1280,height:800})
   // A fresh tab on the same isolated origin starts at the title without a session passage.
-  await p.close()
-  p=await context.newPage()
-  ;({opener,grip,modal,manager,removeList}=controls())
+  await freshTab()
   await start(names,false)
   await manage()
   await remove('StoneFreeNext')
@@ -368,11 +403,13 @@ async function extensions(){
 try{
   await start([],false)
   if(authorTest)await extensions()
+  else if(readingTest)await coldReading()
   else await gamePair()
   assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
   const report={source,chrome:browser.version(),expected,events,thermometer}
   console.log(report)
-  writeFileSync(resolve(folder,'../loader-'+(authorTest?'extensions-':'pair-')+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
+  const scenario=authorTest?'extensions':readingTest?'reading':'pair'
+  writeFileSync(resolve(folder,'../loader-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
   server.close()

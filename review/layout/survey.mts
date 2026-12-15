@@ -130,3 +130,62 @@ export async function checkSettingsReturn(p:Page){
   await modal.waitFor({state:'hidden'})
   await grip.waitFor()
 }
+
+// Only the approved standalone navigation shape on the real Start2 page.
+// No click on the story link, no copying page text or save contents.
+export async function checkLiveReading(p:Page) {
+  const opener=p.locator('#sw-next-settings')
+  const current=p.locator('#passages > .passage')
+  // Playwright's :has() searches descendants. Check the adjacent sibling in
+  // the browser so the assertion uses the same CSS relation as the product.
+  const option=current.locator(':scope > br + a.link-internal.macro-link[data-passage]')
+  assert.equal(await option.count(),1)
+  assert.ok(await option.evaluate(a=>a.matches(':has(+ br)')))
+  const original=await option.elementHandle()
+  assert.ok(original)
+  const modal=p.getByRole('dialog',{name:'界面设置'})
+  const font=modal.getByRole('slider',{name:'正文字号'})
+  const controls=modal.getByRole('slider',{name:'按钮大小'})
+  const sample=()=>current.evaluate(root=>{
+    const t=[...root.childNodes].find(n=>n instanceof Text && n.data.trim())
+    if(!t)throw Error('Expected an unwrapped native text run')
+    const r=document.createRange()
+    const start=t.textContent!.search(/\S/)
+    r.setStart(t,start); r.setEnd(t,start+1)
+    return {y:r.getBoundingClientRect().y,font:parseFloat(getComputedStyle(root).fontSize)}
+  })
+  const link=()=>option.evaluate((a,initial)=>({
+    same:a===initial, font:parseFloat(getComputedStyle(a).fontSize),height:a.getBoundingClientRect().height
+  }),original)
+  const stored=()=>p.evaluate(()=>localStorage.getItem('soft-wet.next.game.v1'))
+  await p.setViewportSize({width:390,height:700})
+  await settleRail(p)
+  const saved=await stored()
+  await opener.click()
+  await modal.locator('.reading-sheet').waitFor()
+  const first=await sample()
+  assert.ok(Math.abs(first.font-19.2)<.01)
+  const box=await modal.boundingBox()
+  assert.ok(box && box.y>first.y+32 && Math.abs(box.y+box.height-700)<1)
+  const heights:number[]=[]
+  for(const n of [50,75,100,120,150]){
+    await font.fill(String(n))
+    await p.waitForFunction(n=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage')!).fontSize)-n*.16)<.01,n)
+    const actual=await sample()
+    const hit=await link()
+    heights.push(hit.height)
+    assert.ok(Math.abs(actual.y-first.y)<=2 && actual.y>=0)
+    assert.ok(hit.same && hit.height>=44 && hit.font===16)
+  }
+  await controls.fill('130')
+  await p.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > br + a[data-passage]')!).fontSize)-20.8)<.01)
+  assert.equal((await sample()).font,24)
+  await p.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  assert.equal(await current.getAttribute('data-swn-trial'),null)
+  assert.equal(await stored(),saved)
+  assert.ok((await link()).same && await opener.evaluate(e=>e.matches(':focus')))
+  assert.ok(Math.abs((await sample()).font-first.font)<.01)
+  await original.dispose()
+  console.log('Live reading: first glyph y, sheet y, five standalone target heights',first.y,box.y,heights)
+}

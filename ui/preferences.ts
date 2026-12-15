@@ -25,7 +25,7 @@ export const defaults: Readonly<Preferences> = Object.freeze({
   edgeEnabled: true, edgeSwipe: true, edgeSide: 'right', edgeY: .68
 })
 export const limits = {
-  font: [80, 150, 5], line: [130, 210, 5], gap: [0, 32, 2],
+  font: [50, 150, 5], line: [130, 210, 5], gap: [0, 32, 2],
   controls: [85, 140, 5], clarity: [0, 100, 1]
 } as const
 export type Scale = keyof typeof limits

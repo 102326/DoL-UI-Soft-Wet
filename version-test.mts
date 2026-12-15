@@ -65,6 +65,32 @@ try{
     return {plain,changed,count}
   })
   assert.deepEqual(labels,{plain:'299',changed:'auto',count:1})
+  const targets=await page.evaluate(()=>{
+    const passage=document.querySelector('#passages > .passage')!
+    const control=document.createElement('a')
+    control.className='link-internal macro-link'
+    control.dataset.passage='neutral'
+    control.tabIndex=0
+    control.setAttribute('role','link')
+    control.textContent='action'
+    const br=()=>document.createElement('br')
+    const original=[...passage.childNodes]
+    passage.append(br(),control,br())
+    const skin=()=>getComputedStyle(control).display
+    const row=skin()
+    const height=control.getBoundingClientRect().height
+    control.classList.add('extension')
+    const foreign=skin()
+    control.classList.remove('extension')
+    control.setAttribute('aria-disabled','true')
+    const disabled=skin()
+    control.removeAttribute('aria-disabled')
+    control.previousElementSibling!.remove()
+    const inline=skin()
+    passage.replaceChildren(...original)
+    return {row,height,foreign,disabled,inline}
+  })
+  assert.deepEqual(targets,{row:'inline-flex',height:44,foreign:'inline',disabled:'inline',inline:'inline'})
   await page.setViewportSize(viewport)
   // Same root, same document height, new action under the old grip. ResizeObserver
   // cannot signal a position change if all observed boxes kept their sizes.

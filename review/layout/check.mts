@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
+import {checkReading} from './reading.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
 const url=pathToFileURL(resolve(out,'desk.html')).href
@@ -262,5 +263,6 @@ try {
   assert.equal(await previous.evaluate(el=>el.isConnected),false)
   assert.equal(await page.locator('.passage').evaluate(e=>getComputedStyle(e).fontSize),'16px')
   console.log('PASS desk: one preference owner through root replacement and a clean unmount')
+  await checkReading(page,out)
   assert.deepEqual(errors,[])
 } finally {await browser.close()}

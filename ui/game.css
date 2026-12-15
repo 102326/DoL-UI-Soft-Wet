@@ -4,6 +4,29 @@
   line-height:var(--swn-line);
 }
 #story > #passages[data-sw-next] > .passage > p + p {margin-block-start:var(--swn-gap)}
+/* Plain native navigation on its own line. Keep the existing anchor, key
+   handling and colour. Never turn an inline link or a group into a row. */
+#story > #passages[data-sw-next] > .passage > br + a:is(
+  [class="link-internal macro-link"],[class="macro-link link-internal"]
+)[data-passage][tabindex][role=link]:has(+ br):not(
+  [id],[hidden],[inert],[aria-disabled],[style],:has(*)
+) {
+  display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
+  min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;
+  font-size:var(--swn-action);line-height:1.45;
+}
+/* Trial only. The host normally eases every style change for 200 ms. Keep
+   the current line under the reader while the slider is under their finger. */
+#story > #passages[data-sw-next] > .passage[data-swn-trial] {
+  transition-property:opacity,transform;
+  padding-block-end:100dvh;overflow-anchor:none;
+}
+@media(max-width:760px) {
+  html:has(> body > #story > #passages[data-sw-next] > .passage[data-swn-trial]) {overflow-y:hidden}
+  body:has(> #story > #passages[data-sw-next] > .passage[data-swn-trial]) > :is(#ui-bar[data-sw-next],[data-sw-next-tools]) {
+    opacity:0;pointer-events:none;
+  }
+}
 /* The two native fixed footers are children of the scaled passage. Keep
    their original type scale. Leave replacement markup and controls alone. */
 #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {font-size:.6rem}

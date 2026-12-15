@@ -7,7 +7,7 @@ import { relative, isAbsolute, resolve } from 'node:path'
 const framework='StoneFreeNext'
 const product='SoftWetNext'
 const hostVersion='0.1.0'
-const uiVersion='0.0.3'
+const uiVersion='0.0.4'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {

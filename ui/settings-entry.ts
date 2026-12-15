@@ -3,17 +3,25 @@ import type { DressSheet } from './studio'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import type { createDialog } from '../host/dialog'
 import type { PreferenceStore } from './preferences'
+import type { ReadingPreview } from './reading'
 import Settings from './Settings.vue'
 import css from './settings.css?inline'
 
 const bindings = new WeakMap<HTMLButtonElement, () => void>()
 
 export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore,
-  {dress, returnTarget}: {dress?:DressSheet; returnTarget?:()=>HTMLElement} = {}) {
+  {dress, returnTarget, reading}: {
+    dress?:DressSheet; returnTarget?:()=>HTMLElement; reading?:(panel:HTMLDialogElement)=>ReadingPreview|undefined
+  } = {}) {
   bindings.get(trigger)?.()
   const surface = createSurface(trigger.ownerDocument, css, 'heading', close, unmount,
     {enterMs:140, exitMs:100, y:6})
   const initial = shallowRef(store.read())
+  const preview = shallowRef<ReadingPreview>()
+  function leave(){
+    preview.value?.()
+    preview.value=undefined
+  }
   let from: HTMLElement = trigger
   let app: ReturnType<typeof createApp> | undefined
   let disposed = false
@@ -21,6 +29,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     const old = app
     const origin = from
     app = undefined
+    leave()
     old?.unmount()
     // The shortcut can disappear when settings are saved or while the window is open.
     if (origin!==trigger) nextTick(()=>{
@@ -39,10 +48,12 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     from = origin
     initial.value = store.read()
     try {
+      leave()
+      preview.value=reading?.(surface.panel)
       if (!app) {
         app = createApp({
           render: () => h(Settings, {
-            initial: initial.value, dress,
+            initial: initial.value, dress, preview:preview.value,
             save: store.commit,
             onClose: close,
             onSaved: close
@@ -65,5 +76,5 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   }
   bindings.set(trigger, dispose)
   trigger.addEventListener('click', open)
-  return Object.assign(dispose, {openFrom})
+  return Object.assign(dispose, {openFrom,leave})
 }

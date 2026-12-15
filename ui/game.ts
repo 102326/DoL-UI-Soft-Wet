@@ -2,6 +2,7 @@ import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { accents, preferences, type PreferenceStore } from './preferences'
 import { material } from './material'
+import { readingPreview, readingTokens } from './reading'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import css from './game.css?inline'
@@ -53,10 +54,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(store.subscribe(['accent'],p=>{
       publish({accent:accents[p.accent][1],surface:'#20232a',text:'#edf1f8'})
     }))
-    undo.push(store.subscribe(['font','line','gap'],p=>{
-      readingVars.textContent=`#passages[data-sw-next]{
-        --swn-font:${p.font}%; --swn-gap:${p.gap}px; --swn-line:${p.line/100};
-      }`
+    undo.push(store.subscribe(['font','line','gap','controls'],p=>{
+      readingVars.textContent=`#passages[data-sw-next]{${readingTokens(p)}}`
     }))
     // A stowed rail can still report a full-size entry beyond the viewport.
     // Resolve on dismissal so folding and scrolling while the sheet was open count.
@@ -66,7 +65,12 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         opener.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))return opener
       return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
     }
-    const settings=mountSettings(host.createDialog,opener,store,{returnTarget})
+    const settings=mountSettings(host.createDialog,opener,store,{returnTarget,reading(panel){
+      const current=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
+      const page=current[0]
+      if(current.length===1 && page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
+        return readingPreview(page,panel)
+    }})
     undo.push(settings)
     const syncOverlay=()=>{
       edgeSlot.hidden=rail.classList.contains('gateBlur') ||
@@ -97,7 +101,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       })
     })
     undo.push(edge)
-    return {dispose:release,refresh(){watch();edge.refresh()}}
+    return {dispose:release,leave:settings.leave,refresh(){watch();edge.refresh()}}
   } catch(error){release();throw error}
 }
 

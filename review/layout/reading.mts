@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import type { Page } from 'playwright'
+
+// Uses the actual settings entry. Everything outside that entry, including
+// the text and the deliberately failing storage, belongs to the offline desk.
+export async function checkReading(page:Page, out:string) {
+  const key='soft-wet.next.game.v1'
+  const dialog=page.getByRole('dialog',{name:'界面设置'})
+  const grip=page.locator('.grip')
+  const current=page.locator('.passage')
+  const slider=(name:string)=>dialog.getByRole('slider',{name})
+  const action=(name:string)=>dialog.getByRole('button',{name,exact:true})
+  const font=slider('正文字号')
+  const stored=()=>page.evaluate(k=>localStorage.getItem(k),key)
+  const frames=()=>page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  const close=async()=>{await dialog.waitFor({state:'hidden'});await frames()}
+  const read=async()=>{
+    await grip.click()
+    await page.locator('#shortcuts button').filter({hasText:'界面设置'}).click()
+    await dialog.locator('.reading-sheet').waitFor()
+    await dialog.evaluate(async d=>Promise.allSettled(d.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>{}))
+    await frames()
+    assert.equal(await dialog.locator('.sample').count(),0)
+  }
+  const view=async(width:number,height:number)=>{
+    await page.setViewportSize({width,height})
+    await frames()
+  }
+  const clear=async()=>{
+    assert.equal(await page.locator('[data-swn-trial]').count(),0)
+    assert.equal(await page.locator('#ui-bar').evaluate(e=>getComputedStyle(e).opacity),'1')
+  }
+  const css=async(selector:string)=>page.locator(selector).first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
+  const geometry=()=>page.locator('.intro').evaluate(p=>{
+    const text=p.firstChild!
+    const r=document.createRange()
+    r.setStart(text,0); r.setEnd(text,1)
+    return {y:r.getBoundingClientRect().top,scroll:scrollY,size:parseFloat(getComputedStyle(p).fontSize)}
+  })
+  const original=await stored()
+  await view(390,700)
+  await page.reload()
+  await grip.waitFor()
+  for (const base of [16,18]){
+    await page.locator('#passages').evaluate((e,n)=>{(e as HTMLElement).style.fontSize=n+'px'},base)
+    const before=await geometry()
+    await read()
+    const trial=await geometry()
+    for (const value of [50,75,100,120,150]){
+      await font.fill(String(value))
+      await frames()
+      const actual=await geometry()
+      assert.ok(Math.abs(actual.size-base*value/100)<.01)
+      assert.ok(Math.abs(actual.y-trial.y)<1.1,'the same line should stay in place')
+      assert.ok(actual.y>=0 && actual.y+actual.size<(await dialog.boundingBox())!.y)
+      assert.equal(await css('a[href="#next"]'),16)
+      const small=await dialog.locator('button:visible,input:visible').evaluateAll(items=>items.some(item=>{
+        const r=item.getBoundingClientRect()
+        return r.height<44 || r.width<44
+      }))
+      assert.equal(small,false)
+      if(value===120 && base===16)await page.screenshot({path:resolve(out,'desk-reading.png')})
+      assert.equal(await stored(),original)
+    }
+    await action('减小正文字号').click()
+    assert.equal(await font.inputValue(),'145')
+    await action('增大正文字号').click()
+    assert.equal(await font.inputValue(),'150')
+    await action('字号回到 100%').click()
+    assert.equal(await font.inputValue(),'100')
+    await slider('按钮大小').fill('125')
+    assert.equal(await css('a[href="#next"]'),20)
+    assert.equal((await geometry()).size,base)
+    await slider('行距').fill('180')
+    await slider('段落间距').fill('24')
+    assert.equal(await page.locator('.message').evaluate(e=>getComputedStyle(e).marginTop),'24px')
+    await font.fill('150')
+    const anchored=await geometry()
+    await page.mouse.move(60,118)
+    await page.mouse.wheel(0,420)
+    await frames()
+    assert.equal((await geometry()).scroll,anchored.scroll)
+    await page.touchscreen.tap(70,95)
+    assert.ok(await dialog.isVisible())
+    await action('快捷工具').click()
+    await clear()
+    assert.equal((await geometry()).size,before.size)
+    await action('阅读排版').click()
+    await view(844,390)
+    await dialog.locator('.sample').waitFor()
+    await clear()
+    assert.equal(await font.inputValue(),'150')
+    for(const [w,h] of [[700,340],[320,505],[390,700]] as const) {
+      await view(w,h)
+      await dialog.locator('.reading-sheet').waitFor()
+      const box=await dialog.boundingBox()
+      const line=await geometry()
+      assert.ok(box && Math.abs(box.y+box.height-h)<=1 && line.y>=0 && line.y+line.size<box.y)
+      assert.ok(await dialog.evaluate(d=>[d,...d.querySelectorAll('.body,.sheet,footer')].every(n=>n.scrollWidth<=n.clientWidth+1)))
+      assert.equal(await font.inputValue(),'150')
+    }
+    await action('放弃更改').click()
+    await close()
+    await clear()
+    assert.equal(await stored(),original)
+    assert.deepEqual(await geometry(),before)
+    assert.ok(await grip.evaluate(e=>e.matches(':focus')))
+  }
+  console.log('PASS reading: 16/18 px, 50–150%, fixed touch sizes, rotation, scroll shield and cancel')
+
+  // Use the first character of a visible line, not a font-specific column.
+  // Query the browser's line boxes independently of the product's search.
+  const line=await page.locator('.intro').evaluateHandle(p=>{
+    p.textContent=p.textContent!.repeat(32)
+    const r=document.createRange()
+    const mark=(offset:number)=>{
+      r.setStart(p.firstChild!,offset); r.setEnd(p.firstChild!,offset+1)
+      return r.getBoundingClientRect().y
+    }
+    let i=240
+    const top=mark(i)
+    while(i && mark(i-1)===top)i--
+    mark(i)
+    scrollBy(0,Math.floor(top)+1)
+    return r
+  })
+  const cursor=()=>line.evaluate(r=>r.getBoundingClientRect().y)
+  const y=await cursor()
+  await read()
+  for(const value of ['75','150','50']) {
+    await font.fill(value)
+    await frames()
+    assert.ok(Math.abs(await cursor()-y)<1.1,'long text lost its active line')
+  }
+  await page.keyboard.press('Escape')
+  await close()
+  assert.ok(Math.abs(await cursor()-y)<1.1)
+  await line.dispose()
+
+  await page.reload()
+  await read()
+  await font.fill('75')
+  await page.evaluate(key=>{
+    const write=Storage.prototype.setItem
+    Storage.prototype.setItem=function(k,v){
+      if(k===key){
+        Storage.prototype.setItem=write
+        throw new DOMException('test','QuotaExceededError')
+      }
+      write.call(this,k,v)
+    }
+  },key)
+  await action('保存').click()
+  await dialog.getByText('保存失败，请重试').waitFor()
+  assert.equal(await stored(),original)
+  assert.equal(await font.inputValue(),'75')
+  assert.equal((await geometry()).size,12)
+  for(const value of [75,50]){
+    if(value===50){await read();await font.fill('50')}
+    await action('保存').click()
+    await close()
+    await clear()
+    await page.reload()
+    await grip.waitFor()
+    assert.equal((await geometry()).size,value*.16)
+    assert.equal(JSON.parse((await stored())!).font,value)
+  }
+  await read()
+  await font.fill('135')
+  const held=await current.elementHandle()
+  assert.ok(held)
+  await page.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
+  assert.equal(await held.evaluate(e=>e.hasAttribute('data-swn-trial')),false)
+  await clear()
+  assert.equal((await geometry()).size,8)
+  await page.keyboard.press('Escape')
+  await close()
+  // A panel supplied by another author is not an article, even if it
+  // contains a paragraph. Do not borrow it for a live preview.
+  await current.evaluate(root=>{
+    const panel=document.createElement('section')
+    panel.style.fontSize='17px'
+    const copy=document.createElement('p')
+    copy.textContent='独立面板'
+    panel.append(copy)
+    root.replaceChildren(panel)
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  await grip.click()
+  await page.locator('#shortcuts button').filter({hasText:'界面设置'}).click()
+  await dialog.locator('.sample').waitFor()
+  await font.fill('145')
+  await clear()
+  assert.equal(await css('.passage > section > p'),17)
+  await page.keyboard.press('Escape')
+  await close()
+  await page.reload()
+  await read()
+  await font.fill('110')
+  await page.evaluate(()=>{
+    document.querySelector('#story-caption')!.remove()
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  await close()
+  await clear()
+  assert.equal((await geometry()).size,16)
+  assert.equal(await grip.count(),0)
+  assert.equal(JSON.parse((await stored())!).font,50)
+  console.log('PASS reading: long paragraph, retry, 75/50 reload, passage leave, foreign panel and teardown')
+}

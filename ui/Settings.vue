@@ -3,24 +3,38 @@ import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
 import { accents, defaults, preferenceChanges, type Preferences } from './preferences'
+import type { ReadingPreview } from './reading'
 import Scale from './Scale.vue'
 import Coast from './Coast.vue'
 
-const props = defineProps<{ dress?: DressSheet; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
+const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
 const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
 const page = ref<keyof typeof sections>('reading')
 const draft = reactive({...props.initial})
 const sheet = ref<HTMLElement>()
+const phone = matchMedia('(max-width:760px)')
+const live = ref(false)
+function trial() {
+  const reading=phone.matches && page.value==='reading'
+  live.value=props.preview?.(reading ? draft : undefined) ?? false
+}
+watch([()=>props.preview,page,()=>draft.font,()=>draft.line,()=>draft.gap,()=>draft.controls],trial)
 let light: ReturnType<DressSheet> | undefined
 onMounted(()=>{
+  phone.addEventListener('change',trial)
+  trial()
   if (sheet.value && props.dress) {
     light=props.dress(sheet.value)
     light.update(draft)
   }
 })
 watch(()=>[draft.glass,draft.clarity],()=>light?.update(draft))
-onBeforeUnmount(()=>light?.release())
+onBeforeUnmount(()=>{
+  phone.removeEventListener('change',trial)
+  props.preview?.()
+  light?.release()
+})
 const error = ref(false)
 const scene = ref(0)
 // A reversal keeps the view and category, but a discarded draft stays discarded.
@@ -66,7 +80,7 @@ function resetSection() {
 </script>
 
 <template>
-  <section ref="sheet" class="sheet sw-surface sw-glass" :style="style">
+  <section ref="sheet" class="sheet sw-surface sw-glass" :class="{'reading-sheet':live}" :style="style">
     <header>
       <svg class="crest" aria-hidden="true" viewBox="0 0 32 32">
         <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
@@ -89,16 +103,17 @@ function resetSection() {
     <div class="body">
       <section class="fields" :aria-label="sections[page]">
         <div class="heading">
-          <h2>{{page==='reading'?'字号与间距':page==='tools'?'贴边工具柄':'颜色与玻璃'}}</h2>
+          <button v-if="live" class="sw-action normal" :disabled="draft.font===defaults.font" @click="draft.font=defaults.font">字号回到 100%</button>
+          <h2 v-else>{{page==='reading'?'字号与间距':page==='tools'?'贴边工具柄':'颜色与玻璃'}}</h2>
           <button class="sw-action reset" @click="resetSection">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>恢复本页默认
           </button>
         </div>
         <template v-if="page==='reading'">
-          <Scale field="font" label="正文字号" unit="%" v-model="draft.font"/>
-          <Scale field="controls" label="按钮大小" unit="%" v-model="draft.controls"/>
-          <Scale field="line" label="行距" unit="%" v-model="draft.line"/>
-          <Scale field="gap" label="段落间距" unit=" px" v-model="draft.gap"/>
+          <Scale :fine="live" field="font" label="正文字号" unit="%" v-model="draft.font"/>
+          <Scale :fine="live" field="controls" label="按钮大小" unit="%" v-model="draft.controls"/>
+          <Scale :fine="live" field="line" label="行距" unit="%" v-model="draft.line"/>
+          <Scale :fine="live" field="gap" label="段落间距" unit=" px" v-model="draft.gap"/>
         </template>
         <template v-else-if="page==='tools'">
           <label class="toggle">显示贴边工具柄<input v-model="draft.edgeEnabled" type="checkbox" role="switch"></label>
@@ -123,7 +138,7 @@ function resetSection() {
           <Scale field="clarity" label="玻璃通透度" unit="%" v-model="draft.clarity" :disabled="!draft.glass"/>
         </template>
       </section>
-      <aside aria-label="阅读预览">
+      <aside v-if="!live" aria-label="阅读预览">
         <Coast/>
         <div class="sample">
           <h2>{{sample[0]}}</h2>

@@ -68,6 +68,7 @@ meter:last-child::-webkit-meter-optimum-value { background:#deae79 }
 #storyCaptionContent>#sf-choose { font-size:.9em; color:var(--muted) }
 #extension { position:absolute; right:4px; top:4px; color:#d9bca0; padding-inline:8px }
 #ui-overlay { position:fixed; z-index:299; inset:0; background:#0506098c; touch-action:none }
+.held:has(.passage[data-swn-trial]) #ui-overlay { visibility:hidden }
 #story { margin-left:var(--rail); padding:22px clamp(40px,6vw,110px) 32px; min-width:0; position:relative }
 .work, footer, .byline { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:.85rem }
 .work, #passages, footer { max-width:780px; margin-inline:auto }
@@ -91,6 +92,7 @@ h1:focus { outline:none }
 .passage>br { display:none }
 .action {
   display:flex; align-items:center; justify-content:space-between; gap:18px;
+  font-size:var(--swn-action,1rem);
   min-height:48px; padding:10px 10px 10px 0; border-top:1px solid var(--rule);
   color:#c4ddf4; text-decoration:none; line-height:1.55
 }
@@ -99,7 +101,7 @@ h1:focus { outline:none }
 .action small { margin-inline-start:auto; flex:none; color:#bdc4cc; font-size:.8em; font-variant-numeric:tabular-nums }
 .action[aria-disabled=true], .action[aria-disabled=true] small { color:#9298a2 }
 .action[aria-disabled=true] { padding-left:32px }
-.small-links { display:flex; align-items:center; flex-wrap:wrap; gap:0 15px; margin-top:12px; font-size:.9em; color:var(--muted) }
+.small-links { display:flex; align-items:center; flex-wrap:wrap; gap:0 15px; margin-top:12px; font-size:var(--swn-action,1rem); color:var(--muted) }
 .small-links a { display:inline-flex; align-items:center; min-height:44px }
 .small-links [aria-current] { color:#eec799 }
 footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--rule) }
