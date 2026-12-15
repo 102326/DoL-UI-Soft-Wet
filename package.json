@@ -6,6 +6,8 @@
   "scripts": {
     "check": "vue-tsc --noEmit",
     "build": "node build.mts",
+    "build:desk": "node build.mts --desk",
+    "test:desk": "npm run build:desk && node review/layout/check.mts",
     "build:mods": "node build.mts --mods",
     "build:examples": "node build.mts --mods --examples",
     "test:versions": "node version-test.mts",

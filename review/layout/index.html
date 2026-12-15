@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>候潮站 · Stone Free 离线工作台</title>
+<style>/* desk */</style>
+<body>
+<!-- portrait -->
+<div id="ui-overlay" hidden></div>
+<aside id="ui-bar" aria-label="角色侧栏">
+  <button id="ui-bar-toggle" aria-expanded="true" aria-controls="ui-bar-body">
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
+      <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
+      <path d="m26 2 1.4 3.6L31 7l-3.6 1.4L26 12l-1.4-3.6L21 7l3.6-1.4Z" fill="currentColor" stroke="none"/>
+    </svg>
+    <span id="story-title">候潮站</span>
+    <span class="peek">小夏　·　体力 76</span>
+    <span class="fold" aria-hidden="true">‹</span>
+  </button>
+  <div id="ui-bar-body"><div id="story-caption"></div></div>
+</aside>
+<main id="story">
+  <header class="work">
+    <span>离线试读</span>
+    <div role="group" aria-label="布局对照">
+      <button id="reading" aria-pressed="true">连读</button>
+      <button id="reference" aria-pressed="false">结构对照</button>
+    </div>
+    <button id="portrait-format" aria-label="切换画幅">常规立绘</button>
+  </header>
+  <div id="passages"></div>
+  <footer><span>原创中性样例</span><output id="log" aria-live="polite">第 1 站</output></footer>
+</main>
+
+<template id="caption">
+  <div id="storyCaptionDiv">
+    <section class="identity" aria-label="角色概览">
+      <button type="button" id="portrait" aria-label="更换外套" title="轻点更换外套">
+        <canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
+      </button>
+      <div class="stats">
+        <small>灯塔值守员</small><h2>小夏</h2>
+        <div>体力 <span>76</span></div><meter min="0" max="100" value="76" aria-label="体力"></meter>
+        <div>专注 <span>58</span></div><meter min="0" max="100" value="58" aria-label="专注"></meter>
+      </div>
+    </section>
+    <div id="storyCaptionContent">
+      <div class="pack">
+        <button aria-expanded="false" aria-controls="contents">随身物品 <span>3 件</span></button>
+        <p id="contents" hidden>铜钥匙、手电筒、牛皮纸信封</p>
+      </div>
+      <div class="route">
+        <b>值班路线</b><button id="extension">潮汐表</button>
+        <ol><li>旧码头</li><li>沿岸栈道</li><li>北岬灯塔</li></ol>
+        <dl><dt>潮位</dt><dd>1.7 米</dd><dt>能见度</dt><dd>4.5 海里</dd>
+          <dt>风速</dt><dd>12 节</dd><dt>天气</dt><dd>多云</dd></dl>
+      </div>
+      <div class="reports"></div>
+      <div id="overlayButtons">
+        <button class="link-internal macro-button">属性</button>
+        <button class="link-internal macro-button">社交</button>
+        <div class="sidebarButtonSplit">
+          <button class="link-internal macro-button">特质</button>
+          <button class="link-internal macro-button">日志</button>
+        </div>
+        <div class="sidebarButtonSplit">
+          <button class="link-internal macro-button">统计</button>
+          <button class="link-internal macro-button" disabled>成就</button>
+        </div>
+        <div class="sidebarButtonSplit">
+          <button class="link-internal macro-button">选项</button>
+          <button class="link-internal macro-button">存档</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="chapter">
+  <div class="passage">
+    <div class="view"><!-- panorama --></div>
+    <div class="byline"><time></time><span>北岸群岛</span></div>
+    <h1 tabindex="-1"></h1>
+    <p class="intro"></p>
+    <p>海风翻起手里的值班簿，<a class="link-internal" href="#tide">潮汐预报</a>旁画着一颗红色的星。巡灯员在页角补了一行小字。</p>
+    <p class="message"></p>
+    <br><a class="link-internal action" href="#next"></a><br>
+    <a class="link-internal action" href="#long">沿着码头尽头那条绕过旧仓库的石阶，去信号站问一问今晚的风向<small>20 分钟</small></a><br>
+    <span class="action" aria-disabled="true">乘最后一班渡轮离开<small>已停航</small></span>
+    <div class="small-links">
+      <span>翻到</span>
+      <a class="link-internal" href="#stop0">旧码头</a>
+      <a class="link-internal" href="#stop1">沿岸栈道</a>
+      <a class="link-internal" href="#stop2">北岬灯塔</a>
+    </div>
+  </div>
+</template>
+
+<template id="overlay">
+  <dialog id="customOverlayContainer" aria-labelledby="overlay-title">
+    <div id="customOverlay">
+      <button class="customOverlayClose" aria-label="关闭面板" autofocus>×</button>
+      <h2 id="overlay-title"></h2>
+      <p></p>
+    </div>
+  </dialog>
+</template>
+<!-- offline anchors -->
+<!-- scene -->
+<!-- bundles -->
+<script>document.dispatchEvent(new Event(':storyready'))</script>
+</body>
+</html>

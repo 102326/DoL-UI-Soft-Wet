@@ -91,15 +91,8 @@ footer button { color:#afd0ed; padding:0 14px }
     <button data-keep>写在背面</button>
   </div>
 </template>
+<!-- offline anchors -->
 <script>
-// Only the offline page supplies these four anchors. No Loader, game or Widget interpreter.
-const versions=/* versions */
-window.StartConfig={version:'0.5.12.13'}
-window.modUtils={getModListName:()=>Object.keys(versions),getMod:id=>({version:versions[id]})}
-window.jQuery=node=>({
-  on:(list,fn)=>list.split(' ').forEach(name=>node.addEventListener(name.split('.')[0],fn)),
-  off:(list,fn)=>list.split(' ').forEach(name=>node.removeEventListener(name.split('.')[0],fn))
-})
 const toggle=document.querySelector('#ui-bar-toggle')
 toggle.onclick=()=>{
   const body=document.querySelector('#ui-bar-body')

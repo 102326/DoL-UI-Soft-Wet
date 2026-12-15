@@ -10,7 +10,7 @@ const hostVersion='0.1.0'
 const uiVersion='0.0.3'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
-async function compile(side: 'host'|'ui'|'examples', entry: string, name: string, version=uiVersion) {
+async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
   const modules = new Set<string>()
   const bundle = await build({
     root, configFile: false, publicDir: false, envFile: false,
@@ -21,7 +21,7 @@ async function compile(side: 'host'|'ui'|'examples', entry: string, name: string
           if (id.startsWith('\0')) continue
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
           const vueModule = side === 'ui' && /^node_modules\/(@vue\/|vue\/)/.test(file)
-          const sdk = side !== 'host' && file==='sdk/connect.ts'
+          const sdk = (side === 'ui' || side === 'examples') && file==='sdk/connect.ts'
           if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule && !sdk))
             this.error('Unexpected dependency in '+side+': '+file)
           modules.add(file)
@@ -40,27 +40,29 @@ async function compile(side: 'host'|'ui'|'examples', entry: string, name: string
   return {code:script.code, modules:[...modules].sort()}
 }
 
-const host = await compile('host','dialog.ts','StoneFreeNext',hostVersion)
-const ui = await compile('ui','index.ts','SoftWetNext')
-const coast = await readFile(resolve(root, 'review/coast.svg'), 'utf8')
-const demo = (await readFile(resolve(root, 'review.html'), 'utf8')).replace('<!-- panorama -->', coast)
+const source = (file:string) => readFile(resolve(root,file),'utf8')
+const desk = process.argv.includes('--desk')
 await mkdir(out, {recursive:true})
-await writeFile(resolve(out, 'host.js'), host.code)
-await writeFile(resolve(out, 'ui.js'), ui.code)
-await writeFile(resolve(out, 'modules.json'), JSON.stringify({host:host.modules, ui:ui.modules}, null, 2))
-const page = demo.replace('<!-- library -->', () =>
-  [host,ui].map(s=>'<script>'+s.code.replaceAll('</script', '<\\/script')+'</script>').join('\n'))
-await writeFile(resolve(out, 'index.html'),page)
-const studio = await readFile(resolve(root,'review/studio.html'),'utf8')
-await writeFile(resolve(out,'studio.html'),page.replace('<!-- studio -->',()=>studio))
-const lab = await compile('ui','light-lab.ts','MaterialLab')
-const compare = studio.replace('<!-- material-control -->',
-  '<button class="sw-action light" aria-pressed="true">流光</button>')
-await writeFile(resolve(out,'material-lab.html'),page.replace('<!-- studio -->',()=>
-  '<script>'+lab.code.replaceAll('</script','<\\/script')+'</script>'+compare))
-
-if (process.argv.includes('--mods')) {
-  const examples=process.argv.includes('--examples')
+if (!desk && !process.argv.includes('--mods')) {
+  const host = await compile('host','dialog.ts','StoneFreeNext',hostVersion)
+  const ui = await compile('ui','index.ts','SoftWetNext')
+  const coast = await source('review/coast.svg')
+  const demo = (await readFile(resolve(root, 'review.html'), 'utf8')).replace('<!-- panorama -->', coast)
+  await writeFile(resolve(out, 'host.js'), host.code)
+  await writeFile(resolve(out, 'ui.js'), ui.code)
+  await writeFile(resolve(out, 'modules.json'), JSON.stringify({host:host.modules, ui:ui.modules}, null, 2))
+  const page = demo.replace('<!-- library -->', () =>
+    [host,ui].map(s=>'<script>'+s.code.replaceAll('</script', '<\\/script')+'</script>').join('\n'))
+  await writeFile(resolve(out, 'index.html'),page)
+  const studio = await readFile(resolve(root,'review/studio.html'),'utf8')
+  await writeFile(resolve(out,'studio.html'),page.replace('<!-- studio -->',()=>studio))
+  const lab = await compile('ui','light-lab.ts','MaterialLab')
+  const compare = studio.replace('<!-- material-control -->',
+    '<button class="sw-action light" aria-pressed="true">流光</button>')
+  await writeFile(resolve(out,'material-lab.html'),page.replace('<!-- studio -->',()=>
+    '<script>'+lab.code.replaceAll('</script','<\\/script')+'</script>'+compare))
+} else {
+  const examples=!desk && process.argv.includes('--examples')
   const local=new Map<string,{version:string;code:string}>()
   const targets=[
     [framework,'host','loader.ts',hostVersion,'stone-free-next.js'],
@@ -71,7 +73,8 @@ if (process.argv.includes('--mods')) {
   for(const [id,side,entry,version,script] of targets) {
     if(side==='examples'&&!examples)continue
     const {code,modules}=await compile(side,entry,id+'Entry',version)
-    if(examples && id!=='SFTravelNotes')local.set(id,{version,code})
+    if((examples || desk) && id!=='SFTravelNotes')local.set(id,{version,code})
+    if(desk)continue
     const folder=side==='examples'?'examples':'mods'
     const dir=resolve(out,folder,id)
     await mkdir(dir,{recursive:true})
@@ -92,7 +95,7 @@ if (process.argv.includes('--mods')) {
     await writeFile(resolve(dir,script),code)
     await writeFile(resolve(out,folder,id+'.modules.json'),JSON.stringify(modules,null,2))
   }
-  execFileSync(process.platform==='win32'?'python':'python3',
+  if(!desk)execFileSync(process.platform==='win32'?'python':'python3',
     examples?['package_pair.py','--examples']:['package_pair.py'],{cwd:root,stdio:'inherit'})
   if(examples){
     // The offline page shares the compiled framework and interfaces. Its
@@ -100,13 +103,27 @@ if (process.argv.includes('--mods')) {
     const version='0.0.1'
     const {code}=await compile('examples','postcard.ts','PostcardDemo',version)
     local.set('SFPostcard',{version,code})
+  }
+  if(examples || desk) {
+    // Use the two real entry scripts. The stand-in documents provide a small
+    // mount surface and lifecycle events, never a game, ZIP or Loader runtime.
     const versions=Object.fromEntries([...local].map(([key,m])=>[key,m.version]))
-    const scripts=[...local.values()].map(m=>'<script>'+m.code.replaceAll('</script','<\\/script')+'</script>')
-    const license=await readFile(resolve(root,'node_modules/vue/LICENSE'),'utf8')
-    const html=(await readFile(resolve(root,'review/authors.html'),'utf8'))
-      .replace('/* versions */',()=>JSON.stringify(versions))
+    const scripts=[...local].map(([id,m])=>'<script data-entry="'+id+'">'+m.code.replaceAll('</script','<\\/script')+'</script>')
+    const license=await source('node_modules/vue/LICENSE')
+    const signals=(await source('review/signals.html')).replace('/* versions */',()=>JSON.stringify(versions))
+    let html=await source(desk?'review/layout/index.html':'review/authors.html')
+    if(desk) {
+      const {code}=await compile('review/layout','entry.ts','CoastalDesk')
+      const art=await source('review/theme-c/art.svg')
+      const css=await source('review/layout/desk.css')
+      html=html.replace('<!-- portrait -->',()=>art)
+        .replace('/* desk */',()=>css)
+        .replace('<!-- scene -->',()=>'<script>'+code.replaceAll('</script','<\\/script')+'</script>')
+    }
+    const coast=await source('review/coast.svg')
+    html=html.replace('<!-- offline anchors -->',()=>signals)
       .replace('<!-- panorama -->',()=>coast)
       .replace('<!-- bundles -->',()=>'<!-- '+license+' -->\n'+scripts.join('\n'))
-    await writeFile(resolve(out,'authors.html'),html)
+    await writeFile(resolve(out,desk?'desk.html':'authors.html'),html)
   }
 }

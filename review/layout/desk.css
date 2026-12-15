@@ -1,0 +1,180 @@
+/* Only the offline host owns this layout. The two product scripts bring
+   their own production CSS, including the settings dialog and edge control. */
+:root {
+  color-scheme:dark; font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#d8dce4; background:#18191d; --muted:#a8aeb9; --rule:#e5ecff18;
+  --rail:290px; --key:#acd3ed; scrollbar-gutter:stable
+}
+* { box-sizing:border-box }
+.held { overflow:hidden }
+body, h1, h2, p { margin:0 }
+[hidden] { display:none!important }
+button, a { color:inherit; font:inherit; touch-action:manipulation }
+button { border:1px solid transparent; background:none; border-radius:11px; min-height:44px; cursor:pointer }
+button:disabled { opacity:.46; cursor:default }
+button:enabled:hover { background:#ffffff0a }
+:focus-visible { outline:2px solid var(--key); outline-offset:-3px }
+a { text-underline-offset:.26em; text-decoration-color:#a5bfda80 }
+a:hover { color:#e3f3ff }
+#ui-bar {
+  position:fixed; z-index:300; inset:0 auto 0 0; width:var(--rail);
+  background:#202126; border-right:1px solid var(--rule); --key:var(--swn-accent,#acd3ed)
+}
+#ui-bar-toggle {
+  display:flex; width:100%; height:68px; align-items:center; text-align:left;
+  padding:0 20px; gap:11px; font-weight:600
+}
+#ui-bar-toggle svg { width:30px; color:var(--key) }
+.fold { font:24px/1 system-ui; color:var(--muted); margin-left:auto }
+.peek { display:none }
+#ui-bar-body { height:calc(100dvh - 68px); overflow:auto; padding:0 16px 14px; overscroll-behavior:contain }
+#ui-bar-body, #storyCaptionContent { scrollbar-width:thin; scrollbar-color:#ffffff29 transparent }
+.identity {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(104px,44%); gap:14px;
+  padding:8px 6px 18px; align-items:center
+}
+#portrait {
+  position:relative; height:clamp(144px,24dvh,202px); width:100%; padding:0;
+  background:linear-gradient(168deg,#c7d4ce14,#d4a57618 56%,#f2c28d06);
+  border-radius:64px 64px 15px 15px; border-color:#fae8cf0c
+}
+#portrait canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none }
+.stats h2 { font-size:1.42rem; font-weight:600; letter-spacing:.05em; margin:.04em 0 .55em }
+.stats small, .stats div, .route, .pack span { color:var(--muted); font-size:.83rem }
+.stats span { float:right; color:#e1e6ee; font-variant-numeric:tabular-nums }
+meter { display:block; margin:0 0 7px; width:100%; height:9px; border:0; background:none; color:#8ecaae }
+meter::-webkit-meter-bar { background:#ffffff14; border:0 }
+meter::-webkit-meter-optimum-value { background:#8ecaae }
+meter:last-child::-webkit-meter-optimum-value { background:#deae79 }
+.pack { padding:6px 0; border-block:1px solid var(--rule) }
+.pack button, #storyCaptionContent>button { padding:0 12px; width:100% }
+.pack button { display:flex; align-items:center; justify-content:space-between; font-size:.95rem }
+.pack span::after { content:' ＋'; color:#d4dde7 }
+.pack button[aria-expanded=true] span::after { content:' －' }
+#contents { padding:0 12px 10px; font-size:.85rem; color:var(--muted) }
+.route { position:relative; padding:15px 12px 12px }
+.route b { font-weight:500; letter-spacing:.06em }
+.route ol { display:flex; flex-wrap:wrap; padding:0; margin:5px 0 0; gap:6px; list-style:none }
+.route li:not(:last-child)::after { content:'  ·'; color:#80858b }
+.route [aria-current] { color:#f1c98f }
+.route dl { display:none }
+.reference .route dl { display:grid; grid-template-columns:1fr auto; gap:9px; border-top:1px solid var(--rule); padding-top:18px }
+.route dd { margin:0; color:#d4d8df }
+.reports { display:none }
+.reference .reports { display:block; padding-inline:12px; font:13px/1.64 system-ui,sans-serif; color:#a7c5b4 }
+#overlayButtons { display:grid; gap:5px; margin-bottom:8px }
+.sidebarButtonSplit { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+#overlayButtons button { width:100%; padding-inline:8px; color:#d2d7e0; overflow-wrap:anywhere }
+#storyCaptionContent>#sf-choose { font-size:.9em; color:var(--muted) }
+#extension { position:absolute; right:4px; top:4px; color:#d9bca0; padding-inline:8px }
+#ui-overlay { position:fixed; z-index:299; inset:0; background:#0506098c; touch-action:none }
+#story { margin-left:var(--rail); padding:22px clamp(40px,6vw,110px) 32px; min-width:0; position:relative }
+.work, footer, .byline { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:.85rem }
+.work, #passages, footer { max-width:780px; margin-inline:auto }
+.work { margin-bottom:16px; gap:8px }
+.work>span { margin-right:auto; letter-spacing:.12em }
+.work [role=group] { display:flex; border:1px solid var(--rule); border-radius:13px; padding:2px; background:#0001 }
+.work button { padding-inline:14px; white-space:nowrap }
+.work [aria-pressed=true] { background:#dce7ff11; color:#ecf1f7 }
+#portrait-format { color:#d4dbdf; border:1px solid var(--rule) }
+.view { overflow:hidden; border-radius:16px; height:clamp(106px,20dvh,194px) }
+.sw-panorama { display:block; width:100%; height:100% }
+.byline { margin-top:24px; letter-spacing:.07em }
+time { color:#efc492; font-variant-numeric:tabular-nums }
+h1 { margin:.28em 0 .68em; font-size:clamp(1.55em,3.1vw,2.1em); line-height:1.27; font-weight:600; color:#f1f3f6 }
+h1:focus { outline:none }
+.passage { overflow-wrap:anywhere }
+.passage p { margin:0; line-height:inherit }
+.passage p+p { margin-top:.8em }
+.passage p a, .small-links a { color:var(--key) }
+.message { color:#efd1a7; margin-bottom:1.2em!important }
+.passage>br { display:none }
+.action {
+  display:flex; align-items:center; justify-content:space-between; gap:18px;
+  min-height:48px; padding:10px 10px 10px 0; border-top:1px solid var(--rule);
+  color:#c4ddf4; text-decoration:none; line-height:1.55
+}
+.action[href]:hover { background:#ffffff05 }
+.action[href]::before { content:'↗'; font-size:1.08rem; color:#8daac4 }
+.action small { margin-inline-start:auto; flex:none; color:#bdc4cc; font-size:.8em; font-variant-numeric:tabular-nums }
+.action[aria-disabled=true], .action[aria-disabled=true] small { color:#9298a2 }
+.action[aria-disabled=true] { padding-left:32px }
+.small-links { display:flex; align-items:center; flex-wrap:wrap; gap:0 15px; margin-top:12px; font-size:.9em; color:var(--muted) }
+.small-links a { display:inline-flex; align-items:center; min-height:44px }
+.small-links [aria-current] { color:#eec799 }
+footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--rule) }
+#customOverlayContainer {
+  margin:auto; width:min(390px,90vw); padding:20px 22px 26px; border:1px solid #ffffff20;
+  border-radius:20px; background:#23262bf5; color:#e2e5eb
+}
+#customOverlayContainer::backdrop { background:#0007 }
+.customOverlayClose { float:right; font:24px/1 system-ui; width:44px }
+#customOverlay h2 { margin:4px 0 12px; font-weight:550; font-size:1.3rem }
+#customOverlay p { color:#c5cbd5; line-height:1.8 }
+@media(min-width:761px) {
+  body:has(#ui-bar-body[hidden]) { --rail:60px }
+  #ui-bar-toggle[aria-expanded=false] { padding-inline:8px; justify-content:center }
+  #ui-bar-toggle[aria-expanded=false] :is(svg,#story-title) {display:none}
+  #ui-bar-toggle[aria-expanded=false] .fold {transform:rotate(180deg);margin:0}
+  /* Comparison retains the measured nested scroller and offset for an
+     expanded rail. No node is copied or relocated on mode changes. */
+  .reference:has(#ui-bar-body:not([hidden])) { --rail:281px }
+  .reference #ui-bar-toggle { height:44px; margin-bottom:-4px; font-size:.84rem }
+  .reference #ui-bar-body { height:calc(100dvh - 40px); padding:32px 24px 0 }
+  .reference #story-caption { height:21px }
+  .reference #storyCaptionDiv { position:absolute; top:192px; left:0; width:280px; height:calc(100dvh - 41px) }
+  .reference .identity { position:absolute; top:-148px; left:0; width:280px; height:165px; padding:4px 15px }
+  .reference #portrait { height:157px }
+  .reference #storyCaptionContent {
+    position:absolute; top:26px; bottom:165px; left:0; width:280px; overflow-y:scroll; padding:0 5px 5px;
+    scrollbar-width:none; overscroll-behavior:contain
+  }
+  .reference .route { min-height:334px; padding-top:24px }
+  .reference #extension { top:13px }
+  .reference .route ol { display:grid; gap:14px }
+  .reference .route li::after { display:none }
+  .reference #overlayButtons { gap:0; margin:0 }
+  .reference #overlayButtons .sidebarButtonSplit { gap:0 }
+  .reference #overlayButtons .sidebarButtonSplit:last-child { margin-top:21px }
+  .reference #story { margin:32px calc(32px - (100vw - 100%)) 32px calc(var(--rail) + 39px); padding:0 32px }
+  .reference #storyCaptionContent>#sf-choose { display:block }
+  .reference .work,.reference #passages,.reference footer { max-width:none }
+  .reference .work { position:absolute; height:46px; inset:-28px 32px auto; margin:0 }
+  .reference #passages { padding-top:28px }
+}
+@media(max-width:760px) {
+  :root { scrollbar-gutter:auto }
+  #story { margin:0; padding:12px 24px 100px }
+  .work { font-size:13px; gap:5px; margin-bottom:12px }
+  .work button { padding:0 10px }
+  .work>span { letter-spacing:0 }
+  .view { height:clamp(74px,15dvh,144px) }
+  .byline { margin-top:16px }
+  .action { padding-right:0; gap:10px }
+  .action[aria-disabled=true] { padding-left:25px }
+  #ui-bar {
+    top:auto; bottom:0; width:100%; border-radius:20px 20px 0 0;
+    border:1px solid #dddfe42e; border-bottom:0; overscroll-behavior:contain
+  }
+  #ui-bar-body { height:min(64dvh,540px); padding-inline:20px }
+  #ui-bar-toggle { height:56px; font-size:.85rem; gap:10px; padding:0 22px; touch-action:none }
+  .peek {display:block;color:var(--muted);font-weight:400}
+  .fold {transform:rotate(-90deg)}
+  #ui-bar-toggle[aria-expanded=false] .fold {transform:rotate(90deg)}
+  .identity { grid-template-columns: minmax(0,1fr) minmax(106px,48%); padding-bottom:10px }
+  #portrait { height:clamp(130px,22dvh,186px) }
+  #overlayButtons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:4px }
+  .sidebarButtonSplit { grid-column:1/-1 }
+  .reference #ui-bar-body { height:calc(100dvh - 80px) }
+  .reference .route ol { display:grid }
+  .reference #overlayButtons { grid-template-columns:1fr }
+}
+@media(max-width:355px) {
+  #story { padding-inline:16px }
+  .work>span {display:none}
+  .byline { padding-right:14px }
+}
+@media(max-height:500px) and (min-width:761px) {
+  body:not(.reference) .identity {grid-template-columns:1fr 1fr}
+  body:not(.reference) #portrait {height:138px}
+}
