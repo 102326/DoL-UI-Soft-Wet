@@ -6,6 +6,7 @@ import { once } from 'node:events'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { followPassage, checkSettingsReturn, railHit } from './review/layout/survey.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -182,8 +183,14 @@ async function gamePair(){
   await applied()
   assert.ok(Math.abs(await fontSize()-19.2)<.01)
   check('120% saved; left grip hit, return focus and reload')
+  const inspect=process.argv.includes('--layout') ? await followPassage(p) : undefined
   await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
   await p.locator('#passage-start2').waitFor()
+  if(inspect) {
+    await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})
+    const layout=await inspect()
+    writeFileSync(resolve(folder,'../layout-'+source.slice(0,8)+'.json'),JSON.stringify(layout,null,2))
+  }
   await opener.click()
   assert.equal(await font.inputValue(),'120')
   await modal.locator('.close').click()
@@ -209,6 +216,10 @@ async function gamePair(){
   await p.keyboard.press('Escape')
   await modal.waitFor({state:'hidden'})
   check('390 CSS px responsive settings')
+  if(inspect) {
+    await checkSettingsReturn(p)
+    check('320/390 px, 100/120/150%: toggle hit and clicked, hide grip, keyboard return and re-enable')
+  }
   await p.setViewportSize({width:1280,height:800})
   // A fresh tab on the same isolated origin starts at the title without a session passage.
   await p.close()
@@ -228,6 +239,12 @@ async function gamePair(){
   await start([])
   assert.equal(await p.locator('[data-sw-next-tools]').count(),0)
   check('Pair removed; native layout')
+  if(inspect) {
+    await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+    await p.locator('#passage-start2').waitFor()
+    await p.setViewportSize({width:390,height:760})
+    await railHit(p,'native')
+  }
 }
 async function extensions(){
   const tools=[framework,notes]

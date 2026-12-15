@@ -85,7 +85,7 @@
 </script>
 <!-- studio -->
 <script>
- const dispose = SoftWetNext.mountSettings(StoneFreeNext.createDialog, opener, store, window.coastStudio?.dress)
+ const dispose = SoftWetNext.mountSettings(StoneFreeNext.createDialog, opener, store, {dress:window.coastStudio?.dress})
  const detail = id => () => {
    const item = nodes.sidebar.querySelector('[data-topic="'+id+'"]')
    if (nodes.toggle.getAttribute('aria-expanded')!=='true') nodes.toggle.click()

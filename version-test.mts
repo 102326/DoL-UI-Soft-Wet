@@ -44,6 +44,28 @@ try{
   assert.equal(await page.locator('#sf-dependency').count(),1)
   await mount('0.5.12.13')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
+  // Only fixed text labels may be lowered behind the rail. A replacement
+  // containing an action still belongs to its provider, even under the same ID.
+  const viewport=page.viewportSize()!
+  await page.setViewportSize({width:390,height:700})
+  const labels=await page.evaluate(()=>{
+    const wrap=document.querySelector('#passages > .passage')!
+    const label=document.createElement('div')
+    label.id='gameVersionDisplay'
+    label.textContent='vTest'
+    wrap.append(label)
+    const plain=getComputedStyle(label).zIndex
+    const button=document.createElement('button')
+    let count=0
+    button.onclick=()=>count++
+    label.replaceChildren(button)
+    const changed=getComputedStyle(label).zIndex
+    button.click()
+    label.remove()
+    return {plain,changed,count}
+  })
+  assert.deepEqual(labels,{plain:'299',changed:'auto',count:1})
+  await page.setViewportSize(viewport)
   // Same root, same document height, new action under the old grip. ResizeObserver
   // cannot signal a position change if all observed boxes kept their sizes.
   const settle=()=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))

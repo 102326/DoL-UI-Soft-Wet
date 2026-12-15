@@ -87,7 +87,8 @@ function activate(name: keyof Tools['actions']) {
 function hide() {
   if (!save({edgeEnabled:false})) return
   close()
-  tools.anchor.focus({preventScroll:true})
+  const target=tools.returnTarget?.() ?? tools.anchor
+  target.focus({preventScroll:true})
 }
 function onClick(e: MouseEvent) {
   if (suppressClick && e.detail) return

@@ -7,6 +7,7 @@ import css from './edge.css?inline'
 
 export interface Tools {
   anchor: HTMLButtonElement
+  returnTarget?: () => HTMLElement
   parent: HTMLElement
   actions: Partial<Record<'character'|'items'|'journal'|'places', (origin: HTMLButtonElement) => void>>
     & {settings:(origin:HTMLButtonElement)=>void}

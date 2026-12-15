@@ -58,7 +58,15 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         --swn-font:${p.font}%; --swn-gap:${p.gap}px; --swn-line:${p.line/100};
       }`
     }))
-    const settings=mountSettings(host.createDialog,opener,store)
+    // A stowed rail can still report a full-size entry beyond the viewport.
+    // Resolve on dismissal so folding and scrolling while the sheet was open count.
+    function returnTarget(){
+      const rect=opener.getBoundingClientRect()
+      if(!rail.classList.contains('stowed') && rect.width && rect.height &&
+        opener.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))return opener
+      return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
+    }
+    const settings=mountSettings(host.createDialog,opener,store,{returnTarget})
     undo.push(settings)
     const syncOverlay=()=>{
       edgeSlot.hidden=rail.classList.contains('gateBlur') ||
@@ -76,7 +84,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>state.disconnect())
     watch()
     const edge=mountEdge(host.createLayer,store,{
-      anchor:opener,parent:edgeSlot,
+      anchor:opener,parent:edgeSlot,returnTarget,
       actions:{
         settings:settings.openFrom,
         character:()=>native('character')?.click(),

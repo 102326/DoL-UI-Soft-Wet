@@ -4,6 +4,14 @@
   line-height:var(--swn-line);
 }
 #story > #passages[data-sw-next] > .passage > p + p {margin-block-start:var(--swn-gap)}
+/* The two native fixed footers are children of the scaled passage. Keep
+   their original type scale. Leave replacement markup and controls alone. */
+#story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {font-size:.6rem}
+#story > #passages[data-sw-next] > .passage > #gameVersionDisplay2:not(:has(*)) {font-size:.55rem}
+@media(max-width:760px) {
+  /* The native sidebar sits at 300. A long version can reach its toggle. */
+  #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {z-index:299}
+}
 #ui-bar[data-sw-next] {
   background:linear-gradient(150deg,#e1efff08,transparent 42%),rgb(26 30 37 / var(--swn-density));
   backdrop-filter:var(--swn-blur);

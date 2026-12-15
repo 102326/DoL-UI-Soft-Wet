@@ -8,7 +8,8 @@ import css from './settings.css?inline'
 
 const bindings = new WeakMap<HTMLButtonElement, () => void>()
 
-export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore, dress?: DressSheet) {
+export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore,
+  {dress, returnTarget}: {dress?:DressSheet; returnTarget?:()=>HTMLElement} = {}) {
   bindings.get(trigger)?.()
   const surface = createSurface(trigger.ownerDocument, css, 'heading', close, unmount,
     {enterMs:140, exitMs:100, y:6})
@@ -25,7 +26,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     if (origin!==trigger) nextTick(()=>{
       const doc=trigger.ownerDocument
       if (!disposed && !app && !origin.isConnected && doc.activeElement===doc.body)
-        trigger.focus({preventScroll:true})
+        (returnTarget?.() ?? trigger).focus({preventScroll:true})
     })
   }
   function close() {
