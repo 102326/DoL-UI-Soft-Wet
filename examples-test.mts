@@ -13,6 +13,9 @@ try{
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Unexpected network request')})
   p.setDefaultTimeout(4000)
   await p.goto(pathToFileURL(resolve(folder,'authors.html')).href)
+  assert.deepEqual(await p.evaluate(()=>Reflect.get(window,'modUtils').getModListName()),
+    ['SoftWetNext','SFPlainReader','SFPostcard'])
+  assert.equal(await p.locator('#sf-dependency').count(),0)
   const card=p.locator('#sf-postcard')
   const modal=p.locator('dialog[open]')
   const photo=async(s:string)=>{
@@ -74,5 +77,5 @@ try{
   await choose('native')
   assert.equal(await p.locator('#mode').textContent(),'原版布局')
   assert.deepEqual(errors,[])
-  console.log('PASS offline: independent TS panel, three interfaces, draft, focus, 390px, navigation, reload')
+  console.log('PASS offline: embedded Host with independent TS panel, three interfaces, draft, focus, 390px, navigation, reload')
 }finally{await browser.close()}

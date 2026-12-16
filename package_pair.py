@@ -9,7 +9,15 @@ def package(root: Path, name: str):
     folder = root / name
     boot = json.loads((folder / 'boot.json').read_bytes())
     assert boot['name'] == name
+    assert boot['dependenceInfo'] == [{'modName': 'ModLoader', 'version': '^2.101.1'}]
     members = ['boot.json', *boot['scriptFileList'], *boot['tweeFileList'], *boot['additionFile']]
+    assert len(members) == len(set(members))
+    if name == 'SoftWetNext':
+        assert boot['scriptFileList'] == ['soft-wet-next.host.js', 'soft-wet-next.js']
+        assert (folder / 'soft-wet-next.host.js').read_bytes() == (root / 'StoneFreeNext' / 'stone-free-next.js').read_bytes()
+        assert 'Vue-LICENSE.txt' in boot['additionFile']
+    else:
+        assert len(boot['scriptFileList']) == 1
     target = root / f"{name}-{boot['version']}.mod.zip"
     with zipfile.ZipFile(target, 'w') as z:
         for member in members:

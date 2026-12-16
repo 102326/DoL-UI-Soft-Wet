@@ -29,7 +29,7 @@ const overlayTest=process.argv.includes('--overlays')
 assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round','--overlays'].includes(a)).length<=1,
   'Choose a single Loader scenario')
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
-const names=[framework,ui]
+const names=[ui]
 const files=new Map<string,string>()
 function packages(dir:string,ids:string[]){
   const sums=readFileSync(resolve(dir,'SHA256SUMS.txt'),'utf8').trim().split('\n')
@@ -40,10 +40,11 @@ function packages(dir:string,ids:string[]){
     const zip=hash(readFileSync(resolve(dir,file)))
     assert.equal(sums[i],zip+'  '+file)
     files.set(name,resolve(dir,file))
-    return {name,version:boot.version as string,zip,script:hash(readFileSync(resolve(dir,name,boot.scriptFileList[0])))}
+    const scripts=(boot.scriptFileList as string[]).map(file=>({file,sha256:hash(readFileSync(resolve(dir,name,file)))}))
+    return {name,version:boot.version as string,zip,scripts}
   })
 }
-const expected=packages(folder,names)
+const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const browser=await chromium.launch({channel:'chrome'})
 const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||roundTest||overlayTest||process.argv.includes('--layout')})
@@ -67,7 +68,7 @@ context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
-  if(/DependenceChecker.*SoftWetNext/.test(m.text()))deps++
+  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader)/.test(m.text()))deps++
 })
 await context.addInitScript(()=>{
   window.addEventListener('unhandledrejection',e=>{
@@ -113,7 +114,8 @@ async function install(ids:string[]){
   await manager.locator('#MyConfig_field_AddMod_b').click()
   for(const name of ids)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
 }
-async function start(ids:string[],reload=true,primary=ids.includes(ui)&&ids.includes(framework)?ui:'native'){
+async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native'){
+  const previousWarnings=inactive
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
   else await p.goto(url,{waitUntil:'domcontentloaded'})
   await p.waitForSelector('#passage-start',{timeout:30000})
@@ -142,27 +144,42 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)&&ids.incl
             req.onsuccess=()=>ok(req.result); req.onerror=()=>no(req.error)
           })
           const info=loaded.modInfo
-          const member=await loaded.zip.file(info.bootJson.scriptFileList[0]!).async('uint8array')
+          const list=info.bootJson.scriptFileList
           const runtime=info.cache.scriptFileItems.items
-          if (runtime.length!==1 || await digest(new TextEncoder().encode(runtime[0]!.content))!==await digest(member))
-            throw Error('Script cache differs: '+name)
-          entries.push({name,version:info.version,zip:await digest(bytes),script:await digest(member)})
+          if(runtime.length!==list.length)throw Error('Script count differs: '+name)
+          const scripts=[]
+          for(const [i,file] of list.entries()){
+            const member=await loaded.zip.file(file).async('uint8array')
+            const sha256=await digest(member)
+            if(await digest(new TextEncoder().encode(runtime[i]!.content))!==sha256)
+              throw Error('Script cache differs: '+name+' / '+file)
+            scripts.push({file,sha256})
+          }
+          entries.push({name,version:info.version,zip:await digest(bytes),scripts})
         }
       }finally{db.close()}
     }
-    return {game:StartConfig.version,loader:modUtils.version,order,entries}
+    const api=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    return {game:StartConfig.version,loader:modUtils.version,order,entries,host:api?.version}
   },[framework,ui,notes,reader])
   assert.equal(result.game,'0.5.12.13')
   assert.equal(result.loader,'2.101.1')
   assert.deepEqual(result.order,ids)
   assert.deepEqual(result.entries,ids.map(id=>expected.find(m=>m.name===id)))
-  const paired=primary===ui
+  const provider=ids.includes(framework)||ids.includes(ui)
+  const noHost=ids.length>0 && !provider
+  assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
+  assert.equal(inactive-previousWarnings,Number(noHost))
+  assert.equal(await p.locator('#sf-dependency').count(),Number(noHost))
+  assert.equal(deps,0)
+  const active=primary===ui
   assert.equal(await p.locator('#sf-reader-mode').count(),primary===reader?1:0)
   assert.equal(await p.locator('[data-sf-paper]').count(),primary===reader?2:0)
-  assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)?1:0)
-  assert.equal(await opener.count(),paired?1:0)
-  assert.equal(await grip.count(),paired?1:0)
-  assert.equal(await p.locator('[data-sw-next]').count(),paired?2:0)
+  assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)&&provider?1:0)
+  assert.equal(await opener.count(),active?1:0)
+  assert.equal(await grip.count(),active?1:0)
+  assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
+  assert.equal(await p.locator('#sf-choose').count(),Number(ids.includes(ui)||ids.includes(reader)))
   check('Loader '+result.loader+' / '+result.game+' · '+(ids.join(' → ')||'native'))
 }
 async function freshTab(){
@@ -209,7 +226,7 @@ async function coldReading(){
     check('Start2 390 × 700 · opened at '+current+'%, saved '+next+'% and returned to the same grip')
   }
 }
-async function gamePair(){
+async function singlePackage(){
   await install(names)
   await start(names)
   await opener.click()
@@ -284,18 +301,10 @@ async function gamePair(){
   await freshTab()
   await start(names,false)
   await manage()
-  await remove('StoneFreeNext')
-  await start(['SoftWetNext'])
-  assert.ok(inactive && deps)
-  assert.equal(await p.locator('#sf-dependency').count(),1,'loader warning must have a player-facing counterpart')
-  await p.locator('#sf-dependency summary').click()
-  assert.match(await p.locator('#sf-dependency').innerText(),/StoneFreeNext/)
-  check('UI alone: dependency warning and no UI mount')
-  await manage()
-  await remove('SoftWetNext')
+  await remove(ui)
   await start([])
   assert.equal(await p.locator('[data-sw-next-tools]').count(),0)
-  check('Pair removed; native layout')
+  check('Single UI ZIP removed; native layout and no Host')
   if(inspect) {
     await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
     await p.locator('#passage-start2').waitFor()
@@ -303,8 +312,22 @@ async function gamePair(){
     await railHit(p,'native')
     assert.deepEqual(frame,await aperture(p))
     console.log('Native apertures and anchors after removal',frame)
-    check('Sky, character, status and hit targets match the unmodified page after removing both ZIPs')
+    check('Sky, character, status and hit targets match the unmodified page after removing the UI ZIP')
   }
+  await freshTab()
+  await start([],false)
+  await install([framework,ui])
+  await start([framework,ui])
+  await opener.click()
+  assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
+  await p.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  await manage()
+  await remove(framework)
+  await start([ui])
+  await p.locator('.edge[data-side=left] .grip').waitFor()
+  await applied()
+  check('Standalone first, then removed: one interface, saved size and grip survive embedded startup')
 }
 async function extensions(){
   const tools=[framework,notes]
@@ -356,6 +379,19 @@ async function extensions(){
     await modal.waitFor({state:'hidden'})
   }
 
+  await install([ui,notes])
+  await start([ui,notes])
+  await open(1,'#8fc9fc')
+  await back()
+  await manage()
+  await remove(ui)
+  await start([notes])
+  await p.locator('#sf-dependency summary').click()
+  assert.match(await p.locator('#sf-dependency').innerText(),/StoneFreeNext/)
+  await manage()
+  await remove(notes)
+  await start([])
+  check('Embedded Host: Widget once, focus returned; without a provider, tool inactive and one visible hint')
   await install(tools)
   await start(tools)
   assert.equal(await trips(),0)
@@ -445,7 +481,7 @@ async function extensions(){
   await back()
   assert.equal(await p.locator('#sf-choose').count(),0)
   check('Explicit native, no Soft & Wet, removed active product: travel tool remains usable')
-  assert.equal(inactive,0)
+  assert.equal(inactive,1,'only the deliberately orphaned tool should be inactive')
   assert.equal(deps,0)
 }
 try{
@@ -486,12 +522,13 @@ try{
     }
     assert.equal(inactive+deps,0)
   }
-  else await gamePair()
+  else await singlePackage()
   assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
   const report={source,chrome:browser.version(),expected,events,thermometer}
   console.log(report)
-  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':'pair'
-  writeFileSync(resolve(folder,'../loader-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
+  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':
+    process.argv.includes('--layout')?'layout':'start'
+  writeFileSync(resolve(folder,'../loader-single-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
   server.close()

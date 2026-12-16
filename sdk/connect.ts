@@ -28,19 +28,29 @@ interface LoaderWindow extends Window {
   }
 }
 
+function compatible(host:unknown):host is StoneFree {
+  return typeof host==='object' && host!==null &&
+    'apiVersion' in host && host.apiVersion===1 &&
+    'version' in host && typeof host.version==='string' && /^0\.1\.(0|[1-9]\d*)$/.test(host.version) &&
+    ['createDialog','createLayer','mountGraphic','fragment','registerPanel','registerInterface']
+      .every(key=>typeof Reflect.get(host,key)==='function')
+}
+
 export function connect(id:string, version:string):StoneFree|undefined {
   const win:LoaderWindow=window
   const loader=win.modUtils
-  const host:StoneFree|undefined=Reflect.get(win,Symbol.for('stone-free.next.host'))
-  if(loader && typeof loader.getModListName==='function' && typeof loader.getMod==='function'
-    && host?.apiVersion===1 && /^0\.1\.(0|[1-9]\d*)$/.test(host.version)
-    && typeof host.createDialog==='function' && typeof host.createLayer==='function'
-    && typeof host.registerPanel==='function' && typeof host.registerInterface==='function'){
+  const host:unknown=Reflect.get(win,Symbol.for('stone-free.next.host'))
+  if(loader && typeof loader.getModListName==='function' && typeof loader.getMod==='function' && compatible(host)){
     const list=loader.getModListName()
-    const order=list.filter(name=>name==='StoneFreeNext'||name===id)
-    if(!list.includes('StoneFreeHost') && !list.includes('DoLGameUI')
-      && order.length===2 && order[0]==='StoneFreeNext' && order[1]===id &&
-      loader.getMod(id)?.version===version && loader.getMod('StoneFreeNext')?.version===host.version)return host
+    const self=list.indexOf(id)
+    const standalone=list.indexOf('StoneFreeNext')
+    const bundled=list.indexOf('SoftWetNext')
+    // A late standalone package cannot take ownership from an earlier bootstrap.
+    const ordered=standalone<0 ? bundled<=self :
+      standalone<self && standalone===list.lastIndexOf('StoneFreeNext') &&
+      (bundled<0 || standalone<bundled) && loader.getMod('StoneFreeNext')?.version===host.version
+    if(ordered && self>=0 && self===list.lastIndexOf(id) && loader.getMod(id)?.version===version &&
+       !list.includes('StoneFreeHost') && !list.includes('DoLGameUI'))return host
   }
   console.warn('[Stone Free] Inactive: check the matching Host and load order.',id)
   function notice(){
@@ -50,7 +60,7 @@ export function connect(id:string, version:string):StoneFree|undefined {
     hint.id='sf-dependency'
     const summary=document.createElement('summary')
     summary.textContent='部分界面未启用'
-    hint.append(summary,'请先加载 StoneFreeNext 0.1.x，再加载配套界面和扩展。请勿混装旧版。')
+    hint.append(summary,'SoftWetNext 可单独安装。若另装 StoneFreeNext 0.1.x，请将它放在最前，扩展放在提供框架的包之后。请勿混装旧版。')
     parent.prepend(hint)
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',notice,{once:true})

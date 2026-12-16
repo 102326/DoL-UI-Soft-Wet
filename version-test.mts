@@ -6,11 +6,15 @@ import { chromium } from 'playwright'
 import type { StoneFree,PanelContent,PanelHandle,Palette } from './sdk/connect'
 
 const folder=resolve(import.meta.dirname,'dist/mods')
-const script=(id:string)=>{
+const scripts=(id:string)=>{
   const boot=JSON.parse(readFileSync(resolve(folder,id,'boot.json'),'utf8'))
-  return {code:readFileSync(resolve(folder,id,boot.scriptFileList[0]),'utf8'),version:String(boot.version)}
+  const code:string[]=boot.scriptFileList.map((file:string)=>readFileSync(resolve(folder,id,file),'utf8'))
+  return {code,version:String(boot.version)}
 }
-const host=script('StoneFreeNext'),ui=script('SoftWetNext')
+const host=scripts('StoneFreeNext'),ui=scripts('SoftWetNext')
+assert.equal(host.code.length,1)
+assert.equal(ui.code.length,2)
+assert.equal(ui.code[0],host.code[0])
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage({offline:true})
@@ -30,8 +34,11 @@ try{
         })
       })
     },{version,order,hostVersion,uiVersion:ui.version})
-    await page.addScriptTag({content:host.code})
-    if(order.includes('SoftWetNext'))await page.addScriptTag({content:ui.code})
+    for(const name of order){
+      const source=name==='StoneFreeNext'?host:name==='SoftWetNext'?ui:undefined
+      if(!source)continue
+      for(const content of source.code)await page.addScriptTag({content})
+    }
   }
   const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,.grip').count(),0)
   for(const version of ['0.5.13.0','0.5.14.0','0.5.12.130','']){await mount(version);await empty()}
@@ -42,6 +49,44 @@ try{
   await mount('0.5.12.13',['StoneFreeNext','SoftWetNext','SoftWetNext']);await empty()
   await mount('0.5.12.13',['StoneFreeHost','StoneFreeNext','SoftWetNext']);await empty()
   assert.equal(await page.locator('#sf-dependency').count(),1)
+  for(const legacy of ['StoneFreeHost','DoLGameUI']){
+    await mount('0.5.12.13',['SoftWetNext',legacy])
+    await empty()
+    assert.equal(await page.locator('#sf-dependency').count(),1)
+  }
+  await mount('0.5.12.13',['SoftWetNext'])
+  assert.equal(await page.locator('#sw-next-settings').count(),1)
+  assert.equal(await page.locator('#sf-dependency').count(),0)
+  await mount('0.5.12.13',['StoneFreeNext'])
+  const original=await page.evaluateHandle(version=>{
+    const provider=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    Reflect.set(window,'modUtils',{
+      getModListName:()=>['StoneFreeNext','SoftWetNext'],
+      getMod:(id:string)=>({version:id==='StoneFreeNext'?provider.version:version})
+    })
+    return provider
+  },ui.version)
+  for(const content of ui.code)await page.addScriptTag({content})
+  assert.ok(await original.evaluate(first=>first===Reflect.get(window,Symbol.for('stone-free.next.host'))))
+  assert.equal(await page.locator('#sw-next-settings').count(),1)
+  assert.equal(await page.locator('#sf-choose').count(),1)
+  await original.dispose()
+  // A bad slot must never be repaired by replacing the provider behind its clients.
+  for(const invalid of [{apiVersion:2},{version:'0.2.0'},{createDialog:null},{registerPanel:null},{mountGraphic:null}]){
+    await mount('0.5.12.13',['StoneFreeNext'])
+    const owner=await page.evaluateHandle(({invalid,version})=>{
+      const slot=Symbol.for('stone-free.next.host')
+      const bad={...Reflect.get(window,slot),...invalid}
+      Reflect.set(window,slot,bad)
+      Reflect.set(window,'modUtils',{getModListName:()=>['SoftWetNext'],getMod:()=>({version})})
+      return bad
+    },{invalid,version:ui.version})
+    for(const content of ui.code)await page.addScriptTag({content})
+    await empty()
+    assert.equal(await owner.evaluate(expected=>expected===Reflect.get(window,Symbol.for('stone-free.next.host'))),true)
+    await owner.dispose()
+  }
+  console.log('PASS single ZIP: two entries in order, legacy and incompatible providers rejected without replacement')
   await mount('0.5.12.13')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   // The Loader binds a click directly on the version text. A replacement

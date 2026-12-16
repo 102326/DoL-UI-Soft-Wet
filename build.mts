@@ -6,8 +6,8 @@ import { relative, isAbsolute, resolve } from 'node:path'
 
 const framework='StoneFreeNext'
 const product='SoftWetNext'
-const hostVersion='0.1.5'
-const uiVersion='0.0.16'
+const hostVersion='0.1.6'
+const uiVersion='0.0.17'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
@@ -67,29 +67,32 @@ if (!desk && !process.argv.includes('--mods')) {
   const targets=[
     [framework,'host','loader.ts',hostVersion,'stone-free-next.js'],
     [product,'ui','game.ts',uiVersion,'soft-wet-next.js'],
-    ['SFTravelNotes','examples','notes.ts','0.0.1','sf-travel-notes.js'],
-    ['SFPlainReader','examples','reader.ts','0.0.1','sf-plain-reader.js']
+    ['SFTravelNotes','examples','notes.ts','0.0.2','sf-travel-notes.js'],
+    ['SFPlainReader','examples','reader.ts','0.0.2','sf-plain-reader.js']
   ] as const
   for(const [id,side,entry,version,script] of targets) {
     if(side==='examples'&&!examples)continue
     const {code,modules}=await compile(side,entry,id+'Entry',version)
-    if((examples || desk) && id!=='SFTravelNotes')local.set(id,{version,code})
+    if(id!=='SFTravelNotes')local.set(id,{version,code})
     if(desk)continue
     const folder=side==='examples'?'examples':'mods'
     const dir=resolve(out,folder,id)
     await mkdir(dir,{recursive:true})
     const dependenceInfo=[{modName:'ModLoader',version:'^2.101.1'}]
-    if(side!=='host')dependenceInfo.push({modName:framework,version:'^0.1.0'})
+    const scriptFileList:string[]=[script]
     const additionFile=['README.md']
     if(side==='ui'){
+      // Reuse the independent build. Loader merges same-named members across ZIPs.
+      const embedded='soft-wet-next.host.js'
+      scriptFileList.unshift(embedded)
+      await writeFile(resolve(dir,embedded),local.get(framework)!.code)
       additionFile.push('Vue-LICENSE.txt')
       await writeFile(resolve(dir,'Vue-LICENSE.txt'),await readFile(resolve(root,'node_modules/vue/LICENSE')))
     }
-    // SugarCube merges equal script paths across mods in its live script cache.
     const tweeFileList=id==='SFTravelNotes'?['notes.twee']:[]
     for(const file of tweeFileList)await writeFile(resolve(dir,file),await readFile(resolve(root,'examples',file)))
     const boot={name:id,version,dependenceInfo,styleFileList:[],tweeFileList,imgFileList:[],
-      scriptFileList:[script],additionFile}
+      scriptFileList,additionFile}
     const guide=side==='ui'?'docs/TEST_UI.md':'docs/TEST_PAIR.md'
     await writeFile(resolve(dir,'README.md'),await readFile(resolve(root,guide)))
     await writeFile(resolve(dir,'boot.json'),JSON.stringify(boot,null,2)+'\n')
@@ -106,9 +109,8 @@ if (!desk && !process.argv.includes('--mods')) {
     local.set('SFPostcard',{version,code})
   }
   if(examples || desk) {
-    // Use the two real entry scripts. The stand-in documents provide a small
-    // mount surface and lifecycle events, never a game, ZIP or Loader runtime.
-    const versions=Object.fromEntries([...local].map(([key,m])=>[key,m.version]))
+    // Execute the two scripts in the UI ZIP, without inventing a standalone Mod.
+    const versions=Object.fromEntries([...local].filter(([id])=>id!==framework).map(([id,m])=>[id,m.version]))
     const scripts=[...local].map(([id,m])=>'<script data-entry="'+id+'">'+m.code.replaceAll('</script','<\\/script')+'</script>')
     const license=await source('node_modules/vue/LICENSE')
     const signals=(await source('review/signals.html')).replace('/* versions */',()=>JSON.stringify(versions))

@@ -1,6 +1,6 @@
 # 用 Stone Free 做第一个侧栏工具
 
-如果你已有 SugarCube Widget，可以直接用它做内容。只装 StoneFreeNext 和你的工具就能试。安装 Soft & Wet 或切到另一套主界面后，工具仍是同一份。
+如果你已有 SugarCube Widget，可以直接用它做内容。先加载 StoneFreeNext 或已内置框架的 SoftWetNext，再加载你的工具。切到另一套主界面后，工具仍是同一份。
 
 ## 在电脑上试
 
@@ -24,7 +24,7 @@ connect('SFTravelNotes',__NEXT_BUILD__)?.registerPanel({
 ```
 
 1. 将[宏定义](../examples/notes.twee)放入自己的 `tweeFileList`，给脚本取独立文件名。不同 Mod 用同一个脚本路径可能在 Loader 缓存中拼接。
-2. 在 `boot.json` 的 `dependenceInfo` 里声明 `ModLoader ^2.101.1` 和 `StoneFreeNext ^0.1.0`。先加载框架。`connect` 的第一个参数和本包 `name` 一致，第二个参数和本包 `version` 一致。当前版本范围中已实测的框架是 0.1.0 和 0.1.1。
+2. 想同时支持两种安装方式，按示例在 `dependenceInfo` 里只声明 `ModLoader ^2.101.1`。把工具放在框架提供方之后。`connect` 接收本包的 `name` 和 `version`，检查已启动的 API 1、框架 0.1.x 及核心能力。未接通时跳过注册。若明确要求独立框架，仍可声明 `StoneFreeNext ^0.1.0`，内置脚本不会在 Loader 中冒充这个包。
 3. 面板 `id` 是自己的唯一入口 ID。`widget` 只填已注册的宏名。点击后由游戏的 Wikifier 执行，节点留在原文档里，通过插槽显示在弹窗中，原生 `<<replace>>` 可按 ID 找到目标。
 4. 换页时窗口和内容释放，按钮重新定位。只有明确打开才执行宏。标题栏换色、视口变化和退场中重开都不需要重放宏。挂载时不要提前执行有业务副作用的代码。
 
