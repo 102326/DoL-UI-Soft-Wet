@@ -10,6 +10,7 @@ import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from '.
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
+import { checkTypeface } from './review/layout/typeface.mts'
 import { surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -225,6 +226,9 @@ async function coldReading(){
     assert.equal(await p.locator('[data-swn-trial]').count(),0)
     check('Start2 390 × 700 · opened at '+current+'%, saved '+next+'% and returned to the same grip')
   }
+  const valid=await checkTypeface(p,()=>start(names,true,ui,'#passage-start2'))
+  check('Reading: file cancel event and invalid file. '+(valid?
+    'Local font preview, discard, save, reload and system restore':'SKIP valid file (set DOL_NEXT_TEST_TTF)'))
 }
 async function singlePackage(){
   await install(names)

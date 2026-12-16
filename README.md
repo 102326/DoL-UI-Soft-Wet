@@ -8,7 +8,7 @@
 
 当前面向 DoL 0.5.12.13 和 ModLoader 2.101.1。使用独立测试配置，停用第一代 StoneFreeHost 和 DoLGameUI。预览版还未正式发布。
 
-- **使用 Soft & Wet**　只导入 `SoftWetNext-0.0.19.mod.zip`，重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色、玻璃和阅读排版。[试用与退出](docs/TEST_UI.md)
+- **使用 Soft & Wet**　只导入 `SoftWetNext-0.0.20.mod.zip`，重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[试用与退出](docs/TEST_UI.md)
 - **只加工具或另一套界面**　先装 `StoneFreeNext-0.1.6.mod.zip`，再装旅行笔记或纸页阅读。已有 SoftWetNext 时，这两个示例也可以直接装在它后面。若保留独立框架，就让它排在最前。[扩展组合](docs/TEST_PAIR.md)
 - **切换主界面**　多套界面首次并存时先显示原版。从「选择主界面」保存选择，保留游戏进度后重载。
 
@@ -36,7 +36,7 @@ npm run build:desk
 ## 按改动选择检查
 
 - **偏好与窗口**　`npm test` 执行类型和浏览器等检查。`npm run build` 可单独生成 `dist/index.html?settings`、`?controls` 对照入口及 `dist/studio.html` 海岸材质页。
-- **阅读和页面**　`npm run test:desk` 生成并检查工作台。需要连续点按或换轮时追加 `-- --input-stress --round-stress`。
+- **阅读和页面**　`npm run test:desk` 生成并检查工作台。传入环境变量 `DOL_NEXT_TEST_TTF` 指向可用的本地测试字体可加验保存和重载。未提供时只验取消信号和无效文件。需要连续点按或换轮时追加 `-- --input-stress --round-stress`。
 - **安装包与扩展**　另需 Python 3。`npm run build:mods` 生成 UI 和独立引擎，`npm run build:examples` 加上两个扩展包和 `dist/authors.html` 离线示例。摘要在 `dist/mods/` 和 `dist/examples/` 各自的 `SHA256SUMS.txt`。
 - **连接与生命周期**　构建示例后运行 `npm run test:versions` 和 `npm run test:examples`。[真实 Loader 复验](docs/LOADER.md#如何复验)另用家庭隔离环境。
 

@@ -4,14 +4,16 @@ import { createApp, h, nextTick, shallowRef } from 'vue'
 import type { createDialog } from '../host/dialog'
 import type { PreferenceStore } from './preferences'
 import type { ReadingPreview } from './reading'
+import type { LocalFonts } from './local-font'
 import Settings from './Settings.vue'
 import css from './settings.css?inline'
 
 const bindings = new WeakMap<HTMLButtonElement, () => void>()
 
 export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore,
-  {dress, returnTarget, reading, exitMs=0, root}: {
+  {dress, returnTarget, reading, fonts, exitMs=0, root}: {
     root?:ShadowRoot
+    fonts?:LocalFonts
     exitMs?:number
     dress?:DressSheet; returnTarget?:()=>HTMLElement; reading?:(panel:HTMLDialogElement)=>ReadingPreview|undefined
   } = {}) {
@@ -56,7 +58,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
       if (!app) {
         app = createApp({
           render: () => h(Settings, {
-            initial: initial.value, dress, preview:preview.value,
+            initial: initial.value, dress, fonts, preview:preview.value,
             save: store.commit,
             onClose: close,
             onSaved: close

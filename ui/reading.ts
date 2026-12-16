@@ -1,10 +1,21 @@
 import type { Preferences } from './preferences'
 
 type Reading = Pick<Preferences,'font'|'line'|'gap'|'controls'>
-export type ReadingPreview = (values?: Reading)=>boolean
+export type ReadingPreview = (values?: Reading, family?:string)=>boolean
 
 export const readingTokens = (p:Reading) =>
   `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem`
+
+// A trial can temporarily show the system font while a saved face exists.
+// Keep the game in charge when neither the current nor trial face is loaded.
+export function readingFont(family:string,trial=false){
+  if(!family)return ''
+  const page='#story > #passages[data-sw-next] > .passage'+(trial?'[data-swn-trial]':':not([data-swn-trial])')
+  return `${page}:where(:not(:has(> #passage-content))),
+    ${page} > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)){
+    font-family:"${family}",system-ui,sans-serif
+  }`
+}
 
 // MapleBirch separates the page into three sibling zones. Leave a partial
 // wrapper alone rather than picking up controls from its header or footer.
@@ -65,7 +76,7 @@ export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):Read
   function fit(){
     if(panel.open)align(Math.min(y,Math.max(0,innerHeight-panel.offsetHeight)*.32))
   }
-  return values=>{
+  return (values,family='')=>{
     if(!values || !passage.isConnected){
       if(observer){
         observer.disconnect()
@@ -91,7 +102,7 @@ export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):Read
       observer.observe(panel)
       window.addEventListener('resize',fit)
     }
-    style.textContent=`#passages[data-sw-next] > .passage[data-swn-trial]{${readingTokens(values)}}`
+    style.textContent=`#passages[data-sw-next] > .passage[data-swn-trial]{${readingTokens(values)}}`+readingFont(family,true)
     fit()
     return true
   }

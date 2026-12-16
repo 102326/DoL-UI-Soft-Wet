@@ -3,6 +3,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
+import {checkTypeface} from './typeface.mts'
 import {checkDismissal,checkShopTaps} from './input-check.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
@@ -51,6 +52,13 @@ try {
   await checkPalettes(palette,url)
   console.log('PASS palettes: previous record, keyboard preview, discard, panel, grip, reload and section reset')
   await palette.close()
+  const fonts=await deskPage()
+  await fonts.setViewportSize({width:390,height:700})
+  await fonts.goto(url)
+  const loaded=await checkTypeface(fonts,async()=>{await fonts.reload()},true)
+  console.log('PASS reading font: cancel event and invalid input.',loaded?
+    'PASS local file, discard, failed save, retry, reload and reset':'SKIP valid file (set DOL_NEXT_TEST_TTF)')
+  await fonts.close()
   const zoom=await deskPage()
   await checkPortraitZoom(zoom,url,name=>zoom.screenshot({path:resolve(out,'desk-'+name+'.png')}))
   console.log('PASS portrait: live layers, outfit colour, touch, focus, rotation and teardown')

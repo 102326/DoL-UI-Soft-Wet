@@ -2,7 +2,8 @@ import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { accents, palettes, preferences, type PreferenceStore } from './preferences'
 import { material, materialFields } from './material'
-import { readingPreview, readingTokens } from './reading'
+import { readingFont, readingPreview, readingTokens } from './reading'
+import { localFonts } from './local-font'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import { overview } from './overview'
@@ -54,8 +55,11 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
-    document.head.append(railVars,readingVars)
-    undo.push(()=>{railVars.remove();readingVars.remove()})
+    const faceRule=document.createElement('style')
+    document.head.append(railVars,readingVars,faceRule)
+    undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
+    const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
+    undo.push(fonts.dispose)
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
       const m=material(p)
       const colors=palettes[p.palette]
@@ -81,7 +85,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         opener.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))return opener
       return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
     }
-    const settings=mountSettings(host.createDialog,opener,store,{root,returnTarget,reading(panel){
+    const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,reading(panel){
       const page=currentPassage(passages)
       if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)

@@ -24,6 +24,7 @@ export const palettes = {
 } as const
 export interface Preferences {
   font: number
+  typeface: string
   line: number
   gap: number
   controls: number
@@ -37,7 +38,7 @@ export interface Preferences {
   edgeY: number
 }
 export const defaults: Readonly<Preferences> = Object.freeze({
-  font: 100, line: 165, gap: 12, controls: 100,
+  font: 100, typeface:'', line: 165, gap: 12, controls: 100,
   glass: true, clarity: 64, palette: 'ink', accent: 'tide',
   edgeEnabled: true, edgeSwipe: true, edgeSide: 'right', edgeY: .68
 })
@@ -62,6 +63,8 @@ function decode(value: unknown): Preferences {
   }
   if ('edgeSide' in value && (value.edgeSide==='left'||value.edgeSide==='right')) result.edgeSide=value.edgeSide
   if ('edgeY' in value && typeof value.edgeY==='number' && value.edgeY>=0 && value.edgeY<=1) result.edgeY=value.edgeY
+  if ('typeface' in value && typeof value.typeface==='string' && /^[a-f0-9]{32}$/.test(value.typeface))
+    result.typeface=value.typeface
   if ('palette' in value && typeof value.palette === 'string' && Object.hasOwn(palettes, value.palette))
     result.palette = value.palette as Preferences['palette']
   if ('accent' in value && typeof value.accent === 'string' && Object.hasOwn(accents, value.accent))
