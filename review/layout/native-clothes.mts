@@ -1,4 +1,4 @@
-// Only called by the isolated home Loader test after the two ZIP digests,
+// Only called by the isolated home Loader test after the installed ZIPs,
 // script cache and execution order have been checked. Never read a real save.
 import type {Page} from 'playwright'
 import assert from 'node:assert/strict'
@@ -23,10 +23,62 @@ export async function bedroom(page:Page){
   await page.locator('#passage-bedroom').waitFor()
 }
 
-export async function checkWardrobe(page:Page){
+export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   await bedroom(page)
   await step(page,'Wardrobe')
-  await page.locator('#wardrobeLinks a').filter({hasText:/^\s*Upper\s*$/i}).click()
+  const art=page.locator('#sidebar-img-container > #img')
+  const enlarge=page.getByRole('button',{name:'放大立绘',exact:true})
+  const preview=page.getByRole('dialog',{name:'立绘预览',exact:true})
+  const neighbors=page.locator('#characterTemperatureTooltip,#imgInv,#characterTooltip')
+  const originals=await neighbors.elementHandles()
+  assert.equal(originals.length,3)
+  async function sidebar(){
+    assert.ok(await neighbors.evaluateAll((nodes,refs)=>nodes.length===refs.length && nodes.every((node,i)=>{
+      const r=node.getBoundingClientRect()
+      const targets=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2)
+      return node===refs[i] && (node.id==='characterTooltip'?targets.includes(node):node.contains(targets[0]!))
+    }),originals),'temperature and inventory hit areas and the tooltip under the original canvas')
+    await art.hover({position:{x:80,y:90}})
+    await art.hover({position:{x:81,y:90}})
+    await page.locator('.tooltip-popup:visible').first().waitFor()
+    await page.mouse.move(500,10)
+    await page.locator('.tooltip-popup:visible').first().waitFor({state:'hidden'})
+  }
+  async function zoom(){
+    // Native dressing replaces lighting but retains mainCanvas. Compare the
+    // live layers for this open/close, including their native crop and offset.
+    const layers=await art.locator('canvas').elementHandles()
+    assert.ok(layers.length>=2)
+    const framing=()=>art.evaluate((node,refs)=>{
+      const box=node.getBoundingClientRect()
+      return [...node.querySelectorAll('canvas')].map((layer,i)=>{
+        const r=layer.getBoundingClientRect()
+        return [layer===refs[i],...[(r.x-box.x)/box.width,(r.y-box.y)/box.height,
+          r.width/box.width,r.height/box.height].map(x=>Math.round(x*1000))]
+      })
+    },layers)
+    const crop=await framing()
+    assert.ok(crop.length===layers.length && crop.every(([same])=>same))
+    const before=(await art.boundingBox())!
+    await enlarge.tap()
+    await preview.waitFor()
+    const after=(await art.boundingBox())!
+    assert.ok(after.width>before.width && Math.abs(after.width/after.height-before.width/before.height)<.01)
+    assert.deepEqual(await framing(),crop)
+    assert.equal(await neighbors.evaluateAll(nodes=>nodes.some(n=>n.getClientRects().length)),false)
+    await page.keyboard.press('Escape')
+    await preview.waitFor({state:'detached'})
+    assert.ok(await enlarge.evaluate(n=>n.matches(':focus')))
+    assert.equal(await page.locator('#story[inert],:popover-open,[data-swn-zoomed]').count(),0)
+    assert.deepEqual(await framing(),crop)
+    for(const layer of layers)await layer.dispose()
+  }
+  await sidebar()
+  await zoom()
+  await sidebar()
+  const upper=page.locator('#wardrobeLinks a').filter({hasText:/^\s*Upper\s*$/i})
+  await upper.click()
+  assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'category focus after native redraw')
   const shirt=page.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^school shirt$/i})
   const canvas=await page.locator('#img > canvas.mainCanvas').elementHandle()
   const chosen=await shirt.elementHandle()
@@ -34,9 +86,42 @@ export async function checkWardrobe(page:Page){
   assert.notEqual(await wearing(),'school shirt')
   await shirt.click()
   assert.equal(await wearing(),'school shirt')
+  assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'return to selected category after wear')
   assert.ok(await chosen!.evaluate(n=>!n.isConnected))
   assert.ok(await canvas!.evaluate(n=>n===document.querySelector('#img > canvas.mainCanvas')))
+  await page.setViewportSize({width:390,height:700})
+  await page.locator('#passage-wardrobe[data-swn-wardrobe=compact]').waitFor()
+  const rail=page.locator('#ui-bar')
+  if(!await rail.evaluate(n=>n.classList.contains('stowed')))await page.locator('#ui-bar-toggle').tap()
+  await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+  await enlarge.scrollIntoViewIfNeeded()
+  await zoom()
+  assert.equal(await wearing(),'school shirt')
+  for(const el of [...originals,canvas,chosen])await el?.dispose()
   assert.equal(await page.locator('[data-swn-shop],.canvas-mannequin,.error').count(),0)
+  await page.setViewportSize({width:390,height:844})
+  await reload()
+  assert.equal(await wearing(),'school shirt')
+  assert.ok(await upper.evaluate(n=>n.matches('.selected')))
+  const sets=page.locator('#listoutfits')
+  const entry=page.getByRole('button',{name:'套装详情',exact:true})
+  const items=sets.locator('a,button:not([data-swn-return]),input,select,textarea,summary')
+  const source=await sets.elementHandle()
+  const refs=await items.elementHandles()
+  assert.ok(source && refs.length>0)
+  const retained=async()=>{
+    assert.ok(await source.evaluate(n=>n===document.querySelector('#listoutfits')))
+    assert.ok(await items.evaluateAll((nodes,old)=>nodes.length===old.length && nodes.every((n,i)=>n===old[i]),refs))
+  }
+  await entry.tap()
+  await page.locator('#listoutfits:popover-open').waitFor()
+  await retained()
+  await page.getByRole('button',{name:'返回衣柜',exact:true}).tap()
+  await retained()
+  assert.ok(await entry.evaluate(n=>n.matches(':focus')))
+  assert.equal(await page.locator(':popover-open,[data-swn-return],#ui-bar[inert],.error').count(),0)
+  for(const el of [source,...refs])await el.dispose()
+  return refs.length
 }
 
 // Desktop protocol input to the real widget, not a physical keyboard. Hold

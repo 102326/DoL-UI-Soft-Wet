@@ -10,7 +10,7 @@ import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from '.
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
-import { surveyOverlays } from './review/layout/overlay-path.mts'
+import { surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -114,11 +114,11 @@ async function install(ids:string[]){
   await manager.locator('#MyConfig_field_AddMod_b').click()
   for(const name of ids)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
 }
-async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native'){
+async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start'){
   const previousWarnings=inactive
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
   else await p.goto(url,{waitUntil:'domcontentloaded'})
-  await p.waitForSelector('#passage-start',{timeout:30000})
+  await p.waitForSelector(at,{timeout:30000})
   const gate=p.locator('#ui-dialog input[type=checkbox]')
   if(await gate.isVisible()){
     await gate.check()
@@ -500,6 +500,8 @@ try{
       await p.locator('#passage-start2').waitFor()
       await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})
       await surveyOverlays(p,check)
+      await switchTabbedOverlay(p)
+      check('Journal to social: same native panel, internal scroll to end, fixed title and focus on the latest caller')
     }else if(roundTest){
       // Controlled entry only. Let the native page create the round and
       // accept its own inputs. Never restore or edit a player's save.
@@ -517,8 +519,9 @@ try{
       await checkStore(p,check)
       await freshTab()
       await start(names,false)
-      await checkWardrobe(p)
-      check('Wardrobe: native school shirt worn, previous row removed, original sidebar canvas retained')
+      const controls=await checkWardrobe(p,()=>start(names,true,ui,'#passage-wardrobe'))
+      check('Wardrobe: original tooltip and inventory hits, one shirt change, live layers and crop retained on each zoom at 1280 and 390 px')
+      check('Wardrobe: selected category recovers focus after redraw. Reload retained worn shirt, selected category and outfit entry. '+controls+' original controls across open and return')
     }
     assert.equal(inactive+deps,0)
   }

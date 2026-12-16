@@ -137,6 +137,66 @@ export async function checkPortraitZoom(page:Page,url:string,shot:(name:string)=
   assert.equal(await page.locator('#passage-wardrobe[inert]').count(),0)
   await hit()
 
+  // The native picture shares its frame with the inventory and two tooltip
+  // targets. Only the separate magnifier may open a preview in this case.
+  await load(1280,800)
+  const probe=await portrait.evaluateHandle(image=>{
+    const neighbor=(id:string,left:number,top:number)=>{
+      const node=document.createElement('div')
+      node.id=id
+      node.style.cssText=`position:absolute;left:${left}px;top:${top}px;width:36px;height:32px;z-index:50`
+      return node
+    }
+    const temperature=neighbor('characterTemperature',65,156)
+    const hint=neighbor('characterTemperatureTooltip',65,156)
+    const bag=neighbor('imgInv',176,122)
+    const character=neighbor('characterTooltip',103,8)
+    character.style.zIndex='-1'
+    const item=document.createElement('button')
+    item.textContent='包'
+    bag.append(item)
+    image.before(temperature,hint,bag)
+    image.after(character)
+    const calls={item:0,temperature:0,portrait:0}
+    item.onclick=()=>calls.item++
+    hint.addEventListener('click',()=>calls.temperature++)
+    image.addEventListener('click',()=>calls.portrait++)
+    return {calls,item,hint}
+  })
+  await settle(page)
+  assert.equal(await enlarge.count(),1,'keep a separate zoom action alongside the native controls')
+  await hit()
+  const item=page.locator('#imgInv button'), hint=page.locator('#characterTemperatureTooltip')
+  await item.click()
+  await hint.click()
+  await portrait.click()
+  assert.equal(await viewer.count(),0)
+  await enlarge.click()
+  await opened()
+  assert.equal(await item.isVisible(),false)
+  assert.equal(await hint.isVisible(),false)
+  await close.click()
+  await released()
+  await item.click()
+  await hint.click()
+  assert.deepEqual(await probe.evaluate(({calls,item,hint})=>[calls,item.isConnected,hint.isConnected]),
+    [{item:2,temperature:2,portrait:1},true,true])
+  await probe.dispose()
+  // With temperature disabled the two original nodes disappear together.
+  await page.locator('#characterTemperature').evaluate(n=>n.remove())
+  await settle(page)
+  assert.equal(await enlarge.count(),0,'a partially replaced caption is not ours')
+  await hint.evaluate(n=>n.remove())
+  await settle(page)
+  await hit()
+  await enlarge.click()
+  await opened()
+  await portrait.evaluate(n=>n.after(document.createElement('button')))
+  await settle(page)
+  assert.equal(await page.locator('[data-swn-magnify],:popover-open,#story[inert]').count(),0)
+  assert.ok(await item.isVisible())
+  await load(390,700)
+
   // Foreign interaction and a hidden source must retire the viewer.
   const box=page.locator('#sidebar-img-container')
   await enlarge.tap()

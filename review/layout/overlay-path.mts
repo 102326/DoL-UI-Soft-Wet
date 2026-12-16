@@ -62,20 +62,58 @@ function geometry(p:Page,kind:Kind){
     const rect=close?.getBoundingClientRect()
     const tag=(el?:Element|null)=>el && /^(DIALOG|DIV|BUTTON|A|ARTICLE|SECTION|HEADER|H[1-6]|SPAN)$/.test(el.tagName)?el.tagName:'other'
     const area=panel?.lastElementChild
+    const bounds=panel?.getBoundingClientRect()
+    const key=panel?.getAttribute('data-overlay')
+    const tabs=panel?.querySelector('#overlayTabs')
     return {
       width:innerWidth,shell:tag(shell),modal:!!shell?.matches(':modal'),
       direct:shell?.parentElement===page && panel?.parentElement===shell,
-      key:panel?.getAttribute('data-overlay')===expected,
+      key:key===expected || (expected==='feats' && key==='gameFeats' && shell?.tagName==='DIV'),
       parts:panel?[...panel.children].slice(0,6).map(tag):[],close:tag(close),
       unique:page?.querySelectorAll('.customOverlayClose').length===1,
       target:!!rect && rect.width>=44 && rect.height>=44 &&
-        !!close?.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)),
+        [3,rect.width/2,rect.width-3].every(x=>close?.contains(document.elementFromPoint(rect.x+x,rect.y+rect.height/2))),
       enhanced:page?.getAttribute('data-swn-window')===expected,
-      overflow:!!shell && shell.scrollWidth>shell.clientWidth+1,
+      overflow:!!bounds && (bounds.left<-.5 || bounds.right>innerWidth+.5 || bounds.top<-.5 ||
+        bounds.bottom>innerHeight+.5 || [shell,panel,tabs,area].some(n=>n && n.scrollWidth>n.clientWidth+1)),
       internal:!!area && /^(auto|scroll)$/.test(getComputedStyle(area).overflowY),
       range:area?area.scrollHeight-area.clientHeight:0
     }
   },kind)
+}
+
+// A second real sidebar click changes the existing window in place. Scrolling
+// the content must not move the title, the close target or the passage.
+export async function switchTabbedOverlay(p:Page){
+  const surface=p.locator('#passages')
+  const close=p.locator('#customOverlayTitle > .customOverlayClose')
+  const social=source(p,'social')
+  await p.locator('.grip').click()
+  await p.locator('#shortcuts').getByText('日志',{exact:true}).click()
+  await close.waitFor()
+  assert.equal(await surface.getAttribute('data-swn-window'),'journal')
+  const original=await p.locator('#customOverlay').elementHandle()
+  await social.click()
+  assert.equal(await surface.getAttribute('data-swn-window'),'social')
+  assert.ok(await original!.evaluate(n=>n.isConnected && n.getAttribute('data-overlay')==='social'))
+  await original!.dispose()
+  await p.setViewportSize({width:390,height:700})
+  const area=p.locator('#customOverlayContent')
+  await area.hover()
+  const before=await close.boundingBox()
+  const paper=await p.evaluate(()=>scrollY)
+  await p.mouse.wheel(0,5000)
+  await p.waitForFunction(()=>{
+    const n=document.querySelector('#customOverlayContent')!
+    return n.scrollTop>0 && n.scrollTop+n.clientHeight>=n.scrollHeight-1
+  })
+  assert.deepEqual(await close.boundingBox(),before)
+  assert.equal(await p.evaluate(()=>scrollY),paper)
+  await p.setViewportSize({width:1280,height:800})
+  await close.click()
+  await p.locator('.grip').waitFor()
+  assert.equal(await surface.getAttribute('data-swn-window'),null)
+  assert.ok(await social.evaluate(n=>n.matches(':focus')))
 }
 
 export async function surveyOverlays(p:Page,report:(note:string)=>void){
@@ -92,12 +130,12 @@ export async function surveyOverlays(p:Page,report:(note:string)=>void){
     const via=kind==='characteristics'||kind==='journal'?'tool':'rail'
     try{
       await exerciseOverlay(p,kind,via,async()=>{
-        for(const width of [1280,390,1280]){
-          await p.setViewportSize({width,height:width===390?700:800})
+        for(const [width,height] of [[1280,800],[390,700],[320,480],[844,390],[1280,800]] as const){
+          await p.setViewportSize({width,height})
           await p.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
           const facts=await geometry(p,kind)
           report(kind+' '+JSON.stringify(facts))
-          if(!facts.enhanced || !facts.internal || !facts.target || facts.overflow)missing.add(kind)
+          if(!facts.key || !facts.unique || !facts.enhanced || !facts.internal || !facts.target || facts.overflow)missing.add(kind)
         }
       })
       report(kind+' via '+via+' opened once, closed once and returned focus')

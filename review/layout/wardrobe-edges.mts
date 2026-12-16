@@ -36,6 +36,62 @@ export async function visibleCoat(page:Page,marks?:{width:number;height:number})
   },{bytes:clip.toString('base64'),marks})
 }
 
+async function restoredWardrobe(page:Page){
+  // Mount while a parent hides the entire passage. No outfit mutation or
+  // window resize follows when the loader reveals the existing controls.
+  await page.getByRole('button',{name:'原始布局'}).click()
+  const root=page.locator('#passages')
+  const button=page.locator('[data-swn-wardrobe-tools] button[aria-haspopup]')
+  await root.evaluate(n=>{
+    n.style.display='none'
+    n.querySelector<HTMLButtonElement>('[data-swn-wardrobe-tools] button')!.click()
+  })
+  await settle(page)
+  const mounted=await button.elementHandle()
+  assert.ok(mounted && await mounted.evaluate(n=>n.hasAttribute('hidden')))
+  await root.evaluate(n=>n.style.removeProperty('display'))
+  await settle(page)
+  assert.ok(await mounted.evaluate(n=>n.isConnected && n.getClientRects().length>0),'same outfit entry wakes up')
+  await mounted.dispose()
+
+  // The native category gets a new dynamic id. The selected class can
+  // identify a single fallback, even after the previous action disappears.
+  const parts=page.locator('#wardrobeLinks a')
+  await parts.first().evaluate((link:HTMLAnchorElement)=>{
+    link.removeAttribute('aria-current')
+    link.id='dynamic-3'
+    link.onclick=e=>{
+      e.preventDefault()
+      const active=link.cloneNode(true) as HTMLAnchorElement
+      active.id='dynamic-14'
+      active.removeAttribute('href')
+      active.classList.add('selected')
+      link.replaceWith(active)
+    }
+  })
+  await parts.first().press('Enter')
+  assert.ok(await parts.first().evaluate(n=>n.matches('#dynamic-14.selected:focus')))
+  const link=page.locator('#wardrobeList .wardrobeItem a').first()
+  await link.focus()
+  assert.equal(await parts.first().getAttribute('tabindex'),null)
+  // Native keyboard activation may replace the row without a DOM click.
+  await link.evaluate((a:HTMLAnchorElement)=>{
+    a.onkeydown=e=>{
+      if(e.key!=='Enter')return
+      e.preventDefault()
+      const replacement=a.cloneNode(true) as HTMLAnchorElement
+      replacement.id='other-garment'
+      a.replaceWith(replacement)
+    }
+  })
+  await link.press('Enter')
+  assert.ok(await parts.first().evaluate(n=>n.matches(':focus')))
+  await parts.last().evaluate(n=>n.classList.add('selected'))
+  await link.evaluate((n:HTMLAnchorElement)=>{n.onclick=e=>{e.preventDefault();n.remove()}})
+  await link.press('Enter')
+  assert.ok(await page.evaluate(()=>document.activeElement===document.body),'ambiguous categories must not take focus')
+}
+
 export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<unknown>){
   const wardrobe=page.locator('#passage-wardrobe')
   const rows=page.locator('#wardrobeList .wardrobeItem a')
@@ -49,6 +105,8 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
   // Enter narrow with 120% persisted. No desktop resize event to prime it.
   await page.reload()
   await wardrobe.waitFor()
+  await restoredWardrobe(page)
+  await page.reload()
   await parts.getByText('外套',{exact:true}).tap()
   const canvases=await page.locator('#img canvas').elementHandles()
   assert.equal(canvases.length,3)

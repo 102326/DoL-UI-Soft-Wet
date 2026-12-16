@@ -20,14 +20,38 @@ function sameAnchors(a:Wardrobe,b:Wardrobe|undefined){
   return !!b && a.worn===b.worn && a.parts===b.parts && a.list===b.list && a.outfits===b.outfits
 }
 
-// An ordinary click belongs entirely to the source, including any validation,
-// inventory update and redraw. Only follow the focus if its link disappeared.
+// Native actions own validation, inventory updates and redraws. Only follow
+// the focus if its link disappeared and nothing else has claimed it.
 function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
   let cancel:(()=>void)|undefined
-  function clicked(e:MouseEvent){
+  let temporary:HTMLAnchorElement|undefined
+  function clear(){
+    if(!temporary)return
+    temporary.removeEventListener('blur',clear)
+    if(temporary.getAttribute('tabindex')==='-1')temporary.removeAttribute('tabindex')
+    temporary=undefined
+  }
+  function focus(target:HTMLAnchorElement){
+    // Dynamic category links may only have onclick. Make the selected one
+    // focusable on return without inserting a new stop in the Tab order.
+    if(!target.matches('[href],[tabindex],[contenteditable]')){
+      clear()
+      temporary=target
+      target.tabIndex=-1
+      target.addEventListener('blur',clear,{once:true})
+    }
+    target.focus({preventScroll:true})
+    if(temporary===target && document.activeElement!==target)clear()
+  }
+  const unavailable='[inert],[hidden],.hidden,[aria-hidden=true],[aria-disabled=true],[data-sf-owner],[data-sw-owner]'
+  function usable(a:HTMLAnchorElement){
+    return !a.closest(unavailable) && a.getClientRects().length>0 && getComputedStyle(a).visibility==='visible'
+  }
+  function activated(e:MouseEvent|KeyboardEvent){
+    if(e instanceof KeyboardEvent && (e.key!=='Enter' || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey))return
     cancel?.()
     const link=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a')
-    if(!link || document.activeElement!==link || link.closest('[inert],[hidden],[aria-disabled=true]'))return
+    if(!link || document.activeElement!==link || link.closest(unavailable))return
     const group=parts.contains(link)?parts:list.contains(link)?list:undefined
     if(!group)return
     const selector=group===parts?'a':'.wardrobeItem a'
@@ -46,22 +70,35 @@ function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
       cancel?.()
       if(!group.isConnected || document.activeElement!==document.body || page.closest('[inert]'))return
       const next=unique && match()
-      if(next && !next.closest('[inert],[hidden],[aria-disabled=true]') && next.getClientRects().length){
+      if(next && usable(next)){
         group.scrollTop+=next.getBoundingClientRect().top-y
-        next.focus({preventScroll:true})
+        focus(next)
         if(document.activeElement===next)return
       }
-      // Never focus the unrelated garment which happened to take its place.
-      // A tab group is a safe way back even when the last item was removed.
-      const active=parts.querySelector<HTMLElement>('a[aria-current=true]')
-      if(active && !active.closest('[hidden],[inert],[aria-disabled=true]'))active.focus({preventScroll:true})
+      // SugarCube can renumber every link. Follow only a unique, selected
+      // category, never the garment that took the old link's place.
+      const selected=[...parts.querySelectorAll<HTMLAnchorElement>('a[aria-current=true],a[aria-selected=true],a.selected')]
+        .filter(usable)
+      const active=selected[0]
+      if(!active || selected.length!==1 || !parts.isConnected)return
+      const pane=parts.getBoundingClientRect(),row=active.getBoundingClientRect()
+      if(row.top<pane.top)parts.scrollTop-=pane.top-row.top
+      else if(row.bottom>pane.bottom)parts.scrollTop+=row.bottom-pane.bottom
+      focus(active)
     })
     observer.observe(group,{childList:true,subtree:true})
     const frame=requestAnimationFrame(()=>cancel?.())
     cancel=()=>{observer.disconnect();cancelAnimationFrame(frame);cancel=undefined}
   }
-  page.addEventListener('click',clicked,true)
-  return ()=>{cancel?.();page.removeEventListener('click',clicked,true)}
+  // SugarCube also activates links on Enter without dispatching a DOM click.
+  page.addEventListener('click',activated,true)
+  page.addEventListener('keydown',activated,true)
+  return ()=>{
+    cancel?.()
+    clear()
+    page.removeEventListener('click',activated,true)
+    page.removeEventListener('keydown',activated,true)
+  }
 }
 
 // Leave the original list in the document and usable without a sheet. No
@@ -88,12 +125,15 @@ function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
       !outfits.getClientRects().length ||
       !outfits.querySelector('a,button:not([data-swn-return]),input,select,textarea,summary')
     if(sheet && !missing && outfits.contains(sheet.button))return
-    open.hidden=missing
-    if(sheet)close()
+    if(sheet){open.hidden=missing;close()}
     open.hidden=missing || outfits.matches('[role],[aria-label],[aria-labelledby],[aria-modal],[popover]')
   }
   const observer=new MutationObserver(update)
   observer.observe(outfits,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style','aria-hidden','inert']})
+  // On reload, the ancestor #passages can still be display:none during mount.
+  // Once revealed, the picker itself has no new mutations to observe.
+  const size=new ResizeObserver(update)
+  size.observe(outfits)
   update()
   open.onclick=()=>{
     if(!outfits.isConnected || sheet)return
@@ -104,7 +144,7 @@ function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
     if(sheet)sheet.signal.addEventListener('abort',()=>{sheet=undefined},{once:true})
     else outfits.scrollIntoView({block:'nearest'})
   }
-  return ()=>{open.onclick=null;observer.disconnect();sheet?.dispose();motion.stop();open.remove()}
+  return ()=>{open.onclick=null;observer.disconnect();size.disconnect();sheet?.dispose();motion.stop();open.remove()}
 }
 
 function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,view:Wardrobe,visit:{original:boolean}){

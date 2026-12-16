@@ -15,15 +15,22 @@ const foreign='[data-sf-owner],[data-sw-owner]'
 const unavailable='[inert],[hidden],[aria-hidden=true],.hidden,'+foreign
 const buttons='#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button'
 
-// Returning to the caller only needs a known result. Reflow needs stronger
-// evidence: a modal with separate heading, native close and one content area.
+// 0.5.12.13 keeps a tab strip and a separate scroller in the live passage.
+// Leave the other close-button preference and custom titles to their owner.
+function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
+  return shell.matches('#passages > .passage:not(.passage-out) > div.customOverlayContainer') &&
+    panel.matches('div.customOverlay') &&
+    !!panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child') &&
+    close.matches('div#customOverlayTitle > div#overlayTabs.tab:first-child + div.customOverlayClose:last-child') &&
+    close.parentElement===panel.firstElementChild
+}
 function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
-  return shell.matches('dialog:modal') && shell.parentElement?.id==='passages' &&
-    shell.childElementCount===1 && shell.firstElementChild===panel &&
-    panel.firstElementChild===close && close.matches('button:enabled:not([aria-disabled=true])') &&
-    !!panel.querySelector(':scope > .customOverlayClose:first-child + h2 + :is(section,article,div):last-child') &&
-    !panel.querySelector(foreign) &&
-    [shell,panel].every(node=>![...node.childNodes].some(n=>n.nodeType===Node.TEXT_NODE && n.textContent?.trim()))
+  if(shell.childElementCount!==1 || shell.firstElementChild!==panel || panel.querySelector(foreign) ||
+    [shell,panel].some(node=>[...node.childNodes].some(n=>n.nodeType===Node.TEXT_NODE && n.textContent?.trim())))return false
+  return tabbed(shell,panel,close) ||
+    (shell.matches('dialog:modal') && shell.parentElement?.id==='passages' &&
+      panel.firstElementChild===close && close.matches('button:enabled:not([aria-disabled=true])') &&
+      !!panel.querySelector(':scope > .customOverlayClose:first-child + h2 + :is(section,article,div):last-child'))
 }
 
 // Observe the native result. Never create another window, dispatch a second
@@ -76,7 +83,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const button=e.target instanceof Element && e.target.closest('button')
     if(!button || !button.matches(buttons))return
     forget()
-    if(blocked)return
+    // The desktop sidebar remains usable beside a native tabbed window.
+    if(blocked && !(current && shells[0] && tabbed(shells[0],current.panel,current.close)))return
     const label=button.textContent.trim().toUpperCase()
     const action=(Object.keys(actions) as Action[]).find(key=>actions[key].labels.includes(label))
     if(!action || find(action)!==button)return
@@ -97,7 +105,9 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const panel=panels[0]
     const controls=shell.querySelectorAll('.customOverlayClose')
     const close=controls[0]
-    if(!panel || panels.length!==1 || panel.dataset.overlay!==actions[source.action].kind ||
+    const kind=actions[source.action].kind
+    const nativeFeats=kind==='feats' && panel?.dataset.overlay==='gameFeats' && shell.matches('div.customOverlayContainer')
+    if(!panel || panels.length!==1 || (panel.dataset.overlay!==kind && !nativeFeats) ||
        !close || controls.length!==1 || close.closest(unavailable) || panel.closest(unavailable) ||
        find(source.action)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
@@ -105,7 +115,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     }
     current={source,panel,close,closing:false}
     if(canLayout(shell,panel,close)){
-      if(passages.dataset.swnWindow!==panel.dataset.overlay)passages.dataset.swnWindow=panel.dataset.overlay
+      if(passages.dataset.swnWindow!==kind)passages.dataset.swnWindow=kind
     }else delete passages.dataset.swnWindow
   }
 
@@ -115,12 +125,24 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const shell=shells[0]
     if(!shell || !current)return
     const {source,panel,close}=current
+    // Switching via another original button replaces the title, not the
+    // shell. Require a fresh click and a matching result in this same frame.
+    if(pending && pending.action!==source.action && shell.matches('div.customOverlayContainer:not(.hidden)') &&
+       records.some(r=>r.target===panel && r.attributeName==='data-overlay')){
+      const next=pending
+      forget()
+      release()
+      claim(shell,next)
+      return
+    }
     for(const r of records){
       if([...r.removedNodes].some(n=>n.contains(source.button) || n.contains(panel) || n.contains(close)) ||
          (r.target===panel && r.attributeName==='data-overlay' && r.oldValue!==panel.dataset.overlay))return release()
     }
-    // The outer shell's hidden/class changes are dismissal signals. The
-    // visibility observer must process them before relinquishing the caller.
+    // The native close hides the panel before the shell in the same turn.
+    // Let the visibility observer return focus before dropping the caller.
+    if(panel.classList.contains('hidden') && shell.classList.contains('hidden') &&
+       !shell.closest(foreign) && !panel.matches(foreign) && !close.matches(foreign))return
     if(records.some(r=>r.target===panel || (r.target===shell && r.type==='childList') || r.target===close ||
       source.button.contains(r.target) || r.target.contains(source.button) ||
       r.attributeName==='data-sf-owner' || r.attributeName==='data-sw-owner' ||

@@ -29,7 +29,7 @@
   & > #wardrobeLinks a {
     flex:none;padding:7px 12px;border:1px solid var(--wardrobe-edge);
     color:inherit;border-radius:12px;background-color:#ffffff05;
-    &:is([aria-current=true],[aria-selected=true]){
+    &:is([aria-current=true],[aria-selected=true],.selected){
       color:var(--swn-accent);background-color:var(--wardrobe-tint);
       border-color:color-mix(in srgb,var(--swn-accent) 45%,transparent);
     }
@@ -104,10 +104,9 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   }
 }
 
-/* Light-DOM controls for the one display-only portrait recognised in the
-   wardrobe. The renderer owns the aperture, layers and their relative sizes. */
+/* The renderer owns the aperture, layers and their relative sizes. */
 #ui-bar[data-sw-next] #story-caption > #sidebar-img-container {
-  &:has(> [data-swn-magnify]:not([hidden])) > #img {cursor:zoom-in}
+  &:has(> [data-swn-magnify=direct]:not([hidden])) > #img {cursor:zoom-in}
   & > button[data-swn-magnify]:not([hidden]) {
     position:absolute;top:var(--swn-top);left:var(--swn-right);translate:-100% 0;transform-origin:100% 0;
     display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;
@@ -128,6 +127,9 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     inset:0;margin:auto;padding:48px 12px 12px;overflow:hidden;overscroll-behavior:contain;
     width:calc(var(--swn-preview-w) * var(--swn-zoom));height:calc(var(--swn-preview-h) * var(--swn-zoom));
     background:#20242c;border:1px solid #dce7ff29;border-radius:18px;color:#edf1f8;
+    /* Only the artwork goes in the modal. Restore the original hit areas
+       on close without moving, rewriting or rebinding the sidebar widgets. */
+    & > :is(#characterTemperature,#characterTemperatureTooltip,#imgInv,#characterTooltip) {display:none}
     &::backdrop {background:#080a0fb8;touch-action:none}
     &::before {
       content:"当前穿搭";position:absolute;top:0;left:16px;line-height:48px;

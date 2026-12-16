@@ -11,7 +11,6 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   const {signal}=events
   const button=document.createElement('button')
   button.type='button'
-  button.dataset.swnMagnify=''
   button.setAttribute('aria-haspopup','dialog')
   const label=(open:boolean)=>{
     button.title=open?'关闭立绘预览':'放大立绘'
@@ -19,18 +18,26 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   }
   label(false)
   let opened:ReturnType<typeof present>
-  function passive(){
+  function source(){
     // Never claim an existing control or a presentation owned by a peer.
     if(opened ? !box.matches('[role=dialog][aria-modal=true][aria-label="立绘预览"][popover=manual]') :
-      box.matches('[popover],[role],[aria-label],[aria-labelledby],[aria-modal]'))return false
-    return image.parentElement===box && image.id==='img' && box.id==='sidebar-img-container' &&
-      !image.closest('[data-sf-owner],[data-sw-owner],[hidden],[aria-hidden=true]') &&
-      !image.matches('[role]:not([role=img]),[tabindex],[onclick],[contenteditable]') && !image.onclick &&
-      !box.matches('[tabindex],[onclick],[contenteditable]') && !box.onclick &&
-      [...box.children].every(el=>el===button || el===image) &&
-      image.querySelectorAll(':scope > canvas.mainCanvas').length===1 &&
-      [...image.children].every(el=>el instanceof HTMLCanvasElement && !el.onclick &&
-        !el.matches('[tabindex],[role=button],[onclick],[data-sf-owner],[data-sw-owner]'))
+      box.matches('[popover],[role],[aria-label],[aria-labelledby],[aria-modal]'))return
+    if(image.parentElement!==box || image.id!=='img' || box.id!=='sidebar-img-container' ||
+      image.closest('[data-sf-owner],[data-sw-owner],[hidden],[aria-hidden=true]') ||
+      image.matches('[role]:not([role=img]),[tabindex],[onclick],[contenteditable]') || image.onclick ||
+      box.matches('[tabindex],[onclick],[contenteditable]') || box.onclick ||
+      image.querySelectorAll(':scope > canvas.mainCanvas').length!==1 ||
+      [...image.children].some(el=>!(el instanceof HTMLCanvasElement) || el.onclick ||
+        el.matches('[tabindex],[role=button],[onclick],[data-sf-owner],[data-sw-owner]')))return
+
+    // In the native caption the canvas forwards hover to a hit area behind
+    // it. Leave the picture and its neighbours alone; use the corner button.
+    const parts=[...box.children].filter(el=>el!==button)
+    if(parts.length===1)return 'direct'
+    const ids=['imgInv','img','characterTooltip']
+    if(parts.length===5)ids.unshift('characterTemperature','characterTemperatureTooltip')
+    if(parts.length===ids.length && parts.every((el,i)=>el instanceof HTMLDivElement && el.id===ids[i] &&
+      !el.matches('[data-sf-owner],[data-sw-owner],[popover]')))return 'button'
   }
   function position(){
     if(box.hasAttribute('data-swn-zoomed'))return
@@ -57,8 +64,11 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
     return true
   }
   function toggle(e:MouseEvent){
-    if(e.defaultPrevented || e.button!==0 || !current() || !passive() || image.closest('[inert]'))return
+    if(e.defaultPrevented || e.button!==0 || !current() || image.closest('[inert]'))return
+    const kind=source()
+    if(!kind)return
     if(opened){close();return}
+    if(kind==='button' && e.currentTarget!==button)return
     // Capture the unscaled aperture before the top layer becomes its
     // containing block. Resizing the viewport only changes magnification.
     const w=image.offsetWidth,h=image.offsetHeight
@@ -80,10 +90,14 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
     sheet.signal.addEventListener('abort',reset,{once:true})
   }
   function sync(){
-    if(!passive()){
+    const kind=source()
+    if(!kind){
       opened?.dispose()
       button.remove()
-    }else if(button.parentElement!==box){
+      return
+    }
+    if(button.dataset.swnMagnify!==kind)button.dataset.swnMagnify=kind
+    if(button.parentElement!==box){
       box.append(button)
       position()
     }
@@ -92,7 +106,7 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   size.observe(image)
   const changes=new MutationObserver(sync)
   changes.observe(box,{subtree:true,childList:true,attributes:true,
-    attributeFilter:['id','role','tabindex','onclick','contenteditable','data-sf-owner','data-sw-owner',
+    attributeFilter:['id','class','role','tabindex','onclick','contenteditable','data-sf-owner','data-sw-owner',
       'hidden','aria-hidden','aria-label','aria-labelledby','aria-modal','popover']})
   window.addEventListener('resize',position,{signal})
   box.addEventListener('toggle',position,{signal})

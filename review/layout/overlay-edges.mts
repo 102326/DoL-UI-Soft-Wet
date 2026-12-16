@@ -1,7 +1,56 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {exerciseOverlay} from './overlay-path.mts'
+import {exerciseOverlay,switchTabbedOverlay} from './overlay-path.mts'
+
+// The game keeps a single non-modal shell in the passage. It swaps the
+// title (including the close node) and hides the inner panel first on exit.
+export async function checkTabbedOverlay(p:Page){
+  await p.evaluate(()=>{
+    const shell=document.createElement('div')
+    shell.id='customOverlayContainer'
+    shell.className='customOverlayContainer hidden'
+    shell.innerHTML='<div id="customOverlay" class="customOverlay hidden"><div id="customOverlayTitle"></div><div id="customOverlayContent"></div></div>'
+    const panel=shell.firstElementChild as HTMLElement
+    const style=document.createElement('style')
+    style.textContent='#customOverlayContainer.hidden{display:none}.customOverlayContainer{position:fixed;z-index:999;inset:0}.customOverlayClose{height:24px;width:24px}'
+    document.head.append(style)
+    document.querySelector('#passages > .passage')!.append(shell)
+    document.querySelector('#passages > dialog')!.remove()
+    for(const button of document.querySelectorAll<HTMLButtonElement>('#overlayButtons button')){
+      const name=button.textContent.trim()
+      const key=name==='日志'?'journal':name==='社交'?'social':null
+      if(!key)continue
+      button.onclick=()=>{
+        panel.classList.remove('hidden')
+        shell.classList.remove('hidden')
+        panel.dataset.overlay=key
+        panel.firstElementChild!.innerHTML='<div class="tab" id="overlayTabs"><button class="link-internal macro-button"></button></div><div class="customOverlayClose"></div>'
+        panel.querySelector('button')!.textContent=name
+        panel.lastElementChild!.textContent='港口观测记录。'.repeat(300)
+        panel.querySelector<HTMLElement>('.customOverlayClose')!.onclick=()=>{
+          panel.classList.add('hidden')
+          shell.classList.add('hidden')
+        }
+      }
+    }
+  })
+  const active=p.locator('#passages[data-swn-window]')
+  const grip=p.locator('.grip')
+  const close=p.locator('.customOverlayClose')
+  const social=p.locator('#overlayButtons button').filter({hasText:'社交'})
+  await settle(p)
+  await exerciseOverlay(p,'journal','tool')
+  await switchTabbedOverlay(p)
+  // A title claimed by another owner must lose our layout immediately.
+  await social.click()
+  await p.locator('#overlayTabs').evaluate(n=>n.setAttribute('data-sf-owner','peer'))
+  await settle(p)
+  assert.equal(await active.count(),0)
+  await close.click()
+  await grip.waitFor()
+  await p.reload()
+}
 
 export async function checkOverlayChanges(p:Page){
   const grip=p.locator('.grip')

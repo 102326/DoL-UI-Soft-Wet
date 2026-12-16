@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {exerciseOverlay,surveyOverlays} from './overlay-path.mts'
 import {settings,settle} from './desk-settings.mts'
-import {checkOverlayChanges} from './overlay-edges.mts'
+import {checkOverlayChanges,checkTabbedOverlay} from './overlay-edges.mts'
 
 const openProfile=async(p:Page)=>{
   await p.locator('.grip').tap()
@@ -132,6 +132,9 @@ async function checkDirectory(p:Page,shot:(name:string)=>Promise<unknown>){
 }
 
 export async function checkOverlays(page:Page,shot:(name:string)=>Promise<unknown>){
+  await page.setViewportSize({width:1280,height:800})
+  await page.reload()
+  await checkTabbedOverlay(page)
   for(const [width,height] of [[390,700],[1280,800]] as const){
     await page.setViewportSize({width,height})
     await page.reload()
