@@ -193,6 +193,13 @@ export async function checkOverlays(page:Page,shot:(name:string)=>Promise<unknow
   try{
     const box=await profile.boundingBox()
     assert.ok(box)
+    // During a fling Chrome can consume the next tap to stop scrolling
+    // without sending a click. Observe the scroller before starting the drag.
+    const scroll=await profile.evaluateHandle(section=>{
+      const state={ended:false}
+      section.addEventListener('scrollend',()=>{state.ended=true},{once:true})
+      return state
+    })
     const point=(dy:number)=>({x:box.x+box.width/2,y:box.y+box.height*.82-dy})
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]})
     for(const dy of [12,48,98,135,150,152]){
@@ -200,6 +207,8 @@ export async function checkOverlays(page:Page,shot:(name:string)=>Promise<unknow
     }
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await page.waitForFunction(()=>document.querySelector('#customOverlay > section')!.scrollTop>0)
+    await page.waitForFunction(state=>state.ended,scroll)
+    await scroll.dispose()
     assert.equal(await page.evaluate(()=>scrollY),bodyTop)
     assert.deepEqual(await page.locator('.customOverlayClose').boundingBox(),control)
   }finally{await cdp.detach()}

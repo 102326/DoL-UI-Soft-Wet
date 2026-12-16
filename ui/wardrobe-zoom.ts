@@ -44,7 +44,9 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
     delete box.dataset.swnZoomed
     for(const key of ['--swn-zoom','--swn-preview-w','--swn-preview-h'])box.style.removeProperty(key)
     label(false)
-    position()
+    // On external dismissal the closed popover measures 0 until the Host
+    // finishes removing its attributes in the same call.
+    queueMicrotask(()=>{if(!signal.aborted)position()})
   }
   function close(){
     if(!opened)return false
