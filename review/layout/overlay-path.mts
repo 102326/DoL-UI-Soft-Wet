@@ -9,7 +9,9 @@ const labels={
   saves:/^(SAVES|存档|存檔)$/i
 }
 type Kind=keyof typeof labels
-const source=(p:Page,kind:Kind)=>p.locator('#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button').filter({hasText:labels[kind]})
+const source=(p:Page,kind:Kind)=>p.locator('#story-caption :is(#overlayButtons,#startCaption)')
+  .locator(':scope > button.link-internal.macro-button, :scope > .sidebarButtonSplit > button.link-internal.macro-button')
+  .filter({hasText:labels[kind]})
 
 // The live and neutral paths count the original elements. No profile values,
 // journal entries or other source text are collected.
@@ -18,14 +20,14 @@ export async function exerciseOverlay(p:Page,kind:Kind,via:'tool'|'rail',inside?
   const button=source(p,kind)
   const grip=p.locator('.grip')
   const origin=via==='tool'?grip:button
-  const close=p.locator('#passages .customOverlayClose')
+  const close=p.locator('#passages #customOverlayContainer .customOverlayClose')
   assert.equal(await button.count(),1,'Expected one native '+kind+' entry')
   const observed=await button.evaluateHandle(original=>{
     const events=new AbortController()
     const hits={open:0,close:0}
     document.addEventListener('click',e=>{
       if(e.target instanceof Element && original.contains(e.target))hits.open++
-      if(e.target instanceof Element && e.target.closest('.customOverlayClose'))hits.close++
+      if(e.target instanceof Element && e.target.closest('#customOverlayContainer .customOverlayClose'))hits.close++
     },{capture:true,signal:events.signal})
     return {events,hits,original}
   })
@@ -59,7 +61,7 @@ function geometry(p:Page,kind:Kind){
     const page=document.querySelector('#passages')
     const panel=page?.querySelector('#customOverlay')
     const shell=page?.querySelector('#customOverlayContainer')
-    const close=page?.querySelector('.customOverlayClose')
+    const close=shell?.querySelector('.customOverlayClose')
     const rect=close?.getBoundingClientRect()
     const tag=(el?:Element|null)=>el && /^(DIALOG|DIV|BUTTON|A|ARTICLE|SECTION|HEADER|H[1-6]|SPAN)$/.test(el.tagName)?el.tagName:'other'
     const area=panel?.lastElementChild
@@ -69,11 +71,14 @@ function geometry(p:Page,kind:Kind){
     return {
       width:innerWidth,shell:tag(shell),modal:!!shell?.matches(':modal'),
       direct:shell?.parentElement===page && panel?.parentElement===shell,
-      key:key===expected || (expected==='feats' && key==='gameFeats' && shell?.tagName==='DIV'),
+      key:expected==='feats' && shell?.tagName==='DIV'
+        ? key===(document.querySelector('#passages > #passage-start')?'startFeats':'gameFeats')
+        : key===expected,
       parts:panel?[...panel.children].slice(0,6).map(tag):[],close:tag(close),
-      unique:page?.querySelectorAll('.customOverlayClose').length===1,
+      unique:page?.querySelectorAll('#customOverlayContainer').length===1 && shell?.querySelectorAll('.customOverlayClose').length===1,
       target:!!rect && rect.width>=44 && rect.height>=44 &&
-        [3,rect.width/2,rect.width-3].every(x=>close?.contains(document.elementFromPoint(rect.x+x,rect.y+rect.height/2))),
+        [3,rect.width/2,rect.width-3].every(x=>[3,rect.height/2,rect.height-3].every(y=>
+          close?.contains(document.elementFromPoint(rect.x+x,rect.y+y)))),
       enhanced:page?.getAttribute('data-swn-window')===expected,
       overflow:!!bounds && (bounds.left<-.5 || bounds.right>innerWidth+.5 || bounds.top<-.5 ||
         bounds.bottom>innerHeight+.5 || [shell,panel,tabs,area].some(n=>n && n.scrollWidth>n.clientWidth+1)),

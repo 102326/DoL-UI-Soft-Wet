@@ -505,6 +505,8 @@ try{
     await modal.locator('.save').click()
     await modal.waitFor({state:'hidden'})
     if(overlayTest){
+      await surveyOverlays(p,check,['saves','feats'])
+      check('Title: original save and achievement entries returned focus without using any slot')
       await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
       await p.locator('#passage-start2').waitFor()
       await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})

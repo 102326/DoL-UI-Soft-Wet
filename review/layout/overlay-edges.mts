@@ -17,15 +17,16 @@ export async function checkTabbedOverlay(p:Page){
     document.head.append(style)
     document.querySelector('#passages > .passage')!.append(shell)
     document.querySelector('#passages > dialog')!.remove()
-    const keys=new Map([['日志','journal'],['社交','social'],['存档','saves']])
+    const keys=new Map([['日志','journal'],['社交','social'],['存档','saves'],['属性','characteristics'],['成就','gameFeats']])
     for(const button of document.querySelectorAll<HTMLButtonElement>('#overlayButtons button')){
       const name=button.textContent.trim()
       const key=keys.get(name)
       if(!key)continue
+      button.disabled=false
       button.onclick=()=>{
         panel.classList.remove('hidden')
         shell.classList.remove('hidden')
-        panel.dataset.overlay=key
+        panel.dataset.overlay=key==='gameFeats' && button.closest('#startCaption')?'startFeats':key
         panel.firstElementChild!.innerHTML='<div class="tab" id="overlayTabs"><button class="link-internal macro-button"></button></div><div class="customOverlayClose"></div>'
         panel.querySelector('button')!.textContent=name
         panel.lastElementChild!.textContent='港口观测记录。'.repeat(300)
@@ -39,7 +40,7 @@ export async function checkTabbedOverlay(p:Page){
   })
   const active=p.locator('#passages[data-swn-window]')
   const grip=p.locator('.grip')
-  const close=p.locator('.customOverlayClose')
+  const close=p.locator('#customOverlayContainer .customOverlayClose')
   const social=p.locator('#overlayButtons button').filter({hasText:'社交'})
   await settle(p)
   await exerciseOverlay(p,'journal','tool')
@@ -52,6 +53,65 @@ export async function checkTabbedOverlay(p:Page){
   assert.equal(await active.count(),0)
   await close.click()
   await grip.waitFor()
+
+  // A split passage keeps its native overlay in the footer. A similar
+  // third-party wrapper or an outgoing page must not acquire the layout.
+  const shell=p.locator('#customOverlayContainer')
+  const save=p.locator('#overlayButtons button').filter({hasText:'存档'})
+  await shell.evaluate(node=>{
+    const footer=document.createElement('div')
+    footer.id='passage-footer'
+    node.replaceWith(footer)
+    // The mixed page has a second, unrelated close control in the footer.
+    const peer=document.createElement('div')
+    peer.id='nextButtonClose'
+    peer.className='customOverlayClose'
+    peer.style.cssText='width:12px;height:12px'
+    footer.append(peer,node)
+  })
+  await surveyOverlays(p,()=>{},['saves','characteristics','social','journal','feats'])
+  await switchTabbedOverlay(p)
+  const footer=p.locator('#passage-footer')
+  await save.click()
+  assert.equal(await active.getAttribute('data-swn-window'),'saves')
+  assert.equal((await p.locator('#nextButtonClose').boundingBox())?.width,12)
+  await footer.evaluate(el=>el.setAttribute('data-sw-owner','peer'))
+  await settle(p)
+  assert.equal(await active.count(),0)
+  await close.click()
+  assert.ok(!await save.evaluate(el=>el.matches(':focus')))
+  await footer.evaluate(el=>{el.removeAttribute('data-sw-owner');el.id='unrelated'})
+  await save.click()
+  await settle(p)
+  assert.equal(await active.count(),0)
+  assert.equal((await close.boundingBox())?.width,24)
+  await close.click()
+  await p.locator('#unrelated').evaluate(el=>{el.id='passage-footer';el.parentElement!.classList.add('passage-out')})
+  await save.click()
+  await settle(p)
+  assert.equal(await active.count(),0)
+  await close.click()
+  await footer.evaluate(el=>{
+    const page=el.parentElement!
+    page.classList.remove('passage-out')
+    page.id='passage-start'
+    const title=document.createElement('div')
+    title.id='startCaption'
+    const split=document.createElement('div')
+    split.className='sidebarButtonSplit'
+    const buttons=[...document.querySelectorAll('#overlayButtons button')]
+    split.append(buttons.find(b=>b.textContent==='成就')!)
+    title.append(buttons.find(b=>b.textContent==='存档')!,split)
+    document.getElementById('story-caption')!.replaceChildren(title)
+  })
+  await surveyOverlays(p,()=>{},['saves','feats'])
+  const titleSave=p.locator('#startCaption > button')
+  await titleSave.click()
+  await titleSave.evaluate(el=>el.replaceWith(el.cloneNode(true)))
+  await settle(p)
+  assert.equal(await active.count(),0)
+  await close.click()
+  assert.ok(!await titleSave.evaluate(el=>el.matches(':focus')))
   await p.reload()
 }
 

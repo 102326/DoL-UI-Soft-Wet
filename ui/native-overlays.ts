@@ -1,4 +1,5 @@
 import type {Region} from '../sdk/connect'
+import {currentPassage} from './passage'
 
 // Require agreement between a unique original action and its result.
 // Only character and journal are offered in the product's shortcut menu.
@@ -15,11 +16,16 @@ type Request={action:Action;button:HTMLButtonElement;origin:HTMLButtonElement}
 const foreign='[data-sf-owner],[data-sw-owner]'
 const unavailable='[inert],[hidden],[aria-hidden=true],.hidden,'+foreign
 const buttons='#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button'
+const startSave='#story-caption > #startCaption > button.link-internal.macro-button'
+const startFeats='#story-caption > #startCaption > .sidebarButtonSplit > button.link-internal.macro-button'
+const triggers=[buttons,startSave,startFeats].join(',')
 
 // 0.5.12.13 keeps a tab strip and a separate scroller in the live passage.
 // Leave the other close-button preference and custom titles to their owner.
 function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
-  return shell.matches('#passages > .passage:not(.passage-out) > div.customOverlayContainer') &&
+  const parent=shell.parentElement
+  const page=parent?.matches('div#passage-footer')?parent.parentElement:parent
+  return !!page?.matches('#passages > .passage:not(.passage-out)') && shell.matches('div.customOverlayContainer') &&
     panel.matches('div.customOverlay') &&
     !!panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child') &&
     close.matches('div#customOverlayTitle > div#overlayTabs.tab:first-child + div.customOverlayClose:last-child') &&
@@ -39,7 +45,14 @@ function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
 export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void){
   const doc=passages.ownerDocument
   function find(action:Action){
-    const buttonsHere=[...caption.querySelectorAll<HTMLButtonElement>(buttons)]
+    const page=currentPassage(passages)
+    if(!page)return
+    let selector=buttons
+    if(page.id==='passage-start'){
+      if(action!=='saves' && action!=='feats')return
+      selector=action==='saves'?startSave:startFeats
+    }
+    const buttonsHere=[...caption.querySelectorAll<HTMLButtonElement>(selector)]
       .filter(b=>actions[action].labels.includes(b.textContent.trim().toUpperCase()))
     const button=buttonsHere[0]
     if(buttonsHere.length===1 && button?.isConnected && !button.matches(':disabled,[aria-disabled=true]') &&
@@ -82,7 +95,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   }
   function capture(e:MouseEvent){
     const button=e.target instanceof Element && e.target.closest('button')
-    if(!button || !button.matches(buttons))return
+    if(!button || !button.matches(triggers))return
     forget()
     // The desktop sidebar remains usable beside a native tabbed window.
     if(blocked && !(current && shells[0] && tabbed(shells[0],current.panel,current.close)))return
@@ -107,10 +120,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const controls=shell.querySelectorAll('.customOverlayClose')
     const close=controls[0]
     const kind=actions[source.action].kind
-    const nativeFeats=kind==='feats' && panel?.dataset.overlay==='gameFeats' && shell.matches('div.customOverlayContainer')
-    if(!panel || panels.length!==1 || (panel.dataset.overlay!==kind && !nativeFeats) ||
+    const title=source.button.closest('#startCaption')
+    const key=kind==='feats' && shell.matches('div.customOverlayContainer') ? (title?'startFeats':'gameFeats') : kind
+    if(!panel || panels.length!==1 || panel.dataset.overlay!==key ||
        !close || controls.length!==1 || close.closest(unavailable) || panel.closest(unavailable) ||
-       (kind==='saves' && !tabbed(shell,panel,close)) ||
+       ((title || kind==='saves') && !tabbed(shell,panel,close)) ||
        find(source.action)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
       return
@@ -127,6 +141,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const shell=shells[0]
     if(!shell || !current)return
     const {source,panel,close}=current
+    if(!passages.contains(shell)){
+      release()
+      watch()
+      return
+    }
     // Switching via another original button replaces the title, not the
     // shell. Require a fresh click and a matching result in this same frame.
     if(pending && pending.action!==source.action && shell.matches('div.customOverlayContainer:not(.hidden)') &&
@@ -146,6 +165,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     if(panel.classList.contains('hidden') && shell.classList.contains('hidden') &&
        !shell.closest(foreign) && !panel.matches(foreign) && !close.matches(foreign))return
     if(records.some(r=>r.target===panel || (r.target===shell && r.type==='childList') || r.target===close ||
+      (r.type==='attributes' && r.target!==shell && r.target.contains(shell)) ||
       source.button.contains(r.target) || r.target.contains(source.button) ||
       r.attributeName==='data-sf-owner' || r.attributeName==='data-sw-owner' ||
       (r.target instanceof Element && r.target.matches('#customOverlay,.customOverlayClose')) ||
@@ -158,6 +178,13 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
       attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-sf-owner','data-sw-owner']
     })
+    // The wrapper may be claimed or replaced independently of the passage.
+    // Observe only its direct boundary, not mutations in the entire story.
+    if(tabbed(shell,current.panel,current.close)){
+      for(let parent=shell.parentElement;parent && parent!==passages;parent=parent.parentElement)
+        content.observe(parent,{childList:true,attributes:true,
+          attributeFilter:['class','id','inert','hidden','aria-hidden','data-sf-owner','data-sw-owner']})
+    }
   }
   function sync(refresh=false){
     const shell=shells.length===1?shells[0]:undefined
@@ -182,6 +209,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     // The original close can still be focused when the grip reappears.
     // Do not steal focus handed to another window or a new page.
     if((doc.activeElement===doc.body || panel.contains(doc.activeElement)) && !doc.querySelector(':modal') &&
+       shell?.contains(panel) && !panel.closest(foreign) &&
        origin.isConnected && find(action)===button && origin.getClientRects().length &&
        (origin!==button || !rail.classList.contains('stowed')))origin.focus({preventScroll:true})
   }
