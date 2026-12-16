@@ -1,5 +1,26 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
+import {checkWardrobeEdges} from './wardrobe-edges.mts'
+
+const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
+
+async function layout(page:Page,wide:boolean){
+  await settle(page)
+  const result=await page.evaluate(()=>{
+    const box=(s:string)=>document.querySelector(s)!.getBoundingClientRect()
+    const image=box('#img'), wear=box('#clotheson'), parts=box('#wardrobeLinks'), list=box('#wardrobeList')
+    return {
+      visible:document.querySelector('#img')!.checkVisibility({visibilityProperty:true}) &&
+        image.top>=0 && image.bottom<=innerHeight && image.left>=0 && image.width>0 && image.height>0,
+      order:image.right<=parts.left && wear.bottom<=parts.top+1,
+      wide:parts.right<=list.left && wear.right<=list.left,
+      below:list.top>=Math.max(image.bottom,parts.bottom)-1,
+      noOverflow:document.documentElement.scrollWidth<=innerWidth && list.right<=innerWidth,
+      one:document.querySelectorAll('#wardrobeLinks').length===1
+    }
+  })
+  assert.deepEqual(result,{visible:true,order:true,wide,below:!wide,noOverflow:true,one:true})
+}
 
 // Match the Windows observation in docs/LOADER.md before adding stress cases.
 export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<unknown>){
@@ -28,6 +49,7 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   assert.ok(before && first)
   assert.equal(await rows.count(),1)
   await page.getByRole('link',{name:'外套',exact:true}).click()
+  assert.ok(await page.locator('#wardrobeLinks a[aria-current]').evaluate(n=>n===document.activeElement))
   assert.equal(await before.evaluate(n=>n.isConnected),false)
   assert.equal(await first.evaluate(n=>n.isConnected),false)
   await stable()
@@ -43,10 +65,17 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   await stable()
   assert.equal(await rows.count(),5)
   assert.equal(await selected.textContent(),'当前穿搭　观潮夹克')
+  assert.ok(await rows.nth(1).evaluate(a=>a===document.activeElement),'return to the replacement action')
   assert.equal(await page.locator('#log').textContent(),'换装 1 次')
   assert.equal((await coat()).warm,false)
   assert.equal(await page.locator('#passages canvas,[data-swn-shop]').count(),0)
+  await layout(page,true)
   await shot('wardrobe-wide')
+  await page.getByRole('button',{name:'原始布局'}).click()
+  await stable()
+  assert.equal(await page.locator('[data-swn-wardrobe]').count(),0)
+  await shot('wardrobe-source-wide')
+  await page.getByRole('button',{name:'分栏布局'}).click()
 
   // Use the normal product control for 120%, then resize with the same source.
   await page.locator('#sw-next-settings').click()
@@ -63,9 +92,55 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await rows.last().tap()
   assert.equal(await selected.textContent(),'当前穿搭　返航夹克')
+  assert.ok(await rows.last().evaluate(a=>a===document.activeElement))
+  assert.ok(await rows.last().evaluate(a=>{
+    const r=a.getBoundingClientRect()
+    return r.height>=44 && r.bottom<=document.querySelector('#ui-bar-toggle')!.getBoundingClientRect().top &&
+      a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  }),'the last native action must be reachable above the folded rail at 120%')
   await stable()
   await page.evaluate(()=>scrollTo(0,0))
+  await layout(page,false)
   await shot('wardrobe-phone')
+  // A phone user turning the device starts with the rail *folded*.
+  // Never force it open or lose the portrait in the new layout.
+  await page.setViewportSize({width:1024,height:768})
+  await layout(page,true)
+  assert.ok(await page.locator('#ui-bar').evaluate(n=>n.classList.contains('stowed')))
+  await page.setViewportSize({width:390,height:700})
+  await layout(page,false)
+  await stable()
+  await page.getByRole('button',{name:'原始布局'}).tap()
+  await page.evaluate(()=>scrollTo(0,0))
+  await shot('wardrobe-source-phone')
+  await page.getByRole('button',{name:'分栏布局'}).tap()
+  assert.equal(await page.locator('#log').textContent(),'换装 2 次')
+  await stable()
+
+  const outfits=page.locator('#listoutfits')
+  const picker=outfits.locator('select')
+  const control=await picker.elementHandle()
+  const open=page.getByRole('button',{name:'套装详情'})
+  await open.tap()
+  const sheet=page.getByRole('dialog',{name:'套装详情'})
+  await sheet.waitFor()
+  await stable()
+  assert.ok(await rows.first().evaluate(a=>!!a.closest('[inert]')))
+  await picker.selectOption({label:'巡夜'})
+  assert.equal(await outfits.locator('output').textContent(),'返航夹克 · 值班背心')
+  await shot('wardrobe-sheet')
+  await page.keyboard.press('Escape')
+  await sheet.waitFor({state:'detached'})
+  assert.ok(await open.evaluate(n=>n===document.activeElement))
+  assert.ok(await picker.evaluate((n,old)=>n===old,control))
+  assert.equal(await picker.inputValue(),'巡夜')
+  await open.tap()
+  await sheet.waitFor()
+  await page.touchscreen.tap(50,24)
+  await sheet.waitFor({state:'detached'})
+  assert.ok(await open.evaluate(n=>n===document.activeElement))
+  assert.equal(await page.locator('#passage-wardrobe [inert],#ui-bar[inert],:popover-open').count(),0)
+  assert.equal(await page.locator('#log').textContent(),'换装 2 次')
 
   // Synthetic inputs only. Never infer the game's layer model from them.
   await page.locator('#passage-wardrobe summary').tap()
@@ -106,4 +181,6 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   await page.locator('#passage-content').waitFor()
   assert.ok(await fixed.evaluate(list=>list.every(({node})=>!node?.isConnected)))
   await fixed.dispose()
+  assert.equal(await page.locator('[data-swn-fitting],[data-swn-wardrobe-tools],[data-swn-sheet]').count(),0)
+  await checkWardrobeEdges(page,shot)
 }

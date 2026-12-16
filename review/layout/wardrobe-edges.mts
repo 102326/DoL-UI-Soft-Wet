@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+
+const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
+
+// Sample the composited screenshot too. Correct backing pixels alone do not
+// mean the new coat was visible through all the clipping ancestors.
+async function visibleCoat(page:Page){
+  const clip=await page.locator('#img').screenshot()
+  return page.evaluate(async bytes=>{
+    const img=new Image()
+    img.src='data:image/png;base64,'+bytes
+    await img.decode()
+    const sample=document.createElement('canvas')
+    sample.width=img.width
+    sample.height=img.height
+    const ctx=sample.getContext('2d')!
+    ctx.drawImage(img,0,0)
+    const pixels=ctx.getImageData(0,0,img.width,img.height).data
+    let orange=0,blue=0
+    for(let i=0;i<pixels.length;i+=4){
+      const r=pixels[i]!,g=pixels[i+1]!,b=pixels[i+2]!
+      if(r>135 && r>g+35 && g>b+12)orange++
+      if(b>r+40 && g>r+35 && b>105)blue++
+    }
+    return {orange,blue}
+  },clip.toString('base64'))
+}
+
+export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<unknown>){
+  const wardrobe=page.locator('#passage-wardrobe')
+  const rows=page.locator('#wardrobeList .wardrobeItem a')
+  const parts=page.locator('#wardrobeLinks')
+  const toggle=page.locator('#ui-bar-toggle')
+  const open=page.getByRole('button',{name:'套装详情'})
+  const count=()=>page.locator('#log').textContent()
+  const released=async()=>{
+    assert.equal(await page.locator(':popover-open,[data-swn-sheet],[data-swn-return],#ui-bar[inert],#passage-wardrobe [inert]').count(),0)
+  }
+  // Enter narrow with 120% persisted. No desktop resize event to prime it.
+  await page.reload()
+  await wardrobe.waitFor()
+  await parts.getByText('外套',{exact:true}).tap()
+  const canvases=await page.locator('#img canvas').elementHandles()
+  assert.equal(canvases.length,3)
+  async function frame(){
+    await settle(page)
+    const errors=await page.evaluate(previous=>{
+      const img=document.querySelector('#img')!
+      const r=img.getBoundingClientRect()
+      const s=document.querySelector('div[data-swn-fitting]')!.getBoundingClientRect()
+      const layers=img.querySelectorAll('canvas')
+      const bar=document.querySelector('#ui-bar-toggle')!.getBoundingClientRect()
+      const issues=[]
+      if(!r.width || !r.height || !img.checkVisibility({visibilityProperty:true}) ||
+        r.left<s.left-1 || r.right>s.right+1 || r.top<s.top-1 || r.bottom>s.bottom+1)issues.push('image outside slot')
+      if(!img.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))issues.push('covered image')
+      if(bar.width<44 || bar.height<44)issues.push('small toggle')
+      if(layers.length!==previous.length || previous.some((n,i)=>{
+        if(!(n instanceof HTMLCanvasElement))return true
+        const c=n.getBoundingClientRect()
+        return n!==layers[i] || Math.max(Math.abs(c.x-r.x),Math.abs(c.y-r.y),Math.abs(c.width-r.width),Math.abs(c.height-r.height))>1 ||
+          getComputedStyle(n).objectFit!=='contain'
+      }))issues.push('changed layer, scale or offset')
+      if(document.documentElement.scrollWidth>innerWidth)issues.push('overflow')
+      return issues
+    },canvases)
+    assert.deepEqual(errors,[],JSON.stringify(page.viewportSize()))
+  }
+  await frame()
+  const first=await visibleCoat(page)
+  await rows.nth(1).tap()
+  const second=await visibleCoat(page)
+  assert.ok(first.orange>second.orange+100 && second.blue>first.blue+100,'a tap must change the visible coat')
+  for(const [width,height] of [[320,480],[755,360],[1280,800],[390,700]] as const){
+    await page.setViewportSize({width,height})
+    await frame()
+    if(width===1280)await shot('wardrobe-folded')
+  }
+  for(const width of [360,600,200]){
+    await page.locator('#portrait-format').tap()
+    await page.waitForFunction(w=>document.querySelector<HTMLCanvasElement>('#img[data-drawn] canvas.mainCanvas')?.width===w,width)
+    await frame()
+  }
+  await toggle.tap()
+  await page.locator('[data-swn-shade]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('[data-swn-shade]').waitFor({state:'detached'})
+  await frame()
+  assert.equal(await count(),'换装 1 次')
+
+  // Extra categories remain native. An identical name is not an identifier.
+  const extra=await parts.evaluateHandle(box=>{
+    const rows=Array.from({length:12},(_,i)=>{
+      const a=document.createElement('a')
+      a.href='#extra'
+      a.textContent=i===11?'临时部位':'外套'
+      a.onclick=e=>{e.preventDefault();a.dataset.taps=String(Number(a.dataset.taps||0)+1)}
+      return a
+    })
+    box.append(...rows)
+    return rows
+  })
+  const last=parts.locator('a').last()
+  await last.tap()
+  assert.equal(await last.getAttribute('data-taps'),'1')
+  assert.equal(await parts.locator('a').count(),14)
+  assert.ok(await last.evaluate(a=>a.getBoundingClientRect().height>=44))
+  await last.evaluate(a=>{a.textContent='新部位';a.setAttribute('hidden','')})
+  assert.ok(await last.isHidden())
+  await extra.evaluate(items=>items.forEach(a=>a.remove()))
+  await extra.dispose()
+  assert.equal(await parts.locator('a').count(),2)
+  assert.equal(await count(),'换装 1 次')
+
+  // Redraw a long list, inserting a row before the action and resetting
+  // the source's scroll position. Retain the live link, not an ordinal.
+  const long=await wardrobe.locator('#wardrobeList').evaluateHandle(list=>{
+    const group=document.createElement('div')
+    const make=(n:number)=>{
+      const row=document.createElement('div')
+      row.className='wardrobeItem'
+      const link=document.createElement('a')
+      link.textContent='临时衣物 '+n
+      link.href='#temporary'
+      link.onclick=e=>{
+        e.preventDefault()
+        group.replaceChildren(...Array.from({length:40},(_,i)=>make(i)))
+        list.scrollTop=0
+        if(n===19)document.querySelector<HTMLButtonElement>('[data-swn-wardrobe-tools] button')!.focus()
+      }
+      row.append(link)
+      return row
+    }
+    group.append(...Array.from({length:39},(_,i)=>make(i+1)))
+    list.append(group)
+    return group
+  })
+  const target=wardrobe.getByText('临时衣物 18',{exact:true})
+  await target.evaluate(el=>el.scrollIntoView({block:'center'}))
+  const line=await target.evaluate(el=>el.getBoundingClientRect().top)
+  await target.tap()
+  assert.ok(await target.evaluate((el,top)=>el.matches(':focus') &&
+    Math.abs(el.getBoundingClientRect().top-top)<1,line),'lost row or scroll position')
+  await wardrobe.getByText('临时衣物 19',{exact:true}).press('Enter')
+  assert.ok(await open.evaluate(el=>el.matches(':focus')),'respect explicit source focus')
+  await long.evaluate(n=>n.remove())
+  await long.dispose()
+
+  // More worn layers must scroll in their own area, not displace the part
+  // links. Distinct native controls with identical labels stay distinct.
+  const position=await parts.boundingBox()
+  const stack=await page.locator('#clotheson').evaluateHandle(worn=>{
+    const group=document.createElement('div')
+    for(let i=0;i<5;i++){
+      const remove=document.createElement('button')
+      remove.textContent='取下同名配饰'
+      remove.onclick=()=>{remove.remove()}
+      group.append(remove)
+    }
+    worn.append(group)
+    return group
+  })
+  await settle(page)
+  assert.deepEqual(await parts.boundingBox(),position,'extra layers must not push down the part links')
+  const layers=page.locator('#clotheson button')
+  const originals=await layers.elementHandles()
+  await layers.nth(2).tap()
+  assert.deepEqual(await Promise.all(originals.map(b=>b.evaluate(n=>n.isConnected))),[true,true,false,true,true])
+  await stack.evaluate(el=>el.remove())
+  await stack.dispose()
+  for(const button of originals)await button.dispose()
+
+  // The pointer goes down before the first row is removed. Releasing over
+  // the new row must not invoke it, even though it now has the same position.
+  const old=await rows.first().elementHandle()
+  const rect=await rows.first().boundingBox()
+  assert.ok(old && rect)
+  await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2)
+  await page.mouse.down()
+  await wardrobe.locator('.withdraw').evaluate(n=>(n as HTMLButtonElement).click())
+  await page.mouse.up()
+  assert.ok(await old.evaluate(n=>!n.isConnected))
+  assert.equal(await rows.first().textContent(),'观潮夹克')
+  assert.equal(await count(),'换装 1 次')
+  await old.dispose()
+
+  // Neither ambiguous label can identify the new row. Fall back to the
+  // selected part, never the first same-name action or an ordinal.
+  await rows.nth(1).evaluate(n=>{n.textContent='观潮夹克'})
+  await rows.nth(1).press('Enter')
+  assert.ok(await parts.locator('a[aria-current]').evaluate(n=>n.matches(':focus')))
+  assert.equal(await count(),'换装 2 次')
+
+  await open.tap()
+  await page.getByRole('button',{name:'返回衣柜'}).tap()
+  await released()
+  assert.ok(await open.evaluate(n=>n.matches(':focus')))
+  await open.tap()
+  await page.locator('#listoutfits:popover-open').waitFor()
+  await page.locator('#listoutfits').evaluate(n=>n.setAttribute('hidden',''))
+  await released()
+  assert.equal(await open.count(),0)
+  await page.locator('#listoutfits').evaluate(n=>n.removeAttribute('hidden'))
+  // A visible desktop rail must not turn into a second modal on top of
+  // the wardrobe when a reader narrows the window with the picker open.
+  await page.setViewportSize({width:1280,height:800})
+  await settle(page)
+  await toggle.tap()
+  await settle(page)
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true')
+  await open.tap()
+  const picker=page.locator('#listoutfits select')
+  await picker.focus()
+  await page.setViewportSize({width:390,height:700})
+  await settle(page)
+  assert.ok(await picker.evaluate(el=>el.matches(':focus') && !el.closest('[inert]')),'sheet owns input across rotation')
+  await page.keyboard.press('Escape')
+  await released()
+  assert.ok(await open.evaluate(n=>n.matches(':focus') && !n.closest('[inert]')))
+  assert.equal(await page.locator('[data-swn-shade]').count(),0)
+  await frame()
+  await open.tap()
+  await page.locator('#listoutfits:popover-open').waitFor()
+  await page.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
+  await released()
+  assert.equal(await page.locator('[data-swn-fitting],[data-swn-wardrobe],[data-swn-wardrobe-tools]').count(),0)
+  await page.evaluate(()=>document.dispatchEvent(new Event(':passageend')))
+  await open.waitFor()
+  const source=await page.locator('#listoutfits').elementHandle()
+  assert.ok(source)
+  await open.tap()
+  await source.evaluate(n=>n.remove())
+  await released()
+  assert.equal(await page.locator('[data-swn-wardrobe],[data-swn-fitting]').count(),0)
+  await rows.last().tap()
+  assert.equal(await count(),'换装 3 次')
+  await wardrobe.evaluate((node,original)=>node.append(original),source)
+  await open.waitFor()
+  await parts.evaluate(n=>n.after(n.cloneNode(false)))
+  assert.equal(await page.locator('[data-swn-wardrobe],[data-swn-fitting]').count(),0)
+  await parts.last().evaluate(n=>n.remove())
+  await open.waitFor()
+  // An adapter may relinquish a region by changing its id in place.
+  await parts.evaluate(n=>{n.id='ordinary-list'})
+  assert.equal(await page.locator('[data-swn-wardrobe],[data-swn-fitting]').count(),0)
+  await page.locator('#ordinary-list').evaluate(n=>{n.id='wardrobeLinks'})
+  await open.waitFor()
+  // An explicit return to original layout lasts for the visit, even when
+  // a Mod replaces one of the four regions.
+  await page.getByRole('button',{name:'原始布局'}).tap()
+  await source.evaluate(n=>n.replaceWith(n.cloneNode(true)))
+  assert.equal(await page.locator('[data-swn-wardrobe]').count(),0)
+  await page.locator('#listoutfits').evaluate((n,original)=>n.replaceWith(original),source)
+  await page.getByRole('button',{name:'分栏布局'}).tap()
+  // No popover support: the same picker remains available inline.
+  await source.evaluate(n=>{
+    document.dispatchEvent(new Event(':passageinit'))
+    Object.defineProperty(n,'showPopover',{configurable:true,value:undefined})
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  assert.equal(await open.count(),0)
+  await page.locator('#listoutfits select').selectOption({label:'巡夜'})
+  assert.equal(await page.locator('#listoutfits output').textContent(),'返航夹克 · 值班背心')
+  await source.evaluate(n=>{
+    document.dispatchEvent(new Event(':passageinit'))
+    Reflect.deleteProperty(n,'showPopover')
+    // Browser without anchor positioning. No phantom fitting slot, and the
+    // original character can still be opened via the rail.
+    const supports=CSS.supports
+    try{
+      CSS.supports=()=>false
+      document.dispatchEvent(new Event(':passageend'))
+    }finally{CSS.supports=supports}
+  })
+  await settle(page)
+  assert.equal(await page.locator('[data-swn-fitting]').count(),0)
+  await toggle.tap()
+  await page.locator('[data-swn-shade]').waitFor()
+  assert.ok(await page.locator('#img').isVisible())
+  await page.keyboard.press('Escape')
+  await page.locator('[data-swn-shade]').waitFor({state:'detached'})
+  await page.evaluate(()=>{
+    document.dispatchEvent(new Event(':passageinit'))
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  await frame()
+  await source.dispose()
+  await open.tap()
+  await page.locator('#listoutfits:popover-open').waitFor()
+  await page.locator('#passage-wardrobe').evaluate(n=>n.remove())
+  await released()
+  assert.equal(await page.locator('#ui-bar[data-swn-fitting]').count(),0,'no stale portrait after a bare removal')
+  for(const layer of canvases)await layer.dispose()
+}

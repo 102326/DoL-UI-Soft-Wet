@@ -132,6 +132,8 @@ try {
   console.log('PASS desk: measured offsets, click after scroll, retained and replaced controls, native journal once')
 
   await width(390,700)
+  // setViewportSize can resolve before the source's matchMedia change event.
+  await settle()
   await railClosed()
   await grip.click()
   await menu.getByText('界面设置').click()
@@ -315,7 +317,7 @@ try {
   await checkShop(page,shot)
   console.log('PASS desk: live selection, reflow, modal edges, anchor return, one try, release and native fallback')
   await checkWardrobeSource(page,shot)
-  console.log('PASS desk: neutral wardrobe node turnover, layered names, delayed coat and withdrawal')
+  console.log('PASS desk: wardrobe A, original controls and layers, focus, sheet, delayed paint, withdrawal and fallback')
   await page.goto(railUrl)
   await checkHiddenStart(page)
   console.log('PASS desk: initially hidden character area recovers at wide and narrow widths without remounting')

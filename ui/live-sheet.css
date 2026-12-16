@@ -1,0 +1,24 @@
+#passages[data-sw-next] :is(#clothes-list[data-swn-shop], #passage-wardrobe[data-swn-wardrobe]) > [data-swn-sheet]:popover-open {
+  --sheet-edge:#dce7ff1a;box-sizing:border-box;
+  position:fixed;inset:auto 0 0;width:min(100%,38rem);max-width:100vw;
+  margin:0 auto;max-height:calc(100dvh - 56px);padding:0 16px max(18px,env(safe-area-inset-bottom));
+  border:1px solid var(--sheet-edge);border-bottom:0;border-radius:22px 22px 0 0;
+  background:#20242c;color:inherit;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;
+  &::backdrop {background:#080a0f91;touch-action:none}
+  & > button[data-swn-return] {
+    display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10;
+    margin:0 0 12px;width:100%;min-height:52px;padding:0 6px;border:0;
+    border-bottom:1px solid var(--sheet-edge);border-radius:10px;
+    background:#20242c;color:var(--swn-accent);font-size:var(--swn-action);cursor:pointer;
+    &::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 5px 0}
+    &:focus-visible {outline-offset:-5px;outline-width:1px}
+  }
+}
+@supports (backdrop-filter:blur(1px)) {
+  #passages[data-sw-next] :is(#clothes-list[data-swn-shop], #passage-wardrobe[data-swn-wardrobe]) > [data-swn-sheet]:popover-open {
+    background:rgb(28 32 40 / max(.82,var(--swn-density)));
+    backdrop-filter:var(--swn-blur);
+  }
+}
+html:has([data-swn-sheet]:popover-open){overflow:hidden}

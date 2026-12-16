@@ -104,31 +104,7 @@
       background:linear-gradient(140deg,#e0eaff07,transparent 65%),#22262e
     }
   }
-
-  &[data-swn-shop="sheet"] > .clothing-details:popover-open {
-    position:fixed;inset:auto 0 0;width:min(100%,38rem);max-width:100vw;
-    margin:0 auto;max-height:calc(100dvh - 56px);padding:0 16px max(18px,env(safe-area-inset-bottom));
-    border:1px solid var(--shop-edge);border-bottom:0;border-radius:22px 22px 0 0;
-    background:#20242c;color:inherit;overflow:auto;overscroll-behavior:contain;
-    scrollbar-width:thin;
-    &::backdrop {background:#080a0f91;touch-action:none}
-    & > button[data-swn-return] {
-      display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10;
-      margin:0 0 12px;width:100%;min-height:52px;padding:0 6px;border:0;
-      border-bottom:1px solid var(--shop-edge);border-radius:10px;
-      background:#20242c;color:var(--shop-key);font-size:var(--swn-action);cursor:pointer;
-      &::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 5px 0}
-      &:focus-visible {outline-offset:-5px;outline-width:1px}
-    }
-  }
 }
-@supports (backdrop-filter:blur(1px)) {
-  #passages[data-sw-next] #clothes-list[data-swn-shop="sheet"] > .clothing-details:popover-open {
-    background:rgb(28 32 40 / max(.82,var(--swn-density)));
-    backdrop-filter:var(--swn-blur);
-  }
-}
-html:has(#clothes-list[data-swn-shop="sheet"] > .clothing-details:popover-open){overflow:hidden}
 @media(hover:hover) {
   #passages[data-sw-next] #clothes-list[data-swn-shop] > #shop-list-pages .clothing-item:hover {
     border-color:color-mix(in srgb,var(--shop-key) 40%,transparent)

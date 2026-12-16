@@ -1,5 +1,6 @@
 import type {StoneFree} from '../sdk/connect'
 import {shopSearch} from './shop-search'
+import {liveSheet} from './live-sheet'
 
 // This is a display option, not a second source of selection state. When
 // Back goes straight to the whole store, a backdrop tap must not trigger it.
@@ -88,25 +89,18 @@ function bind(host:StoneFree,root:HTMLElement){
     return true
   }
   function open(v:View){
-    if(!host.presentSheet || !returnsToList())return
-    const button=document.createElement('button')
-    button.type='button'
-    button.dataset.swnReturn=''
-    button.textContent='返回列表'
-    button.onclick=request
-    v.detail.prepend(button)
-    const frame=host.presentSheet(v.detail,button,'商品详情',request)
-    if(!frame){button.remove();return}
+    if(!returnsToList())return
+    const frame=liveSheet(host,v.detail,'商品详情','返回列表',request)
+    if(!frame)return
     const dispose=()=>{closeSheet=undefined;frame.dispose()}
     closeSheet=dispose
     frame.signal.addEventListener('abort',()=>{
-      button.remove()
       if(closeSheet!==dispose)return
       closeSheet=undefined
       yielded=v.detail
       v.list.dataset.swnShop='browse'
     },{once:true})
-    return button
+    return frame.button
   }
 
   function layout(){

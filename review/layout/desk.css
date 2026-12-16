@@ -225,6 +225,9 @@ footer a { display:inline-flex; align-items:center; min-height:44px }
   & [aria-current] {color:#f1f3f6;text-decoration-thickness:2px}
   & .wardrobeItem {min-height:54px;border-top:1px solid var(--rule);color:var(--muted);padding-right:8px}
   & .wardrobeItem a::before {content:'';width:.75em;height:.75em;border-radius:50%;margin-right:.8em;background:var(--swatch)}
+  & #listoutfits label {display:inline-flex;align-items:center;gap:10px}
+  & #listoutfits select {padding:4px 10px;border:1px solid var(--rule);border-radius:10px;min-height:44px;font:inherit}
+  & #listoutfits output {display:block;color:var(--muted);margin-block:6px;font-size:.9em}
   & details {margin-top:16px;border-top:1px solid var(--rule);padding-top:8px;font-size:.9em}
   & summary {cursor:pointer;padding:10px 0}
   & details p {color:var(--muted);margin-bottom:8px}

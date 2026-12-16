@@ -1,0 +1,186 @@
+import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
+import {fitPortrait} from './wardrobe-portrait'
+import {liveSheet} from './live-sheet'
+
+function anchors(page:HTMLElement){
+  function single(id:string){
+    const nodes=page.querySelectorAll<HTMLElement>(':scope > #'+id)
+    if(nodes.length===1)return nodes[0]
+  }
+  const worn=single('clotheson'), parts=single('wardrobeLinks')
+  const list=single('wardrobeList'), outfits=single('listoutfits')
+  if(worn && parts && list && outfits)return {worn,parts,list,outfits}
+}
+
+type Wardrobe=NonNullable<ReturnType<typeof anchors>>
+
+// An ordinary click belongs entirely to the source, including any validation,
+// inventory update and redraw. Only follow the focus if its link disappeared.
+function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
+  let cancel:(()=>void)|undefined
+  function clicked(e:MouseEvent){
+    cancel?.()
+    const link=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a')
+    if(!link || document.activeElement!==link || link.closest('[inert],[hidden],[aria-disabled=true]'))return
+    const group=parts.contains(link)?parts:list.contains(link)?list:undefined
+    if(!group)return
+    const selector=group===parts?'a':'.wardrobeItem a'
+    const name=link.textContent.trim()
+    if(!name || !link.matches(selector))return
+    const id=link.id, passage=link.dataset.passage
+    const match=()=>{
+      const found=[...group.querySelectorAll<HTMLAnchorElement>(selector)].filter(a=>
+        a.textContent.trim()===name && a.id===id && a.dataset.passage===passage)
+      return found.length===1?found[0]:undefined
+    }
+    const unique=match()===link
+    const y=link.getBoundingClientRect().top
+    const observer=new MutationObserver(()=>{
+      if(link.isConnected)return
+      cancel?.()
+      if(!group.isConnected || document.activeElement!==document.body || page.closest('[inert]'))return
+      const next=unique && match()
+      if(next && !next.closest('[inert],[hidden],[aria-disabled=true]') && next.getClientRects().length){
+        group.scrollTop+=next.getBoundingClientRect().top-y
+        next.focus({preventScroll:true})
+        if(document.activeElement===next)return
+      }
+      // Never focus the unrelated garment which happened to take its place.
+      // A tab group is a safe way back even when the last item was removed.
+      const active=parts.querySelector<HTMLElement>('a[aria-current=true]')
+      if(active && !active.closest('[hidden],[inert],[aria-disabled=true]'))active.focus({preventScroll:true})
+    })
+    observer.observe(group,{childList:true,subtree:true})
+    const frame=requestAnimationFrame(()=>cancel?.())
+    cancel=()=>{observer.disconnect();cancelAnimationFrame(frame);cancel=undefined}
+  }
+  page.addEventListener('click',clicked,true)
+  return ()=>{cancel?.();page.removeEventListener('click',clicked,true)}
+}
+
+// Leave the original list in the document and usable without a sheet. No
+// inventory knowledge, no assumption about what applying an outfit does.
+function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
+  if(!host.presentSheet || !outfits.showPopover)return ()=>{}
+  const open=document.createElement('button')
+  open.type='button'
+  open.textContent='套装详情'
+  open.setAttribute('aria-haspopup','dialog')
+  tools.prepend(open)
+  let sheet:ReturnType<typeof liveSheet>
+  function close(){
+    if(!sheet)return false
+    sheet.dispose()
+    if(open.isConnected && !open.hidden && !open.closest('[inert]'))open.focus({preventScroll:true})
+    return true
+  }
+  function update(){
+    // A source can withdraw its own picker without removing the container.
+    // The inserted Back button must not count as a surviving source action.
+    const missing=outfits.matches('[hidden],[inert],[aria-hidden=true]') ||
+      !outfits.getClientRects().length ||
+      !outfits.querySelector('a,button:not([data-swn-return]),input,select,textarea,summary')
+    if(sheet && !missing && outfits.contains(sheet.button))return
+    open.hidden=missing
+    if(sheet)close()
+    open.hidden=missing || outfits.matches('[role],[aria-label],[aria-labelledby],[aria-modal],[popover]')
+  }
+  const observer=new MutationObserver(update)
+  observer.observe(outfits,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','style','aria-hidden','inert']})
+  update()
+  open.onclick=()=>{
+    if(!outfits.isConnected || sheet)return
+    sheet=liveSheet(host,outfits,'套装详情','返回衣柜',close)
+    if(sheet)sheet.signal.addEventListener('abort',()=>{sheet=undefined},{once:true})
+    else outfits.scrollIntoView({block:'nearest'})
+  }
+  return ()=>{observer.disconnect();sheet?.dispose();open.remove()}
+}
+
+function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,view:Wardrobe,visit:{original:boolean}){
+  const tools=document.createElement('div')
+  tools.dataset.swnWardrobeTools=''
+  const mode=document.createElement('button')
+  mode.type='button'
+  mode.textContent='分栏布局'
+  tools.append(mode)
+  view.outfits.before(tools)
+  let release:(()=>void)|undefined
+  function enable(){
+    function layout(){
+      const width=page.clientWidth
+      const size=parseFloat(getComputedStyle(page).fontSize)
+      const compact=width<Math.max(574,31*size)
+      const next=compact?'compact':'wide'
+      if(page.dataset.swnWardrobe!==next)page.dataset.swnWardrobe=next
+    }
+    layout()
+    const resize=new ResizeObserver(layout)
+    resize.observe(page)
+    const stop=followFocus(page,view)
+    const restore=fitPortrait(region.rail,area,view.worn)
+    const close=outfitView(host,view.outfits,tools)
+    mode.textContent='原始布局'
+    release=()=>{
+      resize.disconnect()
+      close()
+      stop()
+      restore()
+      delete page.dataset.swnWardrobe
+      mode.textContent='分栏布局'
+      release=undefined
+    }
+  }
+  mode.onclick=()=>{
+    visit.original=!!release
+    if(release)release()
+    else enable()
+  }
+  if(!visit.original)enable()
+  return ()=>{release?.();tools.remove()}
+}
+
+export function wardrobe(host:StoneFree,region:Region){
+  const visit={original:false}
+  let current:HTMLElement|undefined, area:CharacterArea|undefined
+  let view:Wardrobe|undefined, dispose:(()=>void)|undefined
+  const observer=new MutationObserver(sync)
+  function sync(){
+    const page=current
+    if(!page?.isConnected || page.parentElement!==region.passages ||
+       !page.matches('#passage-wardrobe.passage:not(.passage-out)'))return leave()
+    observer.disconnect()
+    const next=region.passages.querySelectorAll(':scope > .passage:not(.passage-out)').length===1 ? anchors(page) : undefined
+    if(!view || !next || view.worn!==next.worn || view.parts!==next.parts ||
+       view.list!==next.list || view.outfits!==next.outfits){
+      dispose?.()
+      view=next
+      dispose=area && view ? bind(host,region,area,page,view,visit) : undefined
+    }
+    // A page or region can disappear without :passageinit, including an
+    // in-place change of id. Do not watch individual inventory rows.
+    observer.observe(region.passages,{childList:true})
+    observer.observe(page,{childList:true,attributes:true,attributeFilter:['id','class']})
+    for(const child of page.children)observer.observe(child,{attributes:true,attributeFilter:['id']})
+  }
+  function leave(){
+    observer.disconnect()
+    dispose?.()
+    dispose=undefined
+    view=undefined
+    area=undefined
+    current=undefined
+    visit.original=false
+  }
+  return {leave,engaged:()=>!!current?.matches('[data-swn-wardrobe]:focus-within'),refresh(){
+    const pages=region.passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
+    const page=pages.length===1 && pages[0]?.id==='passage-wardrobe'?pages[0]:undefined
+    if(current===page && area===region.character)return
+    leave()
+    if(page && region.character){
+      current=page
+      area=region.character
+      sync()
+    }
+  }}
+}

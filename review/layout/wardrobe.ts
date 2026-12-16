@@ -10,7 +10,10 @@ export function dutyWardrobe(page:HTMLElement,log:HTMLElement,paint:(id:number,h
     <div id="clotheson"></div>
     <div id="wardrobeLinks"></div>
     <div id="wardrobeList"></div>
-    <div id="listoutfits"></div>
+    <div id="listoutfits">
+      <label>值班套装 <select><option>看潮</option><option>巡夜</option></select></label>
+      <output>观潮夹克 · 海风衫</output>
+    </div>
     <details><summary>构造反例</summary>
       <p>同名叠穿只改这里的穿搭记录。点「暂存」，连换两件外套，再放行第一件，观察侧栏立绘。</p>
       <div class="layers"></div>
@@ -23,6 +26,12 @@ export function dutyWardrobe(page:HTMLElement,log:HTMLElement,paint:(id:number,h
   const wear=find('#clotheson'), tabs=find('#wardrobeLinks'), list=find('#wardrobeList')
   const hold=find<HTMLButtonElement>('.hold'), deliver=find<HTMLButtonElement>('.deliver')
   const withdraw=find<HTMLButtonElement>('.withdraw')
+  // A neutral, read-only outfit picker. Its state and events belong to
+  // the page even when the UI presents this region on the top layer.
+  const sets=find<HTMLSelectElement>('#listoutfits select')
+  sets.onchange=()=>{
+    find('#listoutfits output').textContent=sets.selectedIndex?'返航夹克 · 值班背心':'观潮夹克 · 海风衫'
+  }
   let release:(()=>void)|undefined
   let current=0, actions=0
   const count=()=>{log.textContent='换装 '+actions+' 次'}

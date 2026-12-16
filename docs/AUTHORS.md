@@ -62,7 +62,7 @@ const note = host?.registerPanel({
 
 - `detail` 是给定区域，`firstButton` 必须在其中且可聚焦。产品决定内容和样式。显示失败会返回 `undefined`，保留原显示方式。已有弹窗、其他控件拥有该区域或浏览器缺少 popover 时不接管。
 - 框架负责隔离相邻节点、Tab 边界、Escape、外侧点按和已适配的系统返回。`requestReturn` 只在实际处理返回后给出 `true`。由调用方走原操作，等待内容退出或明确调用 `sheet.dispose()`，再把焦点放到仍有效的入口。
-- 换页或撤回时调用 `sheet?.dispose()`。外部隐藏或移除节点也会触发清理，可以监听 `sheet.signal` 的 `abort` 清掉本方的临时按钮。释放不应再触发一次业务返回。参见[服装店接入](../ui/shop.ts)。
+- 换页或撤回时调用 `sheet?.dispose()`。框架处理 popover 关闭和节点移除。仅改 `hidden`、样式或业务状态不一定关闭 popover，接入方在撤回内容时也应主动释放。监听 `sheet.signal` 的 `abort` 清掉本方的临时按钮。释放不再触发业务返回。参见[服装店](../ui/shop.ts)和[衣柜](../ui/wardrobe.ts)共用的[展示与清理](../ui/live-sheet.ts)。
 
 ## 做一套其他主界面
 
