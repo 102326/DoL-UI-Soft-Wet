@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {exerciseOverlay,switchTabbedOverlay} from './overlay-path.mts'
+import {exerciseOverlay,surveyOverlays,switchTabbedOverlay} from './overlay-path.mts'
 
 // The game keeps a single non-modal shell in the passage. It swaps the
 // title (including the close node) and hides the inner panel first on exit.
@@ -17,9 +17,10 @@ export async function checkTabbedOverlay(p:Page){
     document.head.append(style)
     document.querySelector('#passages > .passage')!.append(shell)
     document.querySelector('#passages > dialog')!.remove()
+    const keys=new Map([['日志','journal'],['社交','social'],['存档','saves']])
     for(const button of document.querySelectorAll<HTMLButtonElement>('#overlayButtons button')){
       const name=button.textContent.trim()
-      const key=name==='日志'?'journal':name==='社交'?'social':null
+      const key=keys.get(name)
       if(!key)continue
       button.onclick=()=>{
         panel.classList.remove('hidden')
@@ -28,6 +29,7 @@ export async function checkTabbedOverlay(p:Page){
         panel.firstElementChild!.innerHTML='<div class="tab" id="overlayTabs"><button class="link-internal macro-button"></button></div><div class="customOverlayClose"></div>'
         panel.querySelector('button')!.textContent=name
         panel.lastElementChild!.textContent='港口观测记录。'.repeat(300)
+        if(key==='saves')panel.lastElementChild!.append(document.createElement('input'))
         panel.querySelector<HTMLElement>('.customOverlayClose')!.onclick=()=>{
           panel.classList.add('hidden')
           shell.classList.add('hidden')
@@ -42,6 +44,7 @@ export async function checkTabbedOverlay(p:Page){
   await settle(p)
   await exerciseOverlay(p,'journal','tool')
   await switchTabbedOverlay(p)
+  await surveyOverlays(p,()=>{},['saves'])
   // A title claimed by another owner must lose our layout immediately.
   await social.click()
   await p.locator('#overlayTabs').evaluate(n=>n.setAttribute('data-sf-owner','peer'))
@@ -70,6 +73,15 @@ export async function checkOverlayChanges(p:Page){
     assert.equal(await styled.count(),0)
     assert.ok(await shell.evaluate(el=>el.matches(':modal') && getComputedStyle(el).backdropFilter==='none'))
   }
+
+  // A matching label and key on a different save dialog are insufficient.
+  await p.locator('#overlayButtons button').filter({hasText:'存档'}).evaluate((entry:HTMLButtonElement)=>{
+    entry.click()
+    document.getElementById('customOverlay')!.dataset.overlay='saves'
+  })
+  await plain()
+  await close.click()
+  await grip.waitFor()
 
   // A changing reading inside the open window must not trigger rail layout.
   await open()

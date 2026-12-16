@@ -5,7 +5,8 @@ const labels={
   characteristics:/^(CHARACTERISTICS|属性|屬性)$/i,
   social:/^(SOCIAL|社交)$/i,
   journal:/^(JOURNAL|日志|日誌)$/i,
-  feats:/^(FEATS|成就)$/i
+  feats:/^(FEATS|成就)$/i,
+  saves:/^(SAVES|存档|存檔)$/i
 }
 type Kind=keyof typeof labels
 const source=(p:Page,kind:Kind)=>p.locator('#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button').filter({hasText:labels[kind]})
@@ -116,9 +117,10 @@ export async function switchTabbedOverlay(p:Page){
   assert.ok(await social.evaluate(n=>n.matches(':focus')))
 }
 
-export async function surveyOverlays(p:Page,report:(note:string)=>void){
+export async function surveyOverlays(p:Page,report:(note:string)=>void,
+  kinds:readonly Kind[]=['journal','characteristics','social','feats']){
   const missing=new Set<Kind>()
-  for(const kind of ['journal','characteristics','social','feats'] as const){
+  for(const kind of kinds){
     const entry=source(p,kind)
     const count=await entry.count()
     if(count!==1 || !await entry.isVisible() || !await entry.isEnabled() ||
@@ -130,6 +132,8 @@ export async function surveyOverlays(p:Page,report:(note:string)=>void){
     const via=kind==='characteristics'||kind==='journal'?'tool':'rail'
     try{
       await exerciseOverlay(p,kind,via,async()=>{
+        // Wait for the native save form, without reading or using any slot.
+        if(kind==='saves')await p.locator('#customOverlayContent input').first().waitFor({state:'attached'})
         for(const [width,height] of [[1280,800],[390,700],[320,480],[844,390],[1280,800]] as const){
           await p.setViewportSize({width,height})
           await p.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))

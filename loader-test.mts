@@ -511,6 +511,7 @@ try{
       await surveyOverlays(p,check)
       await switchTabbedOverlay(p)
       check('Journal to social: same native panel, internal scroll to end, fixed title and focus on the latest caller')
+      await surveyOverlays(p,check,['saves'])
     }else if(roundTest){
       // Controlled entry only. Let the native page create the round and
       // accept its own inputs. Never restore or edit a player's save.

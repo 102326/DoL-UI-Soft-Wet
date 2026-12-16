@@ -6,7 +6,8 @@ const actions={
   character:{labels:['CHARACTERISTICS','属性','屬性'],kind:'characteristics'},
   social:{labels:['SOCIAL','社交'],kind:'social'},
   journal:{labels:['JOURNAL','日志','日誌'],kind:'journal'},
-  feats:{labels:['FEATS','成就'],kind:'feats'}
+  feats:{labels:['FEATS','成就'],kind:'feats'},
+  saves:{labels:['SAVES','存档','存檔'],kind:'saves'}
 }
 type Action=keyof typeof actions
 type Shortcut='character'|'journal'
@@ -109,6 +110,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const nativeFeats=kind==='feats' && panel?.dataset.overlay==='gameFeats' && shell.matches('div.customOverlayContainer')
     if(!panel || panels.length!==1 || (panel.dataset.overlay!==kind && !nativeFeats) ||
        !close || controls.length!==1 || close.closest(unavailable) || panel.closest(unavailable) ||
+       (kind==='saves' && !tabbed(shell,panel,close)) ||
        find(source.action)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
       return
