@@ -22,3 +22,11 @@
   }
 }
 html:has([data-swn-sheet]:popover-open){overflow:hidden}
+/* The owner can replace all its widgets while returning. Keep only an edge
+   over the list, with the same bottom anchor and no backdrop or hit area. */
+body > [data-swn-rim] {
+  position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,38rem);
+  box-sizing:border-box;z-index:298;
+  border-radius:22px 22px 0 0;border-top:1px solid #dce7ff26;
+  background:linear-gradient(#30384666,transparent 54px);
+}

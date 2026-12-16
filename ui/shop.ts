@@ -1,7 +1,7 @@
 import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
-import {liveSheet} from './live-sheet'
+import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
 
 function shopRoot(page:HTMLElement){
@@ -66,6 +66,7 @@ function itemLane(node:HTMLElement):GripLane{
 }
 
 function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void,ownsPage:()=>boolean){
+  const motion=sheetMotion(host)
   type View=NonNullable<ReturnType<typeof match>>
   let view:View|undefined
   let lane:GripLane|undefined
@@ -135,9 +136,9 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     back.click()
     return true
   }
-  function open(v:View){
+  function open(v:View,animate:boolean){
     if(!returnsToList())return
-    const frame=liveSheet(host,v.detail,'商品详情','返回列表',request)
+    const frame=liveSheet(host,v.detail,'商品详情','返回列表',request,motion,animate)
     if(!frame)return
     if(signal.aborted){frame.dispose();return}
     const dispose=()=>{closeSheet=undefined;frame.dispose()}
@@ -151,7 +152,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     return frame.button
   }
 
-  function layout(){
+  function layout(animate=true){
     if(!view || signal.aborted)return
     const {list,detail,back}=view
     const covered=Math.max(0,Math.ceil(foldedRailEdge(rail)-view.pages.getBoundingClientRect().left))
@@ -175,7 +176,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     closeSheet?.()
     closeSheet=undefined
     list.dataset.swnShop=mode
-    if(mode==='sheet' && !open(view)){
+    if(mode==='sheet' && !open(view,animate)){
       if(!signal.aborted)list.dataset.swnShop='browse'
       return
     }
@@ -185,7 +186,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     revealFilter()
   }
 
-  const resize=new ResizeObserver(layout)
+  const resize=new ResizeObserver(()=>layout())
   const observer=new MutationObserver(sync)
   function sync(){
     if(signal.aborted)return
@@ -202,17 +203,20 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       stopInput=next && shopSearch(root,next.input)
     }
     const replaced=view?.detail!==next?.detail || view?.list!==next?.list
+    // Trying on a garment can replace every node inside one open drawer.
+    // Reattach the new controls without treating the redraw as navigation.
+    const redraw=!!closeSheet && !pending && !returning
     if(replaced){
       resize.disconnect()
       reset()
       if(next){resize.observe(next.list);resize.observe(rail)}
     }
     view=next
-    if(!next){choice=undefined;pending=returning=false;if(changed)layoutChanged();return}
+    if(!next){motion.stop();choice=undefined;pending=returning=false;if(changed)layoutChanged();return}
     const {list,detail}=next
     const target=item(next)
     if(!target)choice=undefined
-    layout()
+    layout(!redraw)
     if(signal.aborted)return
     if(changed)layoutChanged()
     if(replaced && choice && target){
@@ -257,6 +261,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     resize.disconnect()
     stopInput?.()
     lane?.clear()
+    motion.stop()
     reset()
   }}
 }

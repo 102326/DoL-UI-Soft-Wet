@@ -64,6 +64,14 @@ const note = host?.registerPanel({
 - 框架负责隔离相邻节点、Tab 边界、Escape、外侧点按和已适配的系统返回。`requestReturn` 只在实际处理返回后给出 `true`。由调用方走原操作，等待内容退出或明确调用 `sheet.dispose()`，再把焦点放到仍有效的入口。
 - 换页或撤回时调用 `sheet?.dispose()`。框架处理 popover 关闭和节点移除。仅改 `hidden`、样式或业务状态不一定关闭 popover，接入方在撤回内容时也应主动释放。监听 `sheet.signal` 的 `abort` 清掉本方的临时按钮。释放不再触发业务返回。参见[服装店](../ui/shop.ts)和[衣柜](../ui/wardrobe.ts)共用的[展示与清理](../ui/live-sheet.ts)。
 
+### 原地抽屉的动效
+
+从 0.1.5 起，可在挂载时用 `const track = host?.surfaceMotion?.(scope)` 为同一处界面取得一条[可反向轨道](../host/motion.ts)。目标须属于 `scope`。没有这项能力时仍可使用原地抽屉，直接开关。
+
+- 用 `track?.to(node, true, spec)` 入场。同一目标改传 `false` 即从当前位置返回。动效参数由调用者提供，框架处理减少动态、后台切换和中断。在原界面卸载时调用 `track?.stop()`。
+- 原生操作可能立即撤走目标。只有在当前轨道确属旧目标时，`track?.retarget(oldNode, newNode)` 才能把播放进度交给同一作用域的替代节点，失败返回 `false`。随后调用 `to` 选择方向。示例见[商品及套装抽屉](../ui/live-sheet.ts)。
+- 退出时立即释放输入和焦点。需要保留的离场画面只使用本方无交互的装饰。不要复制原生业务控件或延迟业务返回。
+
 ## 做一套其他主界面
 
 看[纸页阅读](../examples/reader.ts)。用 `registerInterface` 声明稳定 ID、名称、入口和 `mount`。通过传入的 `rail`、`caption`、`passages` 定位当前区域，发布三项六位十六进制颜色。返回的 `dispose` 只移除本方样式、事件和标记。`refresh` 可在同一根换内容时复核目标，`leave` 处理离开当前页面。

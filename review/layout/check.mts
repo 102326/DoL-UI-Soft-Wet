@@ -6,6 +6,7 @@ import {checkReading} from './reading.mts'
 import {checkDismissal,checkShopTaps} from './input-check.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
+import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkSettingsRoot,checkInk} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkRound} from './round-check.mts'
@@ -34,6 +35,8 @@ try {
   await checkDismissal(taps,url)
   await checkShopTaps(taps,url)
   await checkSheetOwnership(taps,url)
+  await checkDrawerMotion(taps,url)
+  console.log('PASS drawers: immediate return, same-track reversal and reduced motion in shop and wardrobe')
   console.log('PASS sheets: in-flight returns, page ownership, background recovery and retired wardrobe controls')
   await taps.close()
   console.log('PASS desk: immediate dismissal, independent next tap and native item hits at both phone widths')

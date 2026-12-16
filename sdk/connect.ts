@@ -9,6 +9,8 @@ export type { Region, Attachment, CharacterArea } from '../host/dol'
 export type StoneFree = typeof Surfaces & {
   readonly version:string
   readonly apiVersion:1
+  /** One reversible track scoped to a native subtree. Stop it on withdrawal. */
+  surfaceMotion?:typeof import('../host/motion').surfaceMotion
   /** Active non-modal surface on a supported Android shell. Release when hidden. */
   onBack?(dismiss:()=>boolean):()=>void
   /** Present an existing light-DOM subtree without moving it. Call the

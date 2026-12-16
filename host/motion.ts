@@ -31,6 +31,20 @@ export function surfaceMotion(slot: HTMLElement) {
     done?.()
   }
 
+  // Only the owner may hand its current track to a replacement surface.
+  // The old node can already be detached by the originating click.
+  function retarget(previous:HTMLElement, next:HTMLElement) {
+    if (!active || active.node!==previous || !slot.contains(next)) return false
+    const effect=active.animation.effect
+    if (typeof KeyframeEffect==='undefined' || !(effect instanceof KeyframeEffect) || effect.target!==previous) return false
+    try {
+      effect.target=next
+      if (effect.target!==next) return false
+      active.node=next
+      return true
+    } catch { return false }
+  }
+
   function to(node: HTMLElement, opening: boolean, spec: Entrance, done?: () => void) {
     if (!slot.contains(node)) return
     // The forward duration defines the track. An instant exit must not
@@ -77,6 +91,6 @@ export function surfaceMotion(slot: HTMLElement) {
       done?.()
     }
   }
-  return { to, stop }
+  return { to, stop, retarget }
 }
 export type SurfaceMotion = ReturnType<typeof surfaceMotion>

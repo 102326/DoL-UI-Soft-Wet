@@ -1,6 +1,6 @@
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
-import {liveSheet} from './live-sheet'
+import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
 
 function anchors(page:HTMLElement){
@@ -63,6 +63,7 @@ function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
 // inventory knowledge, no assumption about what applying an outfit does.
 function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
   if(!host.presentSheet || !outfits.showPopover)return ()=>{}
+  const motion=sheetMotion(host)
   const open=document.createElement('button')
   open.type='button'
   open.textContent='套装详情'
@@ -91,14 +92,14 @@ function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
   update()
   open.onclick=()=>{
     if(!outfits.isConnected || sheet)return
-    const frame=liveSheet(host,outfits,'套装详情','返回衣柜',close)
+    const frame=liveSheet(host,outfits,'套装详情','返回衣柜',close,motion)
     // The initial focus may synchronously retire this picker.
     if(!open.isConnected){frame?.dispose();return}
     sheet=frame
     if(sheet)sheet.signal.addEventListener('abort',()=>{sheet=undefined},{once:true})
     else outfits.scrollIntoView({block:'nearest'})
   }
-  return ()=>{open.onclick=null;observer.disconnect();sheet?.dispose();open.remove()}
+  return ()=>{open.onclick=null;observer.disconnect();sheet?.dispose();motion.stop();open.remove()}
 }
 
 function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,view:Wardrobe,visit:{original:boolean}){
