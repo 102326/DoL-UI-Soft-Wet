@@ -4,6 +4,27 @@
 
 想接着讨论设计，先看[讨论结论与取舍](DECISIONS.md)。需要核对早期方案、反例及其出处时，可离线阅读[第 44 号议题和七条评审](DISCUSSION-44.md)。其中的早期待办按当时状态保存。
 
+## 原生窗口接续
+
+**12 月 16 日 · `a44a02c`**　从 `c985d71` 接续。[SoftWetNext 0.0.10](TEST_UI.md) 按[玩家操作顺序](DECISIONS.md#下一批如何按玩家动作推进)推进属性、社交、日志和成就。StoneFreeNext 保持 0.1.2。公司 Mac 只运行第二代中性页面。未打开游戏，未使用第一代实现、游戏素材、存档或设备。
+
+**先分清证据。** [Windows 旧观察](LOADER.md#工作台的结构依据)确认侧栏按钮组与换页边界，旧 Loader 检查从工具柄单次触发 JOURNAL、等到 `#customOverlay[data-overlay=journal]`、用 `.customOverlayClose` 关闭。此前没有证明本批四窗的内部布局。候潮站的 `characteristics`、`social`、`feats` 和独立标题、内容区的模态结构均为待核候选。联系人、明细、筛选与解锁由[中性来源](../review/layout/entry.ts)提供。不要将它们计作新增游戏业务或实际适配通过。
+
+- [入口和回焦](../ui/native-overlays.ts)核对唯一原按钮、同帧窗口和关闭节点。工具柄仅转交角色信息与日志。浏览器关闭后焦点曾落到 body，现等来源释放遮罩，若未移到别处才回原入口。普通浮层保留原布局。仅匹配的原生模态窗套用[内滚动与单层材质](../ui/native-overlays.css)，不替换原按钮、不接管返回键。关窗后应等原遮罩交还角色概览再按 Escape，极快的第二次返回可能仍发生在上一层退出时。
+- [交互检查](../review/layout/overlay-check.mts)覆盖 320 × 480、390 × 700、844 × 390、1280 × 800，120% 正文与按钮、150% 正文和 140% 按钮实色。核对关闭键至少 44 × 44 CSS px、滚轮和模拟触摸、末行展开后可读、同名联系人与日志、收缩高度后搜索选区、换页解锁。首站禁用成就时专项明确报未验，第二站四窗均记录原按钮和关闭各一次，回焦正确。
+- [撤回反例](../review/layout/overlay-edges.mts)复现并处理旧菜单误点同名新按钮、同任务关开、旧遮罩晚撤、外部接手、切页与卸载。20 次窗口内文字变化，首版引入的弹层和侧栏两处几何读取从各 20 次降为各 0 次，仅为定点调用计数。
+
+**Mac 复跑**　arm64，Node 26.13.0、Chrome 158.0.8127.108、Playwright 1.63.0、Python 3.9.6。通过 `npm run check`、`node preferences-test.mts`、`npm run build:examples`、`npm run test:desk -- --round-stress`（含额外 24 轮）、`npm run test:versions` 和 `npm run test:examples`。另用系统 Chrome 执行 `test.mts` 离线用例，仅本机试跑替换启动通道，无捆绑 Chromium。双包共 7 个成员，核对 CRC、依赖、说明、Vue 许可和脚本，候潮站、作者页内联入口均与包内逐字节相同。
+
+| 开发包 | ZIP SHA-256 | 入口脚本 SHA-256 |
+| --- | --- | --- |
+| StoneFreeNext 0.1.2 | `12dcae79edf1cf2f1cc3e24afb8d236cdca167afa6734b2242fd150eaac6dc55` | `2ade97d976028518dd5b05d94a925de648af34800f2544450454a3b8ca5ec067` |
+| SoftWetNext 0.0.10 | `344ad903df048d28882c48d61144fc69ef4fc23836e7ab5f123678b10731f79d` | `b2c8f41889ccbfc04f2faf4116fc84d937b5a634bf873a5d5960db04ab257ded` |
+
+1. **家庭 Windows 待验**　先核对本地 HEAD、工作区、锁定依赖及环境，重建 `npm run build:examples`。按[两份固定输入](LOADER.md#原地抽屉和服装店)分别设置 `DOL_NEXT_HTML`，仅在隔离环境运行 `npm run test:loader -- --isolated-adult-test --overlays`。从设置保存 120%，进入 Start2。[共用检查](../review/layout/overlay-path.mts)核对开关各一次、原节点与回焦，采样 1280 → 390 → 1280 的层级、关闭命中、内容区和溢出。缺项或失配时先看控制台的结构摘要，再按真实可达状态校准。勿放宽识别或启用原生禁用项。另验长列表实际可滚与撤回。
+2. **家庭 Android 待验**　隔离 Lyra 核对工具柄、原生返回、中文组字与收键盘、物理旋转、内部滚动和切页。桌面模拟触控不代替这些结论。
+3. **继续**　先对照设计与当前成品，随后按实际证据修正。存档窗口另列，先核对空槽、畸形日期与原生确认边界，勿读写玩家存档。
+
 ## 回合选项接续
 
 **12 月 16 日 · `e344173`**　从衣柜交接 `9023f1e` 接续。[SoftWetNext 0.0.9](TEST_UI.md) 落地[战斗换轮约定](DECISIONS.md#下一批如何按玩家动作推进)中的一组选择、摘要与定位。StoneFreeNext 仍是 0.1.2。公司 Mac 仅用第二代源码和中性页面，未运行游戏或接入设备。真实战斗适配待验。
