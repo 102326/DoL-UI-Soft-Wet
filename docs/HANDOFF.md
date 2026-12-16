@@ -4,6 +4,29 @@
 
 想接着讨论设计，先看[讨论结论与取舍](DECISIONS.md)。需要核对早期方案、反例及其出处时，可离线阅读[第 44 号议题和七条评审](DISCUSSION-44.md)。其中的早期待办按当时状态保存。
 
+## 回合选项接续
+
+**12 月 16 日 · `e344173`**　从衣柜交接 `9023f1e` 接续。[SoftWetNext 0.0.9](TEST_UI.md) 落地[战斗换轮约定](DECISIONS.md#下一批如何按玩家动作推进)中的一组选择、摘要与定位。StoneFreeNext 仍是 0.1.2。公司 Mac 仅用第二代源码和中性页面，未运行游戏或接入设备。真实战斗适配待验。
+
+**识别依据**　静态对照 The Hand 的 E45 受控样本（`9fdcdfe`，`experiments/TH-E45-gameplay-bottlenecks`）。旧测在 `Possessed Fight` 观察到 `label` 内的 `#radiobutton-leftaction-2`、唯一的 `#next a[data-passage="Possessed Fight"]` 及提交后回到同名页。该记录没有验证本批双包，也不能证明整组类型、其他部位或自然遭遇的结构。未取用第一代 UI 的实现、样式或测试。
+
+- [回合适配](../ui/round.ts)只在当前页识别同名、同表单、有直接标签关系的左手单选项和唯一对应入口。沿用原节点、原生禁用和结算。摘要放在提交区外，定位只聚焦当前有效项。结构失配撤回，三段包裹只看完整中段。第三方若静默写 `.checked` 且不发事件，摘要可能到下次刷新或定位时才更新，定位先复核，目标变了不抢焦点。
+- [中性反例](../review/layout/round-edges.mts)覆盖禁用、隐藏、撤项、同编号换轮、同步重入、按下后重绘、独立控件、克隆、拆下重挂和离场清理。无关计数器更新 20 次，选中行的 `getClientRects` 读取从 20 次降为 0。只统计该处调用。
+- [浏览器复跑](../review/layout/round-check.mts)用 `npm run test:desk`。可加 `-- --round-stress`，在基础 3 轮后另交替执行 12 次 Enter 和 12 次模拟触控，每轮原生选择、change 和提交各一次。320 × 480、390 × 700、760 × 360、844 × 390、1280 × 800，工具柄左右两侧，正文与按钮 100/100、150/140 两档，9 个滚动位置。修复工具柄与折叠侧栏挡边后，816 次完整可见控件采样的左右及中心共 2,448 个坐标均命中。另测 120/120、玻璃开关、减少动效和 320 px 固定滚动条预留区。坐标取样会重复同一行，不等于相同次数的真实点按。
+
+### 回合双包与验收边界
+
+macOS arm64、Node 26.13.0、Chrome 158.0.8127.108、Playwright 1.63.0、Python 3.9.6。上述常规与压力回归、`npm run check`、`node preferences-test.mts`、`npm run build:examples`、`npm run test:versions`、`npm run test:examples` 均过。另用本机 Chrome 执行 `test.mts` 的离线用例，仅在本地试跑时替换启动通道，未安装捆绑 Chromium。已核对双包 7 个成员、CRC、依赖、说明、Vue 许可，以及候潮站和作者页内联入口与包内脚本逐字节一致。
+
+| Mac 开发包 | ZIP SHA-256 | 入口脚本 SHA-256 |
+| --- | --- | --- |
+| StoneFreeNext 0.1.2 | `12dcae79edf1cf2f1cc3e24afb8d236cdca167afa6734b2242fd150eaac6dc55` | `2ade97d976028518dd5b05d94a925de648af34800f2544450454a3b8ca5ec067` |
+| SoftWetNext 0.0.9 | `71be3f567b5e0650cf273b490cfa4b2098f582dca39e1290a1de7257f2a814ce` | `f7258e9d7445c3029f916e971b5fa761577078c069803c1fe83603ce0fdb39a3` |
+
+1. **家庭 Windows 待验**　重新构建 `npm run build:examples`。按[两份固定输入](LOADER.md#原地抽屉和服装店)分别设置 `DOL_NEXT_HTML`，运行 `npm run test:loader -- --isolated-adult-test --round`。隔离新档从卧室经受控测试入口进入。核对实际双包、启动顺序、120% 正文、缩窄后原选项回焦和一次换轮。与候潮站共用[输入与计数检查](../review/layout/round-path.mts)。结构前提或初选不符先记录差异，勿放宽匹配。另跑 `--clothes` 和下节衣柜验收。
+2. **家庭 Android 待验**　隔离 Lyra 核对实际加载版本、原生输入、工具柄换边与系统边缘手势、缩屏和触摸滚动。另验自然战斗、其他选项组及第三方改写。本批没有据此扩展识别。
+3. **本机下一项**　按原计划核对属性窗口的真实结构依据和可执行入口，优先验单次打开、内滚动、关闭回焦及撤回。
+
 ## 衣柜 A 接续
 
 **12 月 16 日 · `5a25680`**　从 `3bd278a` 接续，按[衣柜 A 决议](DECISIONS.md#界面定稿到哪一步)与 [Windows 三次节点观察](LOADER.md#衣柜节点在什么时候换掉)独立实现。实际入口为 [SoftWetNext 0.0.8](TEST_UI.md)，引擎仍是 StoneFreeNext 0.1.2。代码、样式与测试均来自第二代。公司 Mac 仅离线中性验证，不运行游戏、导入游戏文件、连接平板或取用第一代实现。
@@ -42,9 +65,10 @@ npm run test:desk
 open dist/desk-shop-wide.png dist/desk-shop-sheet.png
 open dist/desk-wardrobe-source-phone.png dist/desk-wardrobe-phone.png
 open dist/desk-wardrobe-source-wide.png dist/desk-wardrobe-wide.png
+open dist/desk-round-phone.png dist/desk-round-large.png dist/desk-round-wide.png
 ```
 
-在独立 Chrome 测试配置打开 `dist/desk.html`。页尾「海岸衣铺」进入 `?shop`，「值班衣柜」进入 `?wardrobe`。只想查看布局时可单独运行 `npm run build:desk`。图和页面由本机生成，仓库不含 `dist`。衣铺的搜索输入由[中性样例](../review/layout/shop.ts)提供，不含真实游戏的搜索监听。
+在独立 Chrome 测试配置打开 `dist/desk.html`。页尾「海岸衣铺」进入 `?shop`，「值班衣柜」进入 `?wardrobe`，「灯塔值守」进入 `?round`。只想查看布局时可单独运行 `npm run build:desk`。图和页面由本机生成，仓库不含 `dist`。衣铺的搜索输入由[中性样例](../review/layout/shop.ts)提供，不含真实游戏的搜索监听。
 
 **衣柜对照**　点「外套」再选「观潮夹克」。列表仍有五项，原链接已失效，同一张画布换成青色。试「原始布局／分栏布局」和「套装详情」，点「回到栈道」检查退出。上方两对图分别为 390 × 700（120% 字号）和 1280 × 800（默认字号）。`dist/desk-wardrobe-folded.png` 与 `dist/desk-wardrobe-sheet.png` 分别记录 120% 下的宽屏收栏与手机套装。截图、预览和开发包在本地生成，不随 Git 同步。
 
