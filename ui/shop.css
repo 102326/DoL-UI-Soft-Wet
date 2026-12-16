@@ -51,9 +51,15 @@
   & > .optionsBar input,& > .optionsBar select,& > .clothing-details select {background-color:#15181e}
   & > .optionsBar button {background-color:var(--shop-fill);white-space:nowrap}
   & > #shop-list-pages .clothing-shop-page {gap:7px;align-content:start}
+  /* Keep both the grid tracks and the space for text stable. At a free
+     parking spot the edge is clickable padding. While the handle sits
+     alongside the list the same strip becomes margin outside the hit area. */
   & > #shop-list-pages .clothing-item {
-    box-sizing:border-box;min-width:0;width:100%;max-width:100%;min-height:64px;
-    margin:0;border:1px solid var(--shop-edge);border-radius:var(--shop-radius);
+    box-sizing:border-box;min-width:0;width:auto;justify-self:stretch;max-width:100%;min-height:64px;
+    margin:0 var(--swn-grip-right,0) 0 max(var(--swn-shop-rail,0px),var(--swn-grip-left,0px));
+    padding-right:var(--swn-pad-right,0);
+    padding-left:max(0px,calc(var(--swn-pad-left,0px) - var(--swn-shop-rail,0px)));
+    border:1px solid var(--shop-edge);border-radius:var(--shop-radius);
     background-color:var(--shop-fill);
   }
   & > #shop-list-pages .clothing-body {min-width:0}

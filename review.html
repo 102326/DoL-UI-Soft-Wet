@@ -85,7 +85,10 @@
 </script>
 <!-- studio -->
 <script>
- const dispose = SoftWetNext.mountSettings(StoneFreeNext.createDialog, opener, store, {dress:window.coastStudio?.dress})
+ // Only the offline reversal exercise keeps the modal open during exit.
+ const dispose = SoftWetNext.mountSettings(StoneFreeNext.createDialog, opener, store, {
+   dress:window.coastStudio?.dress, exitMs:new URLSearchParams(location.search).has('reversible') ? 100 : 0
+ })
  const detail = id => () => {
    const item = nodes.sidebar.querySelector('[data-topic="'+id+'"]')
    if (nodes.toggle.getAttribute('aria-expanded')!=='true') nodes.toggle.click()

@@ -7,7 +7,9 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   page.setDefaultTimeout(3000)
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto(url)
+  const lab=new URL(url)
+  lab.searchParams.set('reversible','1')
+  await page.goto(lab.href)
   const button=page.locator('#settings')
   const dialog=page.locator('dialog')
   const sheet=dialog.locator('.sheet')

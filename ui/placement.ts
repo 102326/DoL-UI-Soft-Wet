@@ -1,31 +1,50 @@
 import type { Preferences } from './preferences'
 
-export interface AvoidTargets { controls: HTMLElement[]; reading: HTMLElement[] }
+export interface AvoidTargets {
+  controls: HTMLElement[]
+  reading: HTMLElement[]
+  // A full column of clickable rows can make room if no vertical gap exists.
+  lane?: HTMLElement|null
+}
 export const gripWidth=44
 const half = 42
+export function foldedRailEdge(rail:HTMLElement){
+  const r=rail.matches('.stowed:not([data-swn-overview])')?rail.getBoundingClientRect():null
+  return r && r.left<0?r.right:0
+}
 export function clampY(y: number, height: number) {
   const margin = Math.min(half+6, height/2)
   return Math.max(margin,Math.min(height-margin,y))
 }
 
 // Choose the nearest free centre. If text fills the viewport, keep controls usable first.
-export function restingY(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: number, height: number, targets: AvoidTargets, move?: {from:number; step:number}) {
+export function restingPosition(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: number, height: number, targets: AvoidTargets, move?: {from:number; step:number}) {
   const desired = clampY(move ? move.from + move.step*32 : p.edgeY * height,height)
   const bands: [number,number][] = []
+  const frame=targets.lane?.ownerDocument.documentElement.getBoundingClientRect()
+  const left=p.edgeSide==='left'
+  const edge=left ? (frame?.left ?? 0)+gripWidth : (frame?.right ?? width)-gripWidth
+  const lane=targets.lane?.getBoundingClientRect()
   let best = move?.from ?? desired
-  for (const group of [targets.controls, targets.reading]) {
+  const groups=[targets.controls]
+  if(targets.lane)groups.push([targets.lane])
+  groups.push(targets.reading)
+  for (const group of groups) {
     for (const element of group) {
-      const r = element.getBoundingClientRect()
+      const r = element===targets.lane && lane ? lane : element.getBoundingClientRect()
       if (!r.width || !r.height || r.bottom<=0 || r.top>=height) continue
-      if (p.edgeSide==='left' ? r.left>=gripWidth : r.right<=width-gripWidth) continue
+      if (left ? r.left>=edge : r.right<=edge) continue
       bands.push([r.top-half-4, r.bottom+half+4])
     }
     const free = [desired,...bands.flat()]
       .filter(y => clampY(y,height)===y && bands.every(([a,b])=>y<=a || y>=b))
     if (!free.length) break
     const candidates = move ? free.filter(y=>(y-move.from)*move.step>0.5) : free
-    if (!candidates.length && move) return move.from
+    if (!candidates.length && move) {best=move.from;break}
     best = candidates.reduce((a,b)=>Math.abs(a-desired)<=Math.abs(b-desired)?a:b)
   }
-  return best
+  const inset=lane?.width && lane.height
+    ? Math.max(0,Math.ceil(left ? edge-lane.left : lane.right-edge)) : 0
+  const alongside=!!lane && best+half>lane.top && best-half<lane.bottom
+  return {y:best,inset,alongside}
 }

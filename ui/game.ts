@@ -73,7 +73,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         return readingPreview(page,panel)
     }})
     undo.push(settings)
-    const storeView=clothingShop(host,passages)
+    const storeView=clothingShop(host,nodes,()=>edge.refresh())
     undo.push(storeView.leave)
     const closet=wardrobe(host,nodes)
     undo.push(closet.leave)
@@ -95,7 +95,10 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       },
       available:key=>key==='settings'||((key==='character'||key==='journal') && overlays.available(key)),
       avoid:()=>({
-        controls:[...document.querySelectorAll<HTMLElement>('#ui-bar button, #ui-bar[data-swn-overview] :is(#img,#stats), #passages :is(button,a,input,select,textarea)')],
+        controls:[...document.querySelectorAll<HTMLElement>(`#ui-bar button, #ui-bar[data-swn-overview] :is(#img,#stats),
+          #passages :is(button,a,input,select,textarea):not(#clothes-list[data-swn-shop] > #shop-list-pages .clothing-item.div-link .clothing-name > a),
+          #clothes-list[data-swn-shop] > .button-back-to-shop, #clothes-list[data-swn-shop] > .clothing-details .div-link`)],
+        lane:passages.querySelector<HTMLElement>('#clothes-list[data-swn-shop] > #shop-list-pages'),
         reading:[...passages.querySelectorAll<HTMLElement>('.passage > :is(p,h1,h2)')]
       })
     })

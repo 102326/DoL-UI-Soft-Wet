@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
 export async function checkGraphics(browser:Browser, dist:string) {
-  const url=pathToFileURL(resolve(dist,'material-lab.html')).href
+  const url=pathToFileURL(resolve(dist,'material-lab.html')).href+'?reversible'
   const errors:string[]=[]
   const page=await browser.newPage({offline:true,viewport:{width:1360,height:828}})
   page.on('pageerror',e=>errors.push(e.message))

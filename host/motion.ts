@@ -33,8 +33,10 @@ export function surfaceMotion(slot: HTMLElement) {
 
   function to(node: HTMLElement, opening: boolean, spec: Entrance, done?: () => void) {
     if (!slot.contains(node)) return
+    // The forward duration defines the track. An instant exit must not
+    // disable its entrance or leave a previous entrance running.
     if (doc.hidden || reduce?.matches || !node.isConnected || typeof node.animate!=='function'
-      || !(spec.enterMs>0 && spec.exitMs>0)) {
+      || !(spec.enterMs>0) || (!opening && !(spec.exitMs>0))) {
       stop()
       done?.()
       return

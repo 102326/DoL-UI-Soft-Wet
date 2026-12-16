@@ -1,7 +1,7 @@
 import {passageBody} from './reading'
 import type {Region} from '../sdk/connect'
 import type {PreferenceStore} from './preferences'
-import {gripWidth} from './placement'
+import {foldedRailEdge,gripWidth} from './placement'
 
 // E45 identified this particular return link and a labelled leftaction
 // input. Do not infer other groups from translated text or a shared prefix.
@@ -63,8 +63,7 @@ function reserveEdges({passages,rail}:Region,store:PreferenceStore){
     // A stable scrollbar gutter can inset fixed content without reducing
     // clientWidth. Measure both edges in the passage's coordinate system.
     const frame=document.documentElement.getBoundingClientRect()
-    const folded=rail.matches('.stowed:not([data-swn-overview])')?rail.getBoundingClientRect():null
-    const railEdge=folded && folded.left<0?folded.right:0
+    const railEdge=foldedRailEdge(rail)
     const left=Math.max(0,Math.max(railEdge,side==='left'?frame.left+gripWidth:0)-box.left)
     const right=side==='right'?Math.max(0,box.right-frame.right+gripWidth):0
     const css='#passages[data-sw-next]{--swn-round-left:'+Math.ceil(left)+'px;--swn-round-right:'+Math.ceil(right)+'px}'

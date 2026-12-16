@@ -3,6 +3,7 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
+import {checkDismissal,checkShopTaps} from './input-check.mts'
 import {checkShop} from './shop-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkRound} from './round-check.mts'
@@ -14,14 +15,25 @@ const url=pathToFileURL(resolve(out,'desk.html')).href
 const railUrl=url+'?rail'
 const browser=await chromium.launch({channel:'chrome'})
 try {
-  const page=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1280,height:800}})
-  page.setDefaultTimeout(3500)
   const errors:string[]=[]
-  page.on('pageerror',e=>errors.push(e.message))
-  page.on('request',r=>{
-    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop',url+'?wardrobe',url+'?round'].includes(r.url())
-    if(!desk && !r.url().startsWith('data:'))errors.push('unexpected external request')
-  })
+  async function deskPage(){
+    const page=await browser.newPage({offline:true,hasTouch:true,viewport:{width:1280,height:800}})
+    page.setDefaultTimeout(3500)
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('request',r=>{
+      const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop',url+'?wardrobe',url+'?round'].includes(r.url())
+      if(!desk && !r.url().startsWith('data:'))errors.push('unexpected external request')
+    })
+    return page
+  }
+  // Keep the original tap coordinates independent of other tests' stored
+  // preferences and the hidden-rail init script.
+  const taps=await deskPage()
+  await checkDismissal(taps,url)
+  await checkShopTaps(taps,url)
+  await taps.close()
+  console.log('PASS desk: immediate dismissal, independent next tap and native item hits at both phone widths')
+  const page=await deskPage()
   await page.addInitScript(()=>{
     const read=Storage.prototype.getItem
     const calls={read:0,journal:0,passage:0}

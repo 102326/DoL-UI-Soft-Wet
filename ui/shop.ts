@@ -1,4 +1,5 @@
-import type {StoneFree} from '../sdk/connect'
+import type {Region,StoneFree} from '../sdk/connect'
+import {foldedRailEdge} from './placement'
 import {shopSearch} from './shop-search'
 import {liveSheet} from './live-sheet'
 
@@ -40,7 +41,7 @@ function match(root:HTMLElement){
   return {list,detail,back,input,pages}
 }
 
-function bind(host:StoneFree,root:HTMLElement){
+function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void){
   type View=NonNullable<ReturnType<typeof match>>
   let view:View|undefined
   let choice:ReturnType<typeof locationOf>
@@ -75,7 +76,10 @@ function bind(host:StoneFree,root:HTMLElement){
     closeSheet?.()
     closeSheet=undefined
     yielded=undefined
-    if(view)delete view.list.dataset.swnShop
+    if(view){
+      delete view.list.dataset.swnShop
+      view.list.style.removeProperty('--swn-shop-rail')
+    }
     if(current)delete current.dataset.swnChosen
     current=undefined
   }
@@ -106,6 +110,9 @@ function bind(host:StoneFree,root:HTMLElement){
   function layout(){
     if(!view)return
     const {list,detail,back}=view
+    const covered=Math.max(0,Math.ceil(foldedRailEdge(rail)-view.pages.getBoundingClientRect().left))
+    if(covered)list.style.setProperty('--swn-shop-rail',covered+'px')
+    else list.style.removeProperty('--swn-shop-rail')
     const width=list.clientWidth
     const selected=!!detail.querySelector(':scope > .try-buttons')
     // The rail may open or fold without a window resize. Measure the actual
@@ -140,6 +147,7 @@ function bind(host:StoneFree,root:HTMLElement){
     observer.disconnect()
     observer.observe(root,{childList:true})
     const next=match(root)
+    const changed=view?.pages!==next?.pages
     if(next?.input!==view?.input){
       stopInput?.()
       stopInput=next && shopSearch(root,next.input)
@@ -148,14 +156,15 @@ function bind(host:StoneFree,root:HTMLElement){
     if(replaced){
       resize.disconnect()
       reset()
-      if(next)resize.observe(next.list)
+      if(next){resize.observe(next.list);resize.observe(rail)}
     }
     view=next
-    if(!next){choice=undefined;pending=returning=false;return}
+    if(!next){choice=undefined;pending=returning=false;if(changed)layoutChanged();return}
     const {list,detail}=next
     const target=item(next)
     if(!target)choice=undefined
     layout()
+    if(changed)layoutChanged()
     if(replaced && choice && target){
       if(pending || returning){
         // The game scrolls to the top and rebuilds the results on selection.
@@ -195,7 +204,7 @@ function bind(host:StoneFree,root:HTMLElement){
   return ()=>{events.abort();cancelAnimationFrame(expire);observer.disconnect();resize.disconnect();stopInput?.();reset()}
 }
 
-export function clothingShop(host:StoneFree,passages:HTMLElement){
+export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void){
   let current:HTMLElement|undefined, dispose:(()=>void)|undefined
   function leave(){dispose?.();dispose=undefined;current=undefined}
   function engaged(){
@@ -206,6 +215,6 @@ export function clothingShop(host:StoneFree,passages:HTMLElement){
     const root=page?.querySelector<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
     if(root===current)return
     leave()
-    if(root){current=root;dispose=bind(host,root)}
+    if(root){current=root;dispose=bind(host,root,rail,layoutChanged)}
   }}
 }
