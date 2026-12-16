@@ -3,7 +3,7 @@ import { computed, onMounted, onBeforeUnmount, ref, shallowRef, nextTick } from 
 import type { SurfaceMotion } from '../host/motion'
 import { material } from './material'
 import type { Tools } from './edge'
-import { clampY, restingPosition } from './placement'
+import { clampY, restingPosition, type GripLane } from './placement'
 import type { Preferences, PreferenceStore } from './preferences'
 
 const props = defineProps<{ tools: Tools; store: PreferenceStore; motion: SurfaceMotion }>()
@@ -42,19 +42,7 @@ type Drag = {id:number; x:number; y:number; start:number; moved:boolean}
 let drag: Drag | undefined
 let suppressClick = false
 let frame = 0
-let reserved:{node:HTMLElement;key:string}|undefined
-
-function reserve(node?:HTMLElement|null,inset=0,alongside=false){
-  const key=(alongside?'--swn-grip-':'--swn-pad-')+side.value
-  if(reserved && (node!==reserved.node || key!==reserved.key || !inset)){
-    reserved.node.style.removeProperty(reserved.key)
-    reserved=undefined
-  }
-  if(!node || !inset)return
-  if(node.style.getPropertyValue(key)===inset+'px')return
-  node.style.setProperty(key,inset+'px')
-  reserved={node,key}
-}
+let reserved:GripLane|undefined
 
 function place() {
   if (drag || !prefs.value.edgeEnabled) return
@@ -62,7 +50,9 @@ function place() {
   const targets=tools.avoid()
   const {y,inset,alongside}=restingPosition(prefs.value,win.innerWidth,win.innerHeight,targets)
   center.value=y
-  reserve(targets.lane,inset,alongside)
+  if(reserved!==targets.lane)reserved?.clear()
+  reserved=targets.lane
+  reserved?.reserve(side.value,inset,alongside)
 }
 function schedule() {
   if (!frame && !drag && prefs.value.edgeEnabled)
@@ -205,7 +195,7 @@ function observe() {
   refreshTargets=()=>{
     const {controls,reading,lane}=tools.avoid()
     const next=new Set([...controls,...reading])
-    if(lane)next.add(lane)
+    if(lane)next.add(lane.node)
     for(const node of watched) if(!next.has(node)) observer.unobserve(node)
     for(const node of next) if(!watched.has(node)) observer.observe(node)
     watched=next
@@ -226,7 +216,8 @@ function observe() {
     win.cancelAnimationFrame(frame)
     frame=0
     leave()
-    reserve()
+    reserved?.clear()
+    reserved=undefined
   }
 }
 let release: (()=>void)|undefined

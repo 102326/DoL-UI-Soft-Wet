@@ -1,4 +1,5 @@
 import type { CharacterArea, Region, StoneFree } from '../sdk/connect'
+import type { AvoidTargets } from './placement'
 
 // Keep SugarCube's button and stowed flag as the only collapse operation.
 // In particular, no canvas moves and no second rendering of StoryCaption.
@@ -216,7 +217,10 @@ export function overview(host:StoneFree,region:Region,changed:()=>void,keepConte
     active=undefined
     current=undefined
   }
-  return {leave,refresh(overlay:boolean){
+  function avoid({controls}:AvoidTargets){
+    if(current && region.rail.hasAttribute('data-swn-overview'))controls.push(current.image,current.stats)
+  }
+  return {leave,avoid,refresh(overlay:boolean){
     if(current!==region.character){
       leave()
       current=region.character

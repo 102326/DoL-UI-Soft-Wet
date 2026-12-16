@@ -198,6 +198,37 @@ async function checkDenseSelection(page:Page){
   const item=items.nth(5)
   const rect=await item.boundingBox()
   assert.ok(rect)
+  // A fading copy may still have the same ids and even the same copied
+  // attributes. Only the live adapter owns the current column.
+  const boundary=await grip.evaluate(async g=>{
+    const live=document.querySelector<HTMLElement>('#passage-clothing-shop')!
+    const list=live.querySelector<HTMLElement>('#shop-list-pages')!
+    const row=list.querySelector('.clothing-item')!
+    const old=live.cloneNode(true) as HTMLElement
+    old.classList.add('passage-out')
+    old.hidden=true
+    const refresh=async()=>{
+      window.dispatchEvent(new Event('resize'))
+      await new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))
+    }
+    live.before(old)
+    await refresh()
+    const clear=row.getBoundingClientRect().right<=g.getBoundingClientRect().left
+    old.remove()
+    await refresh()
+    document.dispatchEvent(new Event(':passageinit'))
+    const released=![...list.style].some(k=>/^--swn-(pad|grip)-/.test(k))
+    const extra=document.createElement('section')
+    extra.className='passage'
+    live.after(extra)
+    document.dispatchEvent(new Event(':passageend'))
+    const unclaimed=!live.querySelector('[data-swn-shop]')
+    extra.remove()
+    document.dispatchEvent(new Event(':passageend'))
+    return {clear,released,unclaimed}
+  })
+  assert.deepEqual(boundary,{clear:true,released:true,unclaimed:true})
+  await settle(page)
   await page.touchscreen.tap(rect.x+rect.width-6,rect.y+rect.height/2)
   await page.locator('[data-swn-return]').tap()
   await settle(page)

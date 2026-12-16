@@ -1,5 +1,5 @@
 import type {Region,StoneFree} from '../sdk/connect'
-import {foldedRailEdge} from './placement'
+import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
 import {liveSheet} from './live-sheet'
 
@@ -41,9 +41,27 @@ function match(root:HTMLElement){
   return {list,detail,back,input,pages}
 }
 
+// Keep item text at a stable width. Only the strip next to the handle
+// switches between clickable padding and non-clickable margin.
+function itemLane(node:HTMLElement):GripLane{
+  let applied:string|undefined
+  function clear(){
+    if(applied)node.style.removeProperty(applied)
+    applied=undefined
+  }
+  return {node,clear,reserve(side,inset,alongside){
+    const key=(alongside?'--swn-grip-':'--swn-pad-')+side
+    if(!inset || applied!==key)clear()
+    if(!inset || node.style.getPropertyValue(key)===inset+'px')return
+    node.style.setProperty(key,inset+'px')
+    applied=key
+  }}
+}
+
 function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void){
   type View=NonNullable<ReturnType<typeof match>>
   let view:View|undefined
+  let lane:GripLane|undefined
   let choice:ReturnType<typeof locationOf>
   let current:HTMLElement|undefined
   let closeSheet:(()=>void)|undefined
@@ -53,9 +71,18 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   let expire=0
   const events=new AbortController()
   const {signal}=events
+  function avoid(targets:AvoidTargets){
+    if(!view || !lane || !view.pages.isConnected || !view.list.contains(view.pages))return
+    const {pages,back,detail}=view
+    // The whole item is a target. Do not also pin the handle against
+    // every name inside it. Other controls keep their own hit areas.
+    targets.controls=targets.controls.filter(n=>!pages.contains(n) || !n.matches('.clothing-item.div-link '+link))
+    if(back.parentElement)targets.controls.push(back.parentElement)
+    targets.controls.push(...detail.querySelectorAll<HTMLElement>('.div-link'))
+    targets.lane=lane
+  }
   function bottomEdge(){
-    const rail=document.querySelector('#ui-bar[data-swn-overview="sheet"].stowed')
-    return Math.min(innerHeight,rail?.getBoundingClientRect().top ?? innerHeight)
+    return rail.matches('[data-swn-overview="sheet"].stowed') ? Math.min(innerHeight,rail.getBoundingClientRect().top) : innerHeight
   }
   function revealFilter(){
     if(!view || document.activeElement!==view.input)return
@@ -148,6 +175,10 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     observer.observe(root,{childList:true})
     const next=match(root)
     const changed=view?.pages!==next?.pages
+    if(changed){
+      lane?.clear()
+      lane=next && itemLane(next.pages)
+    }
     if(next?.input!==view?.input){
       stopInput?.()
       stopInput=next && shopSearch(root,next.input)
@@ -201,20 +232,28 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     expire=requestAnimationFrame(()=>{pending=returning=false})
   },{capture:true,signal})
   sync()
-  return ()=>{events.abort();cancelAnimationFrame(expire);observer.disconnect();resize.disconnect();stopInput?.();reset()}
+  return {avoid,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
+    events.abort()
+    cancelAnimationFrame(expire)
+    observer.disconnect()
+    resize.disconnect()
+    stopInput?.()
+    lane?.clear()
+    reset()
+  }}
 }
 
 export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void){
-  let current:HTMLElement|undefined, dispose:(()=>void)|undefined
-  function leave(){dispose?.();dispose=undefined;current=undefined}
-  function engaged(){
-    return !!current?.querySelector(':scope > [data-swn-shop]:focus-within')
-  }
-  return {leave,engaged,refresh(){
-    const page=passages.querySelector<HTMLElement>(':scope > #passage-clothing-shop.passage:not(.passage-out)')
-    const root=page?.querySelector<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
+  let current:HTMLElement|undefined, active:ReturnType<typeof bind>|undefined
+  function leave(){active?.dispose();active=undefined;current=undefined}
+  function avoid(targets:AvoidTargets){active?.avoid(targets)}
+  return {leave,avoid,engaged:()=>active?.engaged() ?? false,refresh(){
+    const pages=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
+    const page=pages.length===1 && pages[0]?.id==='passage-clothing-shop' ? pages[0] : undefined
+    const roots=page?.querySelectorAll<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
+    const root=roots?.length===1 ? roots[0] : undefined
     if(root===current)return
     leave()
-    if(root){current=root;dispose=bind(host,root,rail,layoutChanged)}
+    if(root){current=root;active=bind(host,root,rail,layoutChanged)}
   }}
 }

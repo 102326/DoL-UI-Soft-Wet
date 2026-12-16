@@ -10,6 +10,7 @@ import { clothingShop } from './shop'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
 import { nativeOverlays } from './native-overlays'
+import type { AvoidTargets } from './placement'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
 import shopCss from './shop.css?inline'
@@ -19,6 +20,13 @@ import roundCss from './round.css?inline'
 import overlayCss from './native-overlays.css?inline'
 
 declare const __NEXT_BUILD__: string
+interface PageAdapter {
+  refresh():void
+  leave():void
+  engaged():boolean
+  avoid?(targets:AvoidTargets):void
+}
+
 function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
   const {rail,passages}=nodes
   const edgeSlot=document.createElement('div')
@@ -73,13 +81,14 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         return readingPreview(page,panel)
     }})
     undo.push(settings)
-    const storeView=clothingShop(host,nodes,()=>edge.refresh())
-    undo.push(storeView.leave)
-    const closet=wardrobe(host,nodes)
-    undo.push(closet.leave)
-    const round=roundView(nodes,store,()=>edge.refresh())
-    undo.push(round.leave)
-    const view=overview(host,nodes,()=>edge.refresh(),()=>storeView.engaged() || closet.engaged() || round.engaged())
+    const layoutChanged=()=>edge.refresh()
+    const pages:PageAdapter[]=[
+      clothingShop(host,nodes,layoutChanged),
+      wardrobe(host,nodes),
+      roundView(nodes,store,layoutChanged)
+    ]
+    for(const page of pages)undo.push(page.leave)
+    const view=overview(host,nodes,layoutChanged,()=>pages.some(page=>page.engaged()))
     undo.push(view.leave)
     const overlays=nativeOverlays(nodes,blocked=>{
       edgeSlot.hidden=blocked
@@ -94,17 +103,28 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         journal:origin=>overlays.open('journal',origin)
       },
       available:key=>key==='settings'||((key==='character'||key==='journal') && overlays.available(key)),
-      avoid:()=>({
-        controls:[...document.querySelectorAll<HTMLElement>(`#ui-bar button, #ui-bar[data-swn-overview] :is(#img,#stats),
-          #passages :is(button,a,input,select,textarea):not(#clothes-list[data-swn-shop] > #shop-list-pages .clothing-item.div-link .clothing-name > a),
-          #clothes-list[data-swn-shop] > .button-back-to-shop, #clothes-list[data-swn-shop] > .clothing-details .div-link`)],
-        lane:passages.querySelector<HTMLElement>('#clothes-list[data-swn-shop] > #shop-list-pages'),
-        reading:[...passages.querySelectorAll<HTMLElement>('.passage > :is(p,h1,h2)')]
-      })
+      avoid(){
+        const targets:AvoidTargets={
+          controls:[...rail.querySelectorAll('button'),
+            ...passages.querySelectorAll<HTMLElement>(':is(button,a,input,select,textarea):not(.passage-out *)')],
+          reading:[...passages.querySelectorAll<HTMLElement>('.passage:not(.passage-out) > :is(p,h1,h2)')]
+        }
+        view.avoid(targets)
+        for(const page of pages)page.avoid?.(targets)
+        return targets
+      }
     })
     undo.push(edge)
-    return {dispose:release,leave(){overlays.leave();storeView.leave();closet.leave();round.leave();view.leave();settings.leave()},
-      refresh(){overlays.watch();storeView.refresh();closet.refresh();round.refresh();edge.refresh()}}
+    return {dispose:release,leave(){
+      overlays.leave()
+      for(const page of pages)page.leave()
+      view.leave()
+      settings.leave()
+    },refresh(){
+      overlays.watch()
+      for(const page of pages)page.refresh()
+      edge.refresh()
+    }}
   } catch(error){release();throw error}
 }
 

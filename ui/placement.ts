@@ -1,10 +1,18 @@
 import type { Preferences } from './preferences'
 
+// The handle measures the available strip. Only the owner knows how to
+// accommodate it and when the underlying content has been replaced.
+export interface GripLane {
+  node:HTMLElement
+  reserve(side:Preferences['edgeSide'],inset:number,alongside:boolean):void
+  clear():void
+}
+
 export interface AvoidTargets {
   controls: HTMLElement[]
   reading: HTMLElement[]
   // A full column of clickable rows can make room if no vertical gap exists.
-  lane?: HTMLElement|null
+  lane?: GripLane
 }
 export const gripWidth=44
 const half = 42
@@ -21,17 +29,18 @@ export function clampY(y: number, height: number) {
 export function restingPosition(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: number, height: number, targets: AvoidTargets, move?: {from:number; step:number}) {
   const desired = clampY(move ? move.from + move.step*32 : p.edgeY * height,height)
   const bands: [number,number][] = []
-  const frame=targets.lane?.ownerDocument.documentElement.getBoundingClientRect()
+  const area=targets.lane?.node
+  const frame=area?.ownerDocument.documentElement.getBoundingClientRect()
   const left=p.edgeSide==='left'
   const edge=left ? (frame?.left ?? 0)+gripWidth : (frame?.right ?? width)-gripWidth
-  const lane=targets.lane?.getBoundingClientRect()
+  const lane=area?.getBoundingClientRect()
   let best = move?.from ?? desired
   const groups=[targets.controls]
-  if(targets.lane)groups.push([targets.lane])
+  if(area)groups.push([area])
   groups.push(targets.reading)
   for (const group of groups) {
     for (const element of group) {
-      const r = element===targets.lane && lane ? lane : element.getBoundingClientRect()
+      const r = element===area && lane ? lane : element.getBoundingClientRect()
       if (!r.width || !r.height || r.bottom<=0 || r.top>=height) continue
       if (left ? r.left>=edge : r.right<=edge) continue
       bands.push([r.top-half-4, r.bottom+half+4])
