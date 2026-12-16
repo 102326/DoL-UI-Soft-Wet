@@ -121,6 +121,8 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   // layout. Once the sheet is open its width belongs to the viewport.
   let width=0
   function layout(){
+    // A top-layer portrait has viewport coordinates, not rail coordinates.
+    if(image.parentElement?.hasAttribute('data-swn-zoomed'))return
     // A live sheet still owns input while the desktop rail is inert. Do
     // not make its passage inert in turn. Re-evaluate on the rail's release,
     // after the sheet has handed focus back to the page.
@@ -191,6 +193,7 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   geometry.observe(rail)
   geometry.observe(image)
   geometry.observe(sky)
+  image.parentElement?.addEventListener('toggle',reflow,{signal})
   window.addEventListener('resize',reflow,{signal})
   return {
     update(overlay:boolean){blocked=overlay;layout()},

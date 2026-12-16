@@ -99,4 +99,54 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     transform-origin:var(--swn-x) var(--swn-y);scale:var(--swn-fit,1);
   }
   & #story-caption > #sidebar-img-container > #img {visibility:visible;pointer-events:auto}
+  & #story-caption > #sidebar-img-container:not([data-swn-zoomed]) > button[data-swn-magnify] {
+    visibility:visible;pointer-events:auto;scale:calc(1 / var(--swn-fit,1))
+  }
 }
+
+/* Light-DOM controls for the one display-only portrait recognised in the
+   wardrobe. The renderer owns the aperture, layers and their relative sizes. */
+#ui-bar[data-sw-next] #story-caption > #sidebar-img-container {
+  &:has(> [data-swn-magnify]:not([hidden])) > #img {cursor:zoom-in}
+  & > button[data-swn-magnify]:not([hidden]) {
+    position:absolute;top:var(--swn-top);left:var(--swn-right);translate:-100% 0;transform-origin:100% 0;
+    display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;
+    color:#f0f3fa;background:transparent;border:0;box-shadow:none;cursor:zoom-in;
+    &::before, &::after {content:"";grid-area:1/1;box-sizing:border-box}
+    &::before {width:30px;height:30px;border:1px solid #eff5ff29;background:#181c24d9;border-radius:10px}
+    &::after {
+      width:13px;height:13px;
+      background:linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) bottom right,
+        linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) bottom right;
+      background-size:6px 1.5px,6px 1.5px,1.5px 6px,1.5px 6px;background-repeat:no-repeat
+    }
+    &:hover, &:focus-visible {color:var(--swn-accent)}
+    &:focus-visible {outline:2px solid currentColor;outline-offset:-4px;border-radius:13px}
+  }
+  &[data-swn-zoomed]:popover-open {
+    position:fixed;visibility:visible;pointer-events:auto;box-sizing:content-box;
+    inset:0;margin:auto;padding:48px 12px 12px;overflow:hidden;overscroll-behavior:contain;
+    width:calc(var(--swn-preview-w) * var(--swn-zoom));height:calc(var(--swn-preview-h) * var(--swn-zoom));
+    background:#20242c;border:1px solid #dce7ff29;border-radius:18px;color:#edf1f8;
+    &::backdrop {background:#080a0fb8;touch-action:none}
+    &::before {
+      content:"当前穿搭";position:absolute;top:0;left:16px;line-height:48px;
+      font-size:15px;letter-spacing:.04em;font-weight:550
+    }
+    & > #img {
+      position:absolute;inset:48px auto auto 12px;margin:0;box-sizing:border-box;
+      min-width:var(--swn-preview-w);max-width:var(--swn-preview-w);
+      min-height:var(--swn-preview-h);max-height:var(--swn-preview-h);
+      transform-origin:0 0;scale:var(--swn-zoom);cursor:zoom-out
+    }
+    & > button[data-swn-magnify] {
+      inset:2px 4px auto auto;translate:none;cursor:pointer;
+      &::after {
+        width:16px;height:16px;rotate:45deg;
+        background:linear-gradient(currentColor 0 0) center/100% 1.5px no-repeat,
+          linear-gradient(currentColor 0 0) center/1.5px 100% no-repeat
+      }
+    }
+  }
+}
+html:has([data-swn-zoomed]:popover-open){overflow:hidden}

@@ -5,9 +5,9 @@ const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimati
 
 // Sample the composited screenshot too. Correct backing pixels alone do not
 // mean the new coat was visible through all the clipping ancestors.
-async function visibleCoat(page:Page){
+export async function visibleCoat(page:Page,marks?:{width:number;height:number}){
   const clip=await page.locator('#img').screenshot()
-  return page.evaluate(async bytes=>{
+  return page.evaluate(async ({bytes,marks})=>{
     const img=new Image()
     img.src='data:image/png;base64,'+bytes
     await img.decode()
@@ -23,8 +23,17 @@ async function visibleCoat(page:Page){
       if(r>135 && r>g+35 && g>b+12)orange++
       if(b>r+40 && g>r+35 && b>105)blue++
     }
-    return {orange,blue}
-  },clip.toString('base64'))
+    const corners:number[][]=[]
+    if(marks){
+      const s=Math.min(img.width/marks.width,img.height/marks.height)
+      for(let i=0;i<4;i++){
+        const x=img.width/2+((i%2)-.5)*.9*s*marks.width
+        const y=img.height/2+((i>>1)-.5)*.9*s*marks.height
+        corners.push([...ctx.getImageData(x,y,1,1).data.slice(0,3)])
+      }
+    }
+    return {orange,blue,corners}
+  },{bytes:clip.toString('base64'),marks})
 }
 
 export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<unknown>){

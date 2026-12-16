@@ -9,6 +9,7 @@ import {checkSheetOwnership} from './sheet-edges.mts'
 import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkSettingsRoot,checkInk} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
+import {checkPortraitZoom} from './portrait-zoom.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
@@ -46,6 +47,10 @@ try {
   await checkInk(ink,url)
   console.log('PASS ink: shared modal root, independent slots, focus, scales and segments at seven sizes')
   await ink.close()
+  const zoom=await deskPage()
+  await checkPortraitZoom(zoom,url,name=>zoom.screenshot({path:resolve(out,'desk-'+name+'.png')}))
+  console.log('PASS portrait: live layers, outfit colour, touch, focus, rotation and teardown')
+  await zoom.close()
   const page=await deskPage()
   await page.addInitScript(()=>{
     const read=Storage.prototype.getItem

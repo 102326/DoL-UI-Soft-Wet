@@ -1,5 +1,6 @@
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
+import {portraitZoom} from './wardrobe-zoom'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
 
@@ -14,6 +15,10 @@ function anchors(page:HTMLElement){
 }
 
 type Wardrobe=NonNullable<ReturnType<typeof anchors>>
+
+function sameAnchors(a:Wardrobe,b:Wardrobe|undefined){
+  return !!b && a.worn===b.worn && a.parts===b.parts && a.list===b.list && a.outfits===b.outfits
+}
 
 // An ordinary click belongs entirely to the source, including any validation,
 // inventory update and redraw. Only follow the focus if its link disappeared.
@@ -124,11 +129,14 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     resize.observe(page)
     const stop=followFocus(page,view)
     const restore=fitPortrait(region.rail,area,view.worn)
+    const releaseZoom=portraitZoom(host,area,()=>region.character===area && currentPassage(region.passages)===page &&
+      page.matches('#passage-wardrobe[data-swn-wardrobe]') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
     mode.textContent='原始布局'
     release=()=>{
       resize.disconnect()
       close()
+      releaseZoom()
       stop()
       restore()
       delete page.dataset.swnWardrobe
@@ -156,8 +164,7 @@ export function wardrobe(host:StoneFree,region:Region){
        !page.matches('#passage-wardrobe.passage:not(.passage-out)'))return leave()
     observer.disconnect()
     const next=currentPassage(region.passages)===page ? anchors(page) : undefined
-    if(!view || !next || view.worn!==next.worn || view.parts!==next.parts ||
-       view.list!==next.list || view.outfits!==next.outfits){
+    if(!view || !sameAnchors(view,next)){
       dispose?.()
       view=next
       dispose=area && view ? bind(host,region,area,page,view,visit) : undefined

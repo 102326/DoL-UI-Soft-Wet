@@ -10,8 +10,9 @@ export function fitPortrait(rail:HTMLElement,{image}:CharacterArea,worn:HTMLElem
   slot.dataset.swnFitting=''
   slot.setAttribute('aria-hidden','true')
   worn.before(slot)
-  const size=new ResizeObserver(()=>{
-    if(!slot.clientWidth || !slot.clientHeight)return
+  const frameBox=image.parentElement
+  const measure=()=>{
+    if(frameBox?.hasAttribute('data-swn-zoomed') || !slot.clientWidth || !slot.clientHeight)return
     const box=frame.getBoundingClientRect()
     const aperture=image.getBoundingClientRect()
     const scale=box.width/frame.offsetWidth
@@ -22,12 +23,15 @@ export function fitPortrait(rail:HTMLElement,{image}:CharacterArea,worn:HTMLElem
     rail.style.setProperty('--swn-x',x+'px')
     rail.style.setProperty('--swn-y',y+'px')
     rail.style.setProperty('--swn-fit',String(fit))
-  })
+  }
+  const size=new ResizeObserver(measure)
+  frameBox?.addEventListener('toggle',measure)
   size.observe(slot)
   size.observe(image)
   rail.dataset.swnFitting=''
   return ()=>{
     size.disconnect()
+    frameBox?.removeEventListener('toggle',measure)
     delete rail.dataset.swnFitting
     for(const name of ['--swn-x','--swn-y','--swn-fit'])rail.style.removeProperty(name)
     slot.remove()
