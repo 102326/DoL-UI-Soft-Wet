@@ -154,7 +154,7 @@ export async function checkRail(p:Page){
   assert.ok(await content.evaluate(el=>el.scrollTop>0))
   assert.equal(await opened.evaluate(read=>read()),1)
   await opened.dispose()
-  await p.locator('.customOverlayClose').click()
+  await p.locator('#customOverlayContainer .customOverlayClose').click()
   await shade.waitFor()
   await state(true,8)
   await p.keyboard.press('Escape')

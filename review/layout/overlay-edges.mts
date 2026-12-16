@@ -72,6 +72,23 @@ export async function checkTabbedOverlay(p:Page){
   await surveyOverlays(p,()=>{},['saves','characteristics','social','journal','feats'])
   await switchTabbedOverlay(p)
   const footer=p.locator('#passage-footer')
+  await footer.evaluate(el=>{
+    const version=document.createElement('div')
+    version.id='gameVersionDisplay'
+    version.textContent='vTest'
+    version.style.cssText='position:fixed;top:1px;right:3px;width:110px;height:16px;z-index:1000'
+    version.onclick=()=>{version.dataset.taps=String(Number(version.dataset.taps||0)+1)}
+    el.append(version)
+  })
+  await p.setViewportSize({width:844,height:390})
+  const version=p.locator('#gameVersionDisplay')
+  await exerciseOverlay(p,'saves','rail',async()=>{
+    await version.tap()
+    assert.equal(await version.getAttribute('data-taps'),'1')
+  },async control=>control.tap({position:{x:3,y:3}}))
+  assert.equal(await version.getAttribute('data-taps'),'1')
+  await p.setViewportSize({width:1280,height:800})
+  await version.evaluate(el=>el.remove())
   await save.click()
   assert.equal(await active.getAttribute('data-swn-window'),'saves')
   assert.equal((await p.locator('#nextButtonClose').boundingBox())?.width,12)

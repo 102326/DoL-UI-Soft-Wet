@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type {Page} from 'playwright'
+import type {Locator,Page} from 'playwright'
 
 const labels={
   characteristics:/^(CHARACTERISTICS|属性|屬性)$/i,
@@ -15,7 +15,8 @@ const source=(p:Page,kind:Kind)=>p.locator('#story-caption :is(#overlayButtons,#
 
 // The live and neutral paths count the original elements. No profile values,
 // journal entries or other source text are collected.
-export async function exerciseOverlay(p:Page,kind:Kind,via:'tool'|'rail',inside?:()=>Promise<void>){
+export async function exerciseOverlay(p:Page,kind:Kind,via:'tool'|'rail',inside?:()=>Promise<void>,
+  dismiss:(close:Locator)=>Promise<void>=close=>close.click()){
   const journal=kind==='journal'
   const button=source(p,kind)
   const grip=p.locator('.grip')
@@ -41,7 +42,7 @@ export async function exerciseOverlay(p:Page,kind:Kind,via:'tool'|'rail',inside?
     await close.waitFor()
     assert.deepEqual(await observed.evaluate(s=>s.hits),{open:1,close:0})
     await inside?.()
-    await close.click()
+    await dismiss(close)
     await close.waitFor({state:'hidden'})
     await grip.waitFor()
     assert.equal(await p.locator('[data-swn-window]').count(),0)

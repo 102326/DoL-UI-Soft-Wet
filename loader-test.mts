@@ -11,7 +11,7 @@ import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
-import { surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
+import { exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -279,7 +279,7 @@ async function singlePackage(){
   await p.locator('#customOverlay[data-overlay=journal]').waitFor()
   await grip.waitFor({state:'hidden'})
   assert.equal(await journal.getAttribute('data-test-calls'),'1')
-  await p.locator('.customOverlayClose').click()
+  await p.locator('#customOverlayContainer .customOverlayClose').click()
   await grip.waitFor()
   assert.ok(await journal.evaluate((el,before)=>el===before,original))
   check('Start → Start2; sidebar settings reachable, original journal once, overlay yields and restores grip')
@@ -514,6 +514,21 @@ try{
       await switchTabbedOverlay(p)
       check('Journal to social: same native panel, internal scroll to end, fixed title and focus on the latest caller')
       await surveyOverlays(p,check,['saves'])
+      // Chromium can redirect a touch to the version link even when
+      // elementFromPoint reports the top corner of the close control.
+      await p.setViewportSize({width:844,height:390})
+      if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+      await exerciseOverlay(p,'saves','rail',async()=>{
+        await p.locator('#gameVersionDisplay').tap()
+        await manager.locator('#MyConfig_field_Close_b').click()
+        await p.locator('#MyConfig').waitFor({state:'detached'})
+        assert.equal(await p.locator('#passages').getAttribute('data-swn-window'),'saves')
+      },async close=>{
+        await close.tap({position:{x:3,y:3}})
+        await p.locator('#customOverlayContainer.hidden, #MyConfig').first().waitFor({state:'attached'})
+        assert.equal(await p.locator('#MyConfig').count(),0,'Close corner reopened the ModLoader manager')
+      })
+      check('844×390: version shortcut and top corner of the native close control have separate touch targets')
     }else if(roundTest){
       // Controlled entry only. Let the native page create the round and
       // accept its own inputs. Never restore or edit a player's save.
