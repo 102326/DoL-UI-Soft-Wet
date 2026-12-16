@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {exerciseOverlay} from './overlay-path.mts'
 
 export async function checkWell(field:Locator){
   const actual=await field.evaluate(n=>{
@@ -174,6 +175,8 @@ export async function checkInk(page:Page,url:string){
     assert.ok(await button('保存').isDisabled())
     await button('界面外观').tap()
     await usable()
+    await panel.getByText('暮砂',{exact:true}).tap()
+    assert.ok(await panel.getByRole('radio',{name:'潮蓝'}).isChecked())
     await panel.getByText('松绿',{exact:true}).tap()
     const glass=panel.getByRole('switch',{name:'Acrylic 玻璃'})
     await glass.uncheck()
@@ -216,4 +219,70 @@ export async function checkInk(page:Page,url:string){
   await button('保存').tap()
   await grip.waitFor()
   assert.ok((await grip.boundingBox())!.x>260)
+}
+
+export async function checkPalettes(page:Page,url:string){
+  const key='soft-wet.next.game.v1'
+  // A record written before palettes existed, including an unrelated extension.
+  const previous={accent:'iris',clarity:47,edgeSide:'left',edgeY:.32,font:120,controls:115,extra:'keep'}
+  await page.goto(url+'?rail')
+  await page.evaluate(([key,text])=>localStorage.setItem(key,text),[key,JSON.stringify(previous)] as const)
+  await page.reload()
+  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),key)
+  const panel=page.getByRole('dialog',{name:'界面设置'})
+  const bg=(node:Locator)=>node.evaluate(n=>getComputedStyle(n).backgroundColor)
+  const rail=page.locator('#ui-bar')
+  const entry=page.locator('#sw-next-settings')
+  const palette=(name:string)=>panel.getByRole('radio',{name,exact:true})
+  const open=async()=>{
+    await entry.click()
+    await panel.getByText('界面外观',{exact:true}).click()
+  }
+  const close=async(name:string)=>{
+    await panel.getByRole('button',{name,exact:true}).click()
+    await panel.waitFor({state:'hidden'})
+    await settle(page)
+    assert.ok(await entry.evaluate(n=>n.matches(':focus')))
+  }
+  const untouched=()=>page.locator('body,#passages,.intro,.message,#extension').evaluateAll(nodes=>nodes.map(n=>{
+    const s=getComputedStyle(n)
+    return [s.color,s.backgroundColor,s.fontSize]
+  }))
+  await entry.waitFor()
+  const before=await untouched(), initial=await bg(rail)
+  const position=await page.locator('.grip').boundingBox()
+  await open()
+  assert.ok(await palette('墨线').isChecked())
+  await palette('墨线').press('ArrowRight')
+  assert.ok(await palette('松影').isChecked())
+  assert.ok(await palette('鸢紫').isChecked())
+  assert.match(await bg(panel.locator('.sheet')),/^rgba\(19, 31, 30,/)
+  assert.equal(await bg(rail),initial)
+  await close('放弃更改')
+  assert.deepEqual(await saved(),previous)
+  assert.equal(await bg(rail),initial)
+  await open()
+  await palette('暮砂').check()
+  await panel.getByRole('switch',{name:'Acrylic 玻璃'}).uncheck()
+  await close('保存')
+  for(const reload of [false,true]){
+    if(reload)await page.reload()
+    await entry.waitFor()
+    await settle(page)
+    assert.deepEqual(await saved(),{...previous,palette:'dusk',glass:false})
+    assert.equal(await bg(rail),'rgb(44, 34, 31)')
+    assert.equal(await bg(page.locator('.grip .lip')),await bg(rail))
+    assert.deepEqual(await page.locator('.grip').boundingBox(),position)
+    assert.deepEqual(await untouched(),before)
+    await exerciseOverlay(page,'journal','rail',async()=>{
+      assert.equal(await bg(page.locator('#customOverlayContainer')),'rgb(46, 36, 32)')
+    })
+  }
+  await open()
+  assert.ok(await palette('暮砂').isChecked())
+  await panel.getByText('恢复本页默认',{exact:true}).click()
+  assert.ok(await palette('墨线').isChecked() && await palette('潮蓝').isChecked())
+  await close('保存')
+  assert.deepEqual(await saved(),{...previous,palette:'ink',accent:'tide',glass:true,clarity:64})
+  assert.deepEqual(await untouched(),before)
 }

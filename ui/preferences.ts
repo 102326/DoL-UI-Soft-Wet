@@ -6,6 +6,22 @@ export const accents = {
   iris: ['鸢紫', '#c2acf8'],
   sand: ['浅金', '#edc08b']
 } as const
+// RGB channels let each glass surface keep its own opacity. Shared tool
+// windows consume only the opaque surface and ink, plus the player's accent.
+export const palettes = {
+  ink: {
+    name:'墨线', sheet:'23 24 27', rail:'26 30 37', window:'28 32 40',
+    surface:'#20232a', raised:'#20242c', well:'#0d0f12', ink:'#edf1f8', muted:'#b3bcc9'
+  },
+  pine: {
+    name:'松影', sheet:'19 31 30', rail:'22 40 38', window:'24 43 40',
+    surface:'#1d302c', raised:'#203630', well:'#091614', ink:'#e4f3eb', muted:'#afc8be'
+  },
+  dusk: {
+    name:'暮砂', sheet:'35 27 25', rail:'44 34 31', window:'46 36 32',
+    surface:'#352924', raised:'#3b2f29', well:'#1a100d', ink:'#f7ece1', muted:'#d5bfb1'
+  }
+} as const
 export interface Preferences {
   font: number
   line: number
@@ -13,6 +29,7 @@ export interface Preferences {
   controls: number
   glass: boolean
   clarity: number
+  palette: keyof typeof palettes
   accent: keyof typeof accents
   edgeEnabled: boolean
   edgeSwipe: boolean
@@ -21,7 +38,7 @@ export interface Preferences {
 }
 export const defaults: Readonly<Preferences> = Object.freeze({
   font: 100, line: 165, gap: 12, controls: 100,
-  glass: true, clarity: 64, accent: 'tide',
+  glass: true, clarity: 64, palette: 'ink', accent: 'tide',
   edgeEnabled: true, edgeSwipe: true, edgeSide: 'right', edgeY: .68
 })
 export const limits = {
@@ -45,6 +62,8 @@ function decode(value: unknown): Preferences {
   }
   if ('edgeSide' in value && (value.edgeSide==='left'||value.edgeSide==='right')) result.edgeSide=value.edgeSide
   if ('edgeY' in value && typeof value.edgeY==='number' && value.edgeY>=0 && value.edgeY<=1) result.edgeY=value.edgeY
+  if ('palette' in value && typeof value.palette === 'string' && Object.hasOwn(palettes, value.palette))
+    result.palette = value.palette as Preferences['palette']
   if ('accent' in value && typeof value.accent === 'string' && Object.hasOwn(accents, value.accent))
     result.accent = value.accent as Preferences['accent']
   return result

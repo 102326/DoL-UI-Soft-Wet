@@ -42,7 +42,7 @@ flowchart TD
 
 ## 偏好如何生效
 
-框架只记主界面选择 `stone-free.next.interface`。Soft & Wet 每个会话共用一个 TypeScript Store，游戏偏好使用 `soft-wet.next.game.v1`。当前只有 11 个字段。引入状态库后仍需自行处理校验、预览和失败恢复，先保留这份独立实现。
+框架只记主界面选择 `stone-free.next.interface`。Soft & Wet 每个会话共用一个 [TypeScript Store](../ui/preferences.ts)，游戏偏好使用 `soft-wet.next.game.v1`。暗色外观只保存预设名，缺省使用墨线。[界面挂载](../ui/game.ts)将已保存的强调色、窗口底色和文字色交给框架，工具无需读取产品偏好。
 
 - **编辑**时记住起点。试读只影响当前范围，取消时撤掉预览，显示最新保存值。晚挂载的窗口先读有效快照。
 - **保存**时只提交改过的字段，合并到最新值。比如改字号时，别把刚拖动的工具柄送回原位。无变化就不写入。未知字段和暂不支持的原始取值保留，运行时用安全默认值。

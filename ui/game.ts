@@ -1,7 +1,7 @@
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
-import { accents, preferences, type PreferenceStore } from './preferences'
-import { material } from './material'
+import { accents, palettes, preferences, type PreferenceStore } from './preferences'
+import { material, materialFields } from './material'
 import { readingPreview, readingTokens } from './reading'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
@@ -56,15 +56,19 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const readingVars=document.createElement('style')
     document.head.append(railVars,readingVars)
     undo.push(()=>{railVars.remove();readingVars.remove()})
-    undo.push(store.subscribe(['accent','glass','clarity','controls'],p=>{
+    undo.push(store.subscribe([...materialFields,'controls'],p=>{
       const m=material(p)
+      const colors=palettes[p.palette]
       railVars.textContent=`#ui-bar[data-sw-next],#passages[data-sw-next]{
         --swn-accent:${m['--sw-accent']}; --swn-button:${p.controls}%;
         --swn-density:${m['--sw-density']}; --swn-blur:${m['--sw-blur']};
+        --swn-rail:${colors.rail}; --swn-surface:${colors.surface}; --swn-ink:${colors.ink};
+        --swn-window:${colors.window}; --swn-raised:${colors.raised};
       }`
     }))
-    undo.push(store.subscribe(['accent'],p=>{
-      publish({accent:accents[p.accent][1],surface:'#20232a',text:'#edf1f8'})
+    undo.push(store.subscribe(['palette','accent'],p=>{
+      const {surface,ink}=palettes[p.palette]
+      publish({accent:accents[p.accent][1],surface,text:ink})
     }))
     undo.push(store.subscribe(['font','line','gap','controls'],p=>{
       readingVars.textContent=`#passages[data-sw-next]{${readingTokens(p)}}`

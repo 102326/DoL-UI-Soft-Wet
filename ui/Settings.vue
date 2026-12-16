@@ -2,7 +2,7 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
-import { accents, defaults, preferenceChanges, type Preferences } from './preferences'
+import { accents, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
 import type { ReadingPreview } from './reading'
 import Scale from './Scale.vue'
 import Switch from './Switch.vue'
@@ -78,8 +78,8 @@ function resetSection() {
     draft.edgeEnabled = defaults.edgeEnabled
     draft.edgeSwipe = defaults.edgeSwipe
   } else {
-    const {accent, glass, clarity} = defaults
-    Object.assign(draft, {accent, glass, clarity})
+    const {palette, accent, glass, clarity} = defaults
+    Object.assign(draft, {palette, accent, glass, clarity})
   }
 }
 </script>
@@ -132,6 +132,15 @@ function resetSection() {
           <p class="hint">键盘聚焦工具柄后，用方向键移动，按 Esc 收起。</p>
         </template>
         <template v-else>
+          <fieldset class="presets">
+            <legend>暗色外观</legend>
+            <div class="colors">
+              <label v-for="(tone,id) in palettes" :key="id">
+                <input type="radio" name="palette" :value="id" v-model="draft.palette"
+                  :style="{'--shade':tone.well,'--face':tone.raised,'--glint':tone.muted}">{{tone.name}}
+              </label>
+            </div>
+          </fieldset>
           <fieldset>
             <legend>强调色</legend>
             <div class="colors">

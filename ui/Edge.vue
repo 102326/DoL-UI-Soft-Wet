@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, nextTick } from 'vue'
 import type { SurfaceMotion } from '../host/motion'
-import { material } from './material'
+import { material, materialFields } from './material'
 import type { Tools } from './edge'
 import { clampY, restingPosition, type GripLane } from './placement'
 import type { Preferences, PreferenceStore } from './preferences'
@@ -17,7 +17,7 @@ const entries = [
 const { store, tools, motion } = props
 const doc = tools.anchor.ownerDocument
 const win = doc.defaultView!
-const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','accent','glass','clarity','controls'] as const
+const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','controls',...materialFields] as const
 const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read())
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()

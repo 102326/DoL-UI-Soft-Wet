@@ -7,7 +7,7 @@ import {checkDismissal,checkShopTaps} from './input-check.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
 import {checkDrawerMotion} from './drawer-motion.mts'
-import {checkSettingsRoot,checkInk} from './ink-check.mts'
+import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
 import {checkRound} from './round-check.mts'
@@ -47,6 +47,10 @@ try {
   await checkInk(ink,url)
   console.log('PASS ink: shared modal root, independent slots, focus, scales and segments at seven sizes')
   await ink.close()
+  const palette=await deskPage()
+  await checkPalettes(palette,url)
+  console.log('PASS palettes: previous record, keyboard preview, discard, panel, grip, reload and section reset')
+  await palette.close()
   const zoom=await deskPage()
   await checkPortraitZoom(zoom,url,name=>zoom.screenshot({path:resolve(out,'desk-'+name+'.png')}))
   console.log('PASS portrait: live layers, outfit colour, touch, focus, rotation and teardown')

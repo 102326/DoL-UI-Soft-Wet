@@ -13,10 +13,10 @@ dialog.settings {
     position:relative;isolation:isolate;overflow:hidden;
     display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;
     height:636px;max-height:calc(100dvh - 36px);
-    border:1px solid #ffffff2b;border-radius:inherit;background:#17181b;
+    border:1px solid #ffffff2b;border-radius:inherit;background:rgb(var(--sw-sheet));
     box-shadow:inset 0 1px #fff2,0 25px 80px #0007;
     @supports(backdrop-filter:blur(1px)) {
-      background:linear-gradient(145deg,#ffffff09,transparent 55%),rgb(23 24 27 / min(1,calc(var(--sw-density) + .18)));
+      background:linear-gradient(145deg,#ffffff09,transparent 55%),rgb(var(--sw-sheet) / min(1,calc(var(--sw-density) + .18)));
     }
   }
   & .sw-action {border-radius:6px}
@@ -56,7 +56,7 @@ dialog.settings {
   & .reset {font-size:13px;color:var(--sw-muted);gap:4px;padding:0 2px 0 10px}
   & .reset svg:not(.coast) {width:16px}
   & .step svg:not(.coast) {width:18px}
-  & aside {display:flex;flex-direction:column;min-width:0;border-left:1px solid #ffffff18;background:#0d0f12a6}
+  & aside {display:flex;flex-direction:column;min-width:0;border-left:1px solid #ffffff18;background:color-mix(in srgb,var(--sw-well) 65%,transparent)}
   & .coast {width:100%;height:175px;flex:none;filter:saturate(.68)}
   & .sample {
     padding:26px 30px;display:flex;flex-direction:column;flex:auto;
@@ -70,10 +70,10 @@ dialog.settings {
     }
     & button:active svg {transform:translateX(3px)}
   }
-  & fieldset {margin:20px 0 18px;padding:0;border:0;min-width:0}
+  & fieldset {margin:10px 0 12px;padding:0;border:0;min-width:0}
   & legend {padding:0;font-size:15px}
   & .colors {
-    display:grid;grid-template-columns:repeat(4,1fr);margin-block:10px;gap:7px;
+    display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px;gap:7px;
     & label {
       cursor:pointer;justify-content:center;flex-flow:column;gap:10px;font-size:14px;
       min-height:78px;border-bottom:2px solid #fff1;border-radius:2px;padding:9px 0 12px;
@@ -81,8 +81,22 @@ dialog.settings {
     & label:has(:checked) {color:var(--sw-accent);border-color:var(--sw-accent);background:linear-gradient(0deg,var(--sw-tint),transparent)}
     & label:has(:focus-visible) {outline:2px solid var(--sw-accent);outline-offset:1px}
     & input {cursor:inherit;width:17px;height:17px;appearance:none;transform:rotate(45deg);border-radius:2px;background:var(--swatch);margin:0}
-    & input:checked {box-shadow:0 0 0 3px #25272a,0 0 0 4px var(--swatch)}
-    @media(forced-colors:active){& input {appearance:auto;transform:none}}
+    & input:checked {box-shadow:0 0 0 3px var(--sw-well),0 0 0 4px var(--swatch)}
+  }
+  & .presets .colors {
+    grid-template-columns:repeat(3,1fr);
+    & label {flex-direction:row;min-height:52px;padding:4px 0;gap:8px}
+    & input {
+      width:31px;height:22px;transform:none;border:1px solid #fff4;border-radius:5px;
+      background:linear-gradient(var(--glint) 0 0) 70% 35% / 12px 2px no-repeat,
+        linear-gradient(var(--glint) 0 0) 58% 66% / 8px 1px no-repeat,
+        linear-gradient(90deg,var(--shade) 31%,var(--face) 31%);
+    }
+    & input:checked {box-shadow:none;border-color:currentColor;color:var(--sw-accent)}
+  }
+  @media(forced-colors:active) {
+    & fieldset .colors input {appearance:auto;transform:none;background:none;border:0}
+    & .colors label:has(:checked) {border-color:Highlight}
   }
   & .position {
     justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:9px;font-size:15px;border-top:1px solid var(--sw-rule);

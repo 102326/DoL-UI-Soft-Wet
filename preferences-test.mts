@@ -3,7 +3,7 @@ import { defaults, preferences, preferenceChanges } from './ui/preferences.ts'
 
 // Narrow store boundary: an edit in progress cannot drag an unrelated setting
 // back to the snapshot it opened with, including after a failed first write.
-const original = {accent:'future',line:999,metadata:{version:3,presets:['a','b']},['__proto__']:'opaque'}
+const original = {accent:'future',palette:'__proto__',line:999,metadata:{version:3,presets:['a','b']},['__proto__']:'opaque'}
 let record = JSON.stringify(original), writes = 0, blocked = false
 const storage = () => ({
   getItem: () => record,
@@ -41,6 +41,9 @@ for (const font of [45,49,52,155]) assert.throws(()=>session.commit({font}),/Inv
 assert.equal(writes,12)
 assert.equal(session.read().font,110)
 assert.equal(JSON.parse(record).accent,'future')
+assert.equal(JSON.parse(record).palette,'__proto__')
+assert.throws(()=>session.commit(JSON.parse('{"palette":"constructor"}')),/Invalid/)
+assert.equal(writes,12)
 stop()
 session.commit({font:115})
 assert.deepEqual(sizes,[[100,100],[110,125]])

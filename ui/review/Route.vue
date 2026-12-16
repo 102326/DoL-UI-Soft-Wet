@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {onBeforeUnmount,reactive} from 'vue'
 import type {PreferenceStore} from '../preferences'
-import {material} from '../material'
+import {material,materialFields} from '../material'
 import SearchChoice from '../SearchChoice.vue'
 import Segments from '../Segments.vue'
 import Switch from '../Switch.vue'
@@ -17,7 +17,7 @@ for(const bay of ['北岸','灯塔','西港','海岬','渡口','盐田','白沙�
     '石阶','沙洲','海鸟观测点','钟楼','高地','石桥','集市','潮水监测站'])locations.push(bay+' · '+stop)
 }
 const choices=locations.map((label,i)=>({id:String(i),label}))
-const stop=props.store.subscribe(['controls','font','accent','glass','clarity'],p=>{
+const stop=props.store.subscribe(['controls','font',...materialFields],p=>{
   const style=props.panel.style
   for(const [key,value] of Object.entries(material(p)))style.setProperty(key,value)
   style.setProperty('--sw-action-size',15*p.controls/100+'px')

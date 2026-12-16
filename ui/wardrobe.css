@@ -10,7 +10,7 @@
   & > #clotheson {
     grid-column:1;margin:0;line-height:1.5;padding:12px 14px;
     border:1px solid var(--wardrobe-edge);border-radius:14px;
-    background:linear-gradient(135deg,#ffffff06,transparent),#22252c;
+    background:linear-gradient(135deg,#ffffff06,transparent),var(--swn-raised);
     overflow-wrap:anywhere;text-wrap:balance
   }
   & > #wardrobeLinks {
@@ -80,7 +80,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   position:absolute;position-anchor:--swn-outfit;
   inset:auto;top:anchor(top);left:anchor(left);width:anchor-size(width);height:anchor-size(height);
   margin:0;border:0;background:transparent;backdrop-filter:none;isolation:auto;z-index:auto;box-shadow:none;
-  & > #ui-bar-tray {position:fixed;z-index:300;background:#20242c;border:0}
+  & > #ui-bar-tray {position:fixed;z-index:300;background:var(--swn-raised);border:0}
   &[data-swn-overview=sheet] > #ui-bar-tray {
     inset:auto 0 0;width:min(100%,440px);margin:auto;
     padding-bottom:var(--swn-foot);box-sizing:content-box;
@@ -112,7 +112,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;
     color:#f0f3fa;background:transparent;border:0;box-shadow:none;cursor:zoom-in;
     &::before, &::after {content:"";grid-area:1/1;box-sizing:border-box}
-    &::before {width:30px;height:30px;border:1px solid #eff5ff29;background:#181c24d9;border-radius:10px}
+    &::before {width:30px;height:30px;border:1px solid #eff5ff29;background:rgb(var(--swn-window) / .85);border-radius:10px}
     &::after {
       width:13px;height:13px;
       background:linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) bottom right,
@@ -126,7 +126,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     position:fixed;visibility:visible;pointer-events:auto;box-sizing:content-box;
     inset:0;margin:auto;padding:48px 12px 12px;overflow:hidden;overscroll-behavior:contain;
     width:calc(var(--swn-preview-w) * var(--swn-zoom));height:calc(var(--swn-preview-h) * var(--swn-zoom));
-    background:#20242c;border:1px solid #dce7ff29;border-radius:18px;color:#edf1f8;
+    background:var(--swn-raised);border:1px solid #dce7ff29;border-radius:18px;color:var(--swn-ink);
     /* Only the artwork goes in the modal. Restore the original hit areas
        on close without moving, rewriting or rebinding the sidebar widgets. */
     & > :is(#characterTemperature,#characterTemperatureTooltip,#imgInv,#characterTooltip) {display:none}

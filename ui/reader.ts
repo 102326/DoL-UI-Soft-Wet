@@ -1,5 +1,5 @@
 import type { PreferenceStore } from './preferences'
-import { material } from './material'
+import { material, materialFields } from './material'
 import css from './reader.css?inline'
 
 interface Reader {
@@ -81,7 +81,7 @@ export function bindReader({shell, text, sidebar, toggle, dismiss, content}: Rea
   dismiss.addEventListener('click',dismissal)
   toggle.addEventListener('click',switchRail)
   narrow.addEventListener('change',layout)
-  const stopMaterial = store.subscribe(['accent','glass','clarity','controls'],p=>{
+  const stopMaterial = store.subscribe([...materialFields,'controls'],p=>{
     const {'--sw-accent':accent,...glass} = material(p)
     update(shell,{'--sw-accent':accent,'--sw-action-size':15*p.controls/100+'px'})
     update(sidebar,glass)
