@@ -1,0 +1,39 @@
+@layer controls, fields, routes;
+@import "../controls.css" layer(controls);
+@import "../form-controls.css" layer(fields);
+@import "../search-choice.css" layer(fields);
+@layer routes {
+  dialog.route {
+    width:min(496px,100vw - 18px);max-width:none;max-height:none;overflow:visible;
+    border:0;padding:0;margin:auto;color-scheme:dark;background:none;pointer-events:auto;
+    font:var(--sw-action-size)/1.45 system-ui,sans-serif;
+    &::backdrop {background:#06080b70;pointer-events:auto}
+    & * {box-sizing:border-box}
+    & section {
+      max-height:calc(100dvh - 20px);display:flex;flex-direction:column;overflow:hidden;
+      border-radius:14px;box-shadow:0 18px 68px #0007;
+      background:linear-gradient(145deg,#ffffff08,transparent 60%),rgb(23 24 27 / min(1,calc(var(--sw-density) + .18)));
+    }
+    & header,& footer {display:flex;align-items:center;gap:6px;padding:10px 16px;flex:none}
+    & header {border-bottom:1px solid var(--sw-rule)}
+    & footer {border-top:1px solid var(--sw-rule)}
+    & h1 {margin:0 auto 0 0;font-size:1.2em;letter-spacing:.05em}
+    & .sw-action {border-radius:6px;padding-inline:9px}
+    & header button:first-of-type {color:var(--sw-accent)}
+    & footer button:last-child {background:var(--sw-accent);color:#17181b}
+    & small {color:var(--sw-muted);margin-right:auto;font-size:12px}
+    & .itinerary {
+      padding:18px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+      overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    }
+    & .toggle {min-height:48px;font-size:inherit}
+    & p {margin:0;font-size:var(--sw-copy-size);color:var(--sw-muted);overflow-wrap:anywhere}
+    & p span {color:var(--sw-accent);padding-inline:3px}
+    @media(max-width:380px),(max-height:480px) {
+      & header,& footer {padding:4px 8px;gap:2px}
+      & .itinerary {padding:10px 14px}
+      & h1 {font-size:18px}
+      & .sw-action {padding-inline:6px}
+    }
+  }
+}

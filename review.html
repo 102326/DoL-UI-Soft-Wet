@@ -86,7 +86,10 @@
 <!-- studio -->
 <script>
  // Only the offline reversal exercise keeps the modal open during exit.
+ const root = new URLSearchParams(location.search).has('controls')
+   ? nodes.content.appendChild(document.createElement('div')).attachShadow({mode:'open'}) : undefined
  const dispose = SoftWetNext.mountSettings(StoneFreeNext.createDialog, opener, store, {
+   root,
    dress:window.coastStudio?.dress, exitMs:new URLSearchParams(location.search).has('reversible') ? 100 : 0
  })
  const detail = id => () => {
@@ -98,7 +101,7 @@
    item.scrollIntoView({block:'nearest'})
  }
  const tools = {
-   anchor:opener, parent:nodes.content,
+   anchor:opener, parent:nodes.content, root,
    actions:{
      character:detail('character'), items:detail('items'), journal:detail('journal'),
      places:detail('places'), settings:dispose.openFrom
@@ -109,6 +112,12 @@
    })
  }
  const releaseEdge = SoftWetNext.mountEdge(StoneFreeNext.createLayer, store, tools)
+ if(root) {
+   const route = document.querySelector('.sw-choices').appendChild(document.createElement('button'))
+   route.className='sw-action'
+   route.textContent='路线手记'
+   window.releaseRoutes=SoftWetNext.mountRoutes(StoneFreeNext.createDialog,root,route,store,dispose.openFrom)
+ }
 
  // The offline story owns its nodes, actions and time. UI code only binds presentation.
  const wait = document.querySelector('#again'), card = document.querySelector('#card')
@@ -143,7 +152,9 @@
    if(event.key!=='F2' || event.defaultPrevented || event.isComposing || event.repeat ||
       event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || nodes.content.inert) return
    event.preventDefault()
-   opener.click()
+   const field = root?.activeElement
+   if(field?.closest('dialog.route')) dispose.openFrom(field)
+   else opener.click()
  })
  if(location.search.includes('settings')) opener.click()
 </script>

@@ -1,5 +1,6 @@
 import { checkGraphics } from './graphics-test.mts'
 import { checkMotion } from './motion-test.mts'
+import { checkChoices } from './review/choices.mts'
 import { checkEdge } from './edge-test.mts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -8,7 +9,8 @@ import { pathToFileURL } from 'node:url'
 
 const dist = resolve(import.meta.dirname, 'dist')
 const url = pathToFileURL(resolve(dist, 'index.html')).href+'?closed'
-const browser = await chromium.launch(process.platform === 'win32' ? {channel: 'chrome'} : {})
+const desktopChrome=process.platform==='win32' || process.platform==='darwin'
+const browser = await chromium.launch(desktopChrome ? {channel:'chrome'} : {})
 try {
   const page = await browser.newPage({ viewport: {width: 1280,height: 800}, offline: true })
   const errors: string[] = []
@@ -257,6 +259,7 @@ try {
   console.log('PASS reading: local writes, preserved nodes and state, sidebar toggles, keyboard, resize and teardown')
   console.log('PASS offline UI, CSS isolation, preview, cancel, retry, reload, four viewports, focus and disposal')
   await checkMotion(browser,url,dist)
+  await checkChoices(browser,url)
   await checkEdge(browser,url,dist)
   await checkGraphics(browser,dist)
 } finally {await browser.close()}
