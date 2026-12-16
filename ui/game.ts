@@ -7,6 +7,7 @@ import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import { overview } from './overview'
 import { clothingShop } from './shop'
+import { currentPassage } from './passage'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
 import { nativeOverlays } from './native-overlays'
@@ -75,9 +76,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
     }
     const settings=mountSettings(host.createDialog,opener,store,{returnTarget,reading(panel){
-      const current=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
-      const page=current[0]
-      if(current.length===1 && page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
+      const page=currentPassage(passages)
+      if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)
     }})
     undo.push(settings)

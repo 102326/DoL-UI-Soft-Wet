@@ -1,6 +1,7 @@
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
 import {liveSheet} from './live-sheet'
+import {currentPassage} from './passage'
 
 function anchors(page:HTMLElement){
   function single(id:string){
@@ -90,11 +91,14 @@ function outfitView(host:StoneFree,outfits:HTMLElement,tools:HTMLElement){
   update()
   open.onclick=()=>{
     if(!outfits.isConnected || sheet)return
-    sheet=liveSheet(host,outfits,'套装详情','返回衣柜',close)
+    const frame=liveSheet(host,outfits,'套装详情','返回衣柜',close)
+    // The initial focus may synchronously retire this picker.
+    if(!open.isConnected){frame?.dispose();return}
+    sheet=frame
     if(sheet)sheet.signal.addEventListener('abort',()=>{sheet=undefined},{once:true})
     else outfits.scrollIntoView({block:'nearest'})
   }
-  return ()=>{observer.disconnect();sheet?.dispose();open.remove()}
+  return ()=>{open.onclick=null;observer.disconnect();sheet?.dispose();open.remove()}
 }
 
 function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,view:Wardrobe,visit:{original:boolean}){
@@ -137,7 +141,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     else enable()
   }
   if(!visit.original)enable()
-  return ()=>{release?.();tools.remove()}
+  return ()=>{mode.onclick=null;release?.();tools.remove()}
 }
 
 export function wardrobe(host:StoneFree,region:Region){
@@ -150,7 +154,7 @@ export function wardrobe(host:StoneFree,region:Region){
     if(!page?.isConnected || page.parentElement!==region.passages ||
        !page.matches('#passage-wardrobe.passage:not(.passage-out)'))return leave()
     observer.disconnect()
-    const next=region.passages.querySelectorAll(':scope > .passage:not(.passage-out)').length===1 ? anchors(page) : undefined
+    const next=currentPassage(region.passages)===page ? anchors(page) : undefined
     if(!view || !next || view.worn!==next.worn || view.parts!==next.parts ||
        view.list!==next.list || view.outfits!==next.outfits){
       dispose?.()
@@ -173,8 +177,8 @@ export function wardrobe(host:StoneFree,region:Region){
     visit.original=false
   }
   return {leave,engaged:()=>!!current?.matches('[data-swn-wardrobe]:focus-within'),refresh(){
-    const pages=region.passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
-    const page=pages.length===1 && pages[0]?.id==='passage-wardrobe'?pages[0]:undefined
+    const live=currentPassage(region.passages)
+    const page=live?.id==='passage-wardrobe'?live:undefined
     if(current===page && area===region.character)return
     leave()
     if(page && region.character){

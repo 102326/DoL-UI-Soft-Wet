@@ -1,4 +1,5 @@
 import {passageBody} from './reading'
+import {currentPassage} from './passage'
 import type {Region} from '../sdk/connect'
 import type {PreferenceStore} from './preferences'
 import {foldedRailEdge,gripWidth} from './placement'
@@ -134,7 +135,7 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
       layoutChanged()
       return
     }
-    const view=passages.querySelectorAll(':scope > .passage:not(.passage-out)').length===1 && recognize(page)
+    const view=currentPassage(passages)===page && recognize(page)
     if(!view){
       if(current){
         clear()
@@ -199,9 +200,8 @@ export function roundView(region:Region,store:PreferenceStore,layoutChanged:()=>
       !!active.closest('[data-swn-round-option],[data-swn-round-summary],[data-swn-round-next]')
   }
   function refresh(){
-    const pages=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
-    const page=pages[0]
-    if(!page || pages.length!==1 || (page.dataset.passage!==route &&
+    const page=currentPassage(passages)
+    if(!page || (page.dataset.passage!==route &&
        !page.querySelector('#next a[data-passage="'+route+'"]')))return leave()
     if(view?.page!==page){
       leave()

@@ -2,6 +2,13 @@ import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
 import {liveSheet} from './live-sheet'
+import {currentPassage} from './passage'
+
+function shopRoot(page:HTMLElement){
+  if(page.id!=='passage-clothing-shop')return
+  const roots=page.querySelectorAll<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
+  return roots.length===1?roots[0]:undefined
+}
 
 // This is a display option, not a second source of selection state. When
 // Back goes straight to the whole store, a backdrop tap must not trigger it.
@@ -58,7 +65,7 @@ function itemLane(node:HTMLElement):GripLane{
   }}
 }
 
-function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void){
+function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void,ownsPage:()=>boolean){
   type View=NonNullable<ReturnType<typeof match>>
   let view:View|undefined
   let lane:GripLane|undefined
@@ -111,9 +118,18 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     current=undefined
   }
   function request(){
-    const back=view?.back
-    if(!back?.isConnected || !returnsToList() || back.closest('[hidden],[aria-disabled=true]') ||
-      match(root)?.back!==back)return false
+    // Even a connected Back may belong to an outgoing visit. The observer
+    // won't have run yet when the source changes during this very event.
+    if(signal.aborted || !view || !ownsPage())return true
+    const {back,detail}=view
+    const now=match(root)
+    if(!returnsToList() || back.closest('[hidden],[aria-disabled=true]') ||
+      now?.back!==back || now.detail!==detail){
+      // Give back the inline detail without guessing what Back now means.
+      yielded=detail
+      layout()
+      return true
+    }
     // Use the same anchor as the original Back control, never a second
     // assignment to shop variables or a replay of the category widget.
     back.click()
@@ -123,6 +139,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(!returnsToList())return
     const frame=liveSheet(host,v.detail,'商品详情','返回列表',request)
     if(!frame)return
+    if(signal.aborted){frame.dispose();return}
     const dispose=()=>{closeSheet=undefined;frame.dispose()}
     closeSheet=dispose
     frame.signal.addEventListener('abort',()=>{
@@ -135,7 +152,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }
 
   function layout(){
-    if(!view)return
+    if(!view || signal.aborted)return
     const {list,detail,back}=view
     const covered=Math.max(0,Math.ceil(foldedRailEdge(rail)-view.pages.getBoundingClientRect().left))
     if(covered)list.style.setProperty('--swn-shop-rail',covered+'px')
@@ -159,7 +176,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     closeSheet=undefined
     list.dataset.swnShop=mode
     if(mode==='sheet' && !open(view)){
-      list.dataset.swnShop='browse'
+      if(!signal.aborted)list.dataset.swnShop='browse'
       return
     }
     if(keep)active.focus({preventScroll:true})
@@ -171,6 +188,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   const resize=new ResizeObserver(layout)
   const observer=new MutationObserver(sync)
   function sync(){
+    if(signal.aborted)return
     observer.disconnect()
     observer.observe(root,{childList:true})
     const next=match(root)
@@ -195,6 +213,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     const target=item(next)
     if(!target)choice=undefined
     layout()
+    if(signal.aborted)return
     if(changed)layoutChanged()
     if(replaced && choice && target){
       if(pending || returning){
@@ -231,8 +250,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     cancelAnimationFrame(expire)
     expire=requestAnimationFrame(()=>{pending=returning=false})
   },{capture:true,signal})
-  sync()
-  return {avoid,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
+  return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
     events.abort()
     cancelAnimationFrame(expire)
     observer.disconnect()
@@ -244,16 +262,46 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
 }
 
 export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void){
-  let current:HTMLElement|undefined, active:ReturnType<typeof bind>|undefined
-  function leave(){active?.dispose();active=undefined;current=undefined}
+  let page:HTMLElement|undefined, active:ReturnType<typeof bind>|undefined
+  function leave(){
+    boundary.disconnect()
+    const old=active
+    active=undefined
+    page=undefined
+    old?.dispose()
+  }
+  function ownsPage(){
+    if(!active || !page)return false
+    if(currentPassage(passages)===page && shopRoot(page)===active.root)return true
+    leave()
+    layoutChanged()
+    return false
+  }
+  // Watch the ownership boundary only. The list observer handles the
+  // contents. Losing ownership releases even without a click or a new page
+  // event. Only a host refresh may bind a new visit.
+  const boundary=new MutationObserver(()=>{if(ownsPage())watch()})
+  function watch(){
+    if(!page || !active)return
+    boundary.disconnect()
+    boundary.observe(passages,{childList:true})
+    for(const peer of passages.children){
+      boundary.observe(peer,{childList:peer===page,attributeFilter:['id','class']})
+    }
+    const container=active.root.parentElement
+    if(container && container!==page)boundary.observe(container,{childList:true,attributeFilter:['id']})
+    boundary.observe(active.root,{attributeFilter:['id','class']})
+  }
   function avoid(targets:AvoidTargets){active?.avoid(targets)}
   return {leave,avoid,engaged:()=>active?.engaged() ?? false,refresh(){
-    const pages=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
-    const page=pages.length===1 && pages[0]?.id==='passage-clothing-shop' ? pages[0] : undefined
-    const roots=page?.querySelectorAll<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
-    const root=roots?.length===1 ? roots[0] : undefined
-    if(root===current)return
+    const next=currentPassage(passages)
+    const root=next && shopRoot(next)
+    if(next===page && root===active?.root)return
     leave()
-    if(root){current=root;active=bind(host,root,rail,layoutChanged)}
+    if(!root)return
+    page=next
+    active=bind(host,root,rail,layoutChanged,ownsPage)
+    watch()
+    active.sync()
   }}
 }
