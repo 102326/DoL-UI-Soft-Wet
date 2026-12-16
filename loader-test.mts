@@ -8,7 +8,8 @@ import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
-import { checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
+import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
+import { exerciseRound } from './review/layout/round-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -22,7 +23,8 @@ const folder=resolve(import.meta.dirname,'dist/mods')
 const authorTest=process.argv.includes('--extensions')
 const readingTest=process.argv.includes('--reading')
 const clothingTest=process.argv.includes('--clothes')
-assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes'].includes(a)).length<=1,
+const roundTest=process.argv.includes('--round')
+assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round'].includes(a)).length<=1,
   'Choose a single Loader scenario')
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[framework,ui]
@@ -42,7 +44,7 @@ function packages(dir:string,ids:string[]){
 const expected=packages(folder,names)
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||process.argv.includes('--layout')})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||roundTest||process.argv.includes('--layout')})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -448,25 +450,40 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
-  else if(clothingTest){
+  else if(clothingTest || roundTest){
     await install(names)
     await start(names)
     await opener.click()
     await modal.getByRole('slider',{name:'正文字号'}).fill('120')
     await modal.locator('.save').click()
     await modal.waitFor({state:'hidden'})
-    await checkStore(p,check)
-    await freshTab()
-    await start(names,false)
-    await checkWardrobe(p)
-    check('Wardrobe: native school shirt worn, previous row removed, original sidebar canvas retained')
+    if(roundTest){
+      // Controlled entry only. Let the native page create the round and
+      // accept its own inputs. Never restore or edit a player's save.
+      await bedroom(p)
+      await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Possessed Fight Test')})
+      const paths=p.locator('#passages > .passage:not(.passage-out) a[data-passage="Possessed Fight"]')
+      await paths.first().waitFor()
+      assert.equal(await paths.count(),2)
+      await paths.first().click()
+      await p.waitForFunction(()=>Reflect.get(window,'SugarCube').State.passage==='Possessed Fight')
+      await exerciseRound(p)
+      assert.ok(await p.evaluate(()=>Reflect.get(window,'SugarCube').State.passage==='Possessed Fight'))
+      check('Controlled round at 120%: one selection, same input focused at 390 px, one Next and fresh controls')
+    }else{
+      await checkStore(p,check)
+      await freshTab()
+      await start(names,false)
+      await checkWardrobe(p)
+      check('Wardrobe: native school shirt worn, previous row removed, original sidebar canvas retained')
+    }
     assert.equal(inactive+deps,0)
   }
   else await gamePair()
   assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
   const report={source,chrome:browser.version(),expected,events,thermometer}
   console.log(report)
-  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':'pair'
+  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':'pair'
   writeFileSync(resolve(folder,'../loader-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()

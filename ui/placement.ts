@@ -1,6 +1,7 @@
 import type { Preferences } from './preferences'
 
 export interface AvoidTargets { controls: HTMLElement[]; reading: HTMLElement[] }
+export const gripWidth=44
 const half = 42
 export function clampY(y: number, height: number) {
   const margin = Math.min(half+6, height/2)
@@ -16,7 +17,7 @@ export function restingY(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: number,
     for (const element of group) {
       const r = element.getBoundingClientRect()
       if (!r.width || !r.height || r.bottom<=0 || r.top>=height) continue
-      if (p.edgeSide==='left' ? r.left>=44 : r.right<=width-44) continue
+      if (p.edgeSide==='left' ? r.left>=gripWidth : r.right<=width-gripWidth) continue
       bands.push([r.top-half-4, r.bottom+half+4])
     }
     const free = [desired,...bands.flat()]

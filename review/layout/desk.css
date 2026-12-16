@@ -106,6 +106,20 @@ h1:focus { outline:none }
 .small-links [aria-current] { color:#eec799 }
 footer { margin-block-start:24px; padding-top:12px; border-top:1px solid var(--rule); flex-wrap:wrap; gap:8px }
 footer a { display:inline-flex; align-items:center; min-height:44px }
+#passage-lighthouse {
+  & .view {height:clamp(68px,14dvh,142px)}
+  & .byline {margin-top:12px}
+  & header {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:6px 14px}
+  & h1 {margin:0}
+  & fieldset {padding:0;border:0;margin:0;min-width:0}
+  & legend {padding:0;margin-bottom:8px;color:var(--muted)}
+  & small {margin-left:.6em;color:#edc08b}
+  & #next {margin-top:10px}
+  & #next a[aria-disabled=true] {color:var(--muted);cursor:default}
+  & details {margin-top:20px;border-block-start:1px solid var(--rule);padding-top:8px}
+  & summary {color:var(--muted);padding-block:10px;cursor:pointer;font-size:.94rem}
+  & button {padding-inline:.7em;border-color:var(--rule);font-size:var(--swn-action,1rem)}
+}
 #customOverlayContainer {
   margin:auto; width:min(390px,90vw); padding:20px 22px 26px; border:1px solid #ffffff20;
   border-radius:20px; background:#23262bf5; color:#e2e5eb

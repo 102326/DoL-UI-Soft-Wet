@@ -1,6 +1,7 @@
 import {formats,paintPortrait} from './portrait'
 import {coastalShop} from './shop'
 import {dutyWardrobe} from './wardrobe'
+import {lighthouseShift} from './round'
 
 // A local document owns the story, switching, overlay and drawing. Stone Free
 // and Soft & Wet attach to it exactly as they attach to a host document.
@@ -17,7 +18,8 @@ const phone=matchMedia('(max-width:760px)')
 const query=new URLSearchParams(location.search)
 const shop=query.has('shop')
 const wardrobe=!shop && query.has('wardrobe')
-const sample=shop || wardrobe || query.has('rail')
+const round=!shop && !wardrobe && query.has('round')
+const sample=shop || wardrobe || round || query.has('rail')
 const portraitArea=()=>find(sample?'#img':'#portrait')
 const format=find<HTMLButtonElement>('#portrait-format')
 let art=0, fabric=0, stop=0, moves=0
@@ -240,8 +242,8 @@ function visit(next:number) {
   moves++
 }
 visit(0)
-if(shop || wardrobe){
-  const heading=find('.work span'),link=find(shop?'#shop-example':'#wardrobe-example')
+if(shop || wardrobe || round){
+  const heading=find('.work span'),link=find(shop?'#shop-example':wardrobe?'#wardrobe-example':'#round-example')
   const previous=heading.textContent
   heading.textContent='候潮站　/　'+link.textContent
   link.hidden=true
@@ -254,6 +256,8 @@ if(shop || wardrobe){
   if(shop){
     document.body.classList.add('tailor')
     coastalShop(find('.passage'),log,leave)
+  }else if(round){
+    lighthouseShift(find('.passage'),log,leave)
   }else{
     dutyWardrobe(find('.passage'),log,(next,hold)=>{fabric=next;draw(hold)},leave)
   }

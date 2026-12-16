@@ -5,6 +5,7 @@ import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
 import {checkShop} from './shop-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
+import {checkRound} from './round-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
@@ -17,7 +18,7 @@ try {
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('request',r=>{
-    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop',url+'?wardrobe'].includes(r.url())
+    const desk=r.isNavigationRequest() && r.frame()===page.mainFrame() && [url,railUrl,url+'?shop',url+'?wardrobe',url+'?round'].includes(r.url())
     if(!desk && !r.url().startsWith('data:'))errors.push('unexpected external request')
   })
   await page.addInitScript(()=>{
@@ -318,6 +319,9 @@ try {
   console.log('PASS desk: live selection, reflow, modal edges, anchor return, one try, release and native fallback')
   await checkWardrobeSource(page,shot)
   console.log('PASS desk: wardrobe A, original controls and layers, focus, sheet, delayed paint, withdrawal and fallback')
+  await page.goto(url)
+  await checkRound(page,shot)
+  console.log('PASS desk: live round controls, focus, withdrawal, one submission and a new selection')
   await page.goto(railUrl)
   await checkHiddenStart(page)
   console.log('PASS desk: initially hidden character area recovers at wide and narrow widths without remounting')

@@ -15,7 +15,7 @@ async function step(page:Page,name:string){
   await page.locator('#passages > .passage:not(.passage-out) [data-passage="'+name+'"]:visible').click()
   await page.waitForFunction(dest=>(window as unknown as Game).SugarCube.State.passage===dest,name)
 }
-async function bedroom(page:Page){
+export async function bedroom(page:Page){
   await page.locator('#passages button').filter({hasText:/Start Game!/i}).click()
   await page.locator('#passage-start2').waitFor()
   await step(page,'Orphanage Intro')

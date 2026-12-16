@@ -8,11 +8,13 @@ import { mountEdge } from './edge'
 import { overview } from './overview'
 import { clothingShop } from './shop'
 import { wardrobe } from './wardrobe'
+import { roundView } from './round'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
 import shopCss from './shop.css?inline'
 import sheetCss from './live-sheet.css?inline'
 import wardrobeCss from './wardrobe.css?inline'
+import roundCss from './round.css?inline'
 
 declare const __NEXT_BUILD__: string
 function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
@@ -46,7 +48,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+sheetCss
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     document.head.append(railVars,readingVars)
@@ -83,7 +85,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(storeView.leave)
     const closet=wardrobe(host,nodes)
     undo.push(closet.leave)
-    const view=overview(host,nodes,()=>edge.refresh(),()=>storeView.engaged() || closet.engaged())
+    const round=roundView(nodes,store,()=>edge.refresh())
+    undo.push(round.leave)
+    const view=overview(host,nodes,()=>edge.refresh(),()=>storeView.engaged() || closet.engaged() || round.engaged())
     undo.push(view.leave)
     const syncOverlay=()=>{
       edgeSlot.hidden=rail.classList.contains('gateBlur') ||
@@ -114,8 +118,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       })
     })
     undo.push(edge)
-    return {dispose:release,leave(){state.disconnect();storeView.leave();closet.leave();view.leave();settings.leave()},
-      refresh(){watch();storeView.refresh();closet.refresh();edge.refresh()}}
+    return {dispose:release,leave(){state.disconnect();storeView.leave();closet.leave();round.leave();view.leave();settings.leave()},
+      refresh(){watch();storeView.refresh();closet.refresh();round.refresh();edge.refresh()}}
   } catch(error){release();throw error}
 }
 

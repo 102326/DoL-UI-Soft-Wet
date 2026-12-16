@@ -1,0 +1,46 @@
+/* Keep the original label, radio, status colours and Next link. */
+:where(#passages[data-sw-next] :is(label[data-swn-round-option],a[data-swn-round-next]):not([hidden],.hidden)) {
+  display:block
+}
+#passages[data-sw-next] {
+  & :is([data-swn-round-option],[data-swn-round-next],[data-swn-round-summary]) {
+    margin-left:var(--swn-round-left,0);margin-right:var(--swn-round-right,0)
+  }
+  & label[data-swn-round-option]:not([hidden],.hidden),
+  & a[data-swn-round-next]:not([hidden],.hidden) {
+    min-height:44px;min-width:44px;max-width:100%;box-sizing:border-box;
+    margin-block:5px;padding:max(6px,calc(21px - .75em)) 12px;
+    font-size:var(--swn-action);line-height:1.5;overflow-wrap:anywhere;
+    border:1px solid #dce7ff1c;border-radius:12px;background-color:#ffffff05
+  }
+  & label[data-swn-round-option] {
+    cursor:pointer;
+    & input[type=radio] {margin:0 .75em 0 0;accent-color:var(--swn-accent);vertical-align:middle}
+    &:has(:checked) {
+      border-color:color-mix(in srgb,var(--swn-accent) 56%,transparent);
+      background-color:color-mix(in srgb,var(--swn-accent) 11%,transparent)
+    }
+    &:has(:disabled,[aria-disabled=true]),&[aria-disabled=true] {
+      border-style:dashed;background-color:transparent;cursor:default
+    }
+    &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-3px}
+  }
+  & a[data-swn-round-next] {
+    text-align:center;text-decoration:none;
+    &:not([aria-disabled=true]) {background-color:color-mix(in srgb,var(--swn-accent) 17%,transparent);font-weight:600}
+    &[aria-disabled=true] {border-style:dashed}
+  }
+  & [data-swn-round-summary] {
+    display:flex;align-items:center;gap:10px;justify-content:space-between;
+    margin-block:10px 6px;padding-inline-start:2px;font-size:var(--swn-action);line-height:1.5;
+    & span {min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+    & button {
+      flex:none;color:var(--swn-accent);font:inherit;cursor:pointer;min-height:44px;
+      border-radius:12px;border:1px solid #dce7ff1c;padding:5px 12px;background:#ffffff05
+    }
+    & button:disabled {opacity:.5;cursor:default}
+  }
+  & :is([data-swn-round-summary] button,a[data-swn-round-next]):focus-visible {
+    outline:2px solid var(--swn-accent);outline-offset:-3px
+  }
+}

@@ -6,13 +6,19 @@ export type ReadingPreview = (values?: Reading)=>boolean
 export const readingTokens = (p:Reading) =>
   `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem`
 
+// MapleBirch separates the page into three sibling zones. Leave a partial
+// wrapper alone rather than picking up controls from its header or footer.
+export function passageBody(passage:HTMLElement){
+  const zones=passage.querySelectorAll<HTMLElement>(':scope > :is(#passage-header,#passage-content,#passage-footer)')
+  if(!zones.length)return passage
+  if(zones.length===3 && zones[1]!.matches('div#passage-header + div#passage-content:has(+ div#passage-footer)'))return zones[1]
+}
+
 // Keep a live point on the first visible line. A long paragraph can start
 // many screens above it. Do not copy, wrap or rewrite the original text.
 function firstLine(passage:HTMLElement) {
-  // MapleBirch separates the page into three sibling zones. Do not search
-  // arbitrary descendants for text: they may belong to another Mod.
-  const body=passage.querySelector(':scope > #passage-content') ?? passage
-  if(body!==passage && !body.matches('div#passage-header + div#passage-content:has(+ div#passage-footer)'))return
+  const body=passageBody(passage)
+  if(!body)return
   const range=passage.ownerDocument.createRange()
   function visible(text:Text) {
     const start=text.data.search(/\S/)
