@@ -10,6 +10,7 @@ import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from '.
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
+import { surveyOverlays } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -24,7 +25,8 @@ const authorTest=process.argv.includes('--extensions')
 const readingTest=process.argv.includes('--reading')
 const clothingTest=process.argv.includes('--clothes')
 const roundTest=process.argv.includes('--round')
-assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round'].includes(a)).length<=1,
+const overlayTest=process.argv.includes('--overlays')
+assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round','--overlays'].includes(a)).length<=1,
   'Choose a single Loader scenario')
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[framework,ui]
@@ -44,7 +46,7 @@ function packages(dir:string,ids:string[]){
 const expected=packages(folder,names)
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||roundTest||process.argv.includes('--layout')})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||roundTest||overlayTest||process.argv.includes('--layout')})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -450,14 +452,19 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
-  else if(clothingTest || roundTest){
+  else if(clothingTest || roundTest || overlayTest){
     await install(names)
     await start(names)
     await opener.click()
     await modal.getByRole('slider',{name:'正文字号'}).fill('120')
     await modal.locator('.save').click()
     await modal.waitFor({state:'hidden'})
-    if(roundTest){
+    if(overlayTest){
+      await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+      await p.locator('#passage-start2').waitFor()
+      await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})
+      await surveyOverlays(p,check)
+    }else if(roundTest){
       // Controlled entry only. Let the native page create the round and
       // accept its own inputs. Never restore or edit a player's save.
       await bedroom(p)
@@ -483,7 +490,7 @@ try{
   assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
   const report={source,chrome:browser.version(),expected,events,thermometer}
   console.log(report)
-  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':'pair'
+  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':'pair'
   writeFileSync(resolve(folder,'../loader-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()

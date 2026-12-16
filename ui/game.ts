@@ -9,16 +9,18 @@ import { overview } from './overview'
 import { clothingShop } from './shop'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
+import { nativeOverlays } from './native-overlays'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
 import shopCss from './shop.css?inline'
 import sheetCss from './live-sheet.css?inline'
 import wardrobeCss from './wardrobe.css?inline'
 import roundCss from './round.css?inline'
+import overlayCss from './native-overlays.css?inline'
 
 declare const __NEXT_BUILD__: string
 function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:(colors:Palette)=>void, store:PreferenceStore) {
-  const {rail,caption,passages}=nodes
+  const {rail,passages}=nodes
   const edgeSlot=document.createElement('div')
   edgeSlot.dataset.swNextTools=''
   // The native bar stacks at 300. A left-docked grip must still receive taps.
@@ -33,22 +35,12 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     passages.removeAttribute('data-sw-next')
   }
 
-  function native(action:'character'|'journal') {
-    const labels=action==='character'?['CHARACTERISTICS','属性','屬性']:['JOURNAL','日志','日誌']
-    const buttons=caption.querySelectorAll<HTMLButtonElement>(
-      '#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button')
-    const found=[...buttons].filter(b=>labels.includes(b.textContent.trim().toUpperCase()))
-    const target=found[0]
-    if(found.length===1 && target?.isConnected && !target.matches(':disabled,[aria-disabled=true]') &&
-      !target.closest('[inert],[hidden]') && target.getClientRects().length)return target
-  }
-
   try {
     document.body.append(edgeSlot)
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     document.head.append(railVars,readingVars)
@@ -89,37 +81,27 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(round.leave)
     const view=overview(host,nodes,()=>edge.refresh(),()=>storeView.engaged() || closet.engaged() || round.engaged())
     undo.push(view.leave)
-    const syncOverlay=()=>{
-      edgeSlot.hidden=rail.classList.contains('gateBlur') ||
-        !!document.querySelector('#ui-overlay.open') ||
-        !!passages.querySelector('#customOverlayContainer')?.getClientRects().length
-      view.refresh(edgeSlot.hidden)
-    }
-    const state=new MutationObserver(syncOverlay)
-    const watch=()=>{
-      state.disconnect()
-      for(const node of [rail,document.getElementById('ui-overlay'),passages.querySelector('#customOverlayContainer')]){
-        if(node)state.observe(node,{attributes:true,attributeFilter:['class','style','hidden','inert','data-swn-fitting']})
-      }
-      syncOverlay()
-    }
-    undo.push(()=>state.disconnect())
+    const overlays=nativeOverlays(nodes,blocked=>{
+      edgeSlot.hidden=blocked
+      view.refresh(blocked)
+    })
+    undo.push(overlays.leave)
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,returnTarget,
       actions:{
         settings:settings.openFrom,
-        character:()=>native('character')?.click(),
-        journal:()=>native('journal')?.click()
+        character:origin=>overlays.open('character',origin),
+        journal:origin=>overlays.open('journal',origin)
       },
-      available:key=>key==='settings'||((key==='character'||key==='journal') && !!native(key)),
+      available:key=>key==='settings'||((key==='character'||key==='journal') && overlays.available(key)),
       avoid:()=>({
         controls:[...document.querySelectorAll<HTMLElement>('#ui-bar button, #ui-bar[data-swn-overview] :is(#img,#stats), #passages :is(button,a,input,select,textarea)')],
         reading:[...passages.querySelectorAll<HTMLElement>('.passage > :is(p,h1,h2)')]
       })
     })
     undo.push(edge)
-    return {dispose:release,leave(){state.disconnect();storeView.leave();closet.leave();round.leave();view.leave();settings.leave()},
-      refresh(){watch();storeView.refresh();closet.refresh();round.refresh();edge.refresh()}}
+    return {dispose:release,leave(){overlays.leave();storeView.leave();closet.leave();round.leave();view.leave();settings.leave()},
+      refresh(){overlays.watch();storeView.refresh();closet.refresh();round.refresh();edge.refresh()}}
   } catch(error){release();throw error}
 }
 

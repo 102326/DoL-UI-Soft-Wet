@@ -120,9 +120,76 @@
     <div id="customOverlay">
       <button class="customOverlayClose" aria-label="关闭面板" autofocus>×</button>
       <h2 id="overlay-title"></h2>
-      <p></p>
+      <section aria-labelledby="overlay-title" tabindex="0"></section>
     </div>
   </dialog>
+</template>
+<template id="duty-profile">
+  <h3>小夏　·　北岬值班员</h3>
+  <p>傍晚班　16:00–20:00</p>
+  <dl>
+    <dt>体力</dt><dd><meter aria-label="体力" max="100" value="76"></meter>76</dd>
+    <dt>专注</dt><dd><meter aria-label="专注" max="100" value="58"></meter>58</dd>
+    <dt>方向感</dt><dd><meter aria-label="方向感" max="100" value="91"></meter>91</dd>
+  </dl>
+  <details>
+    <summary>查看本班变化</summary>
+    <p>爬栈道消耗了 6 点体力。在值班室休息后，专注恢复了 4 点。</p>
+  </details>
+  <h3>值守经验</h3>
+  <dl>
+    <dt>海况观察</dt><dd>48 次</dd>
+    <dt>引航记录</dt><dd>26 次</dd>
+    <dt>夜间巡查</dt><dd>17 次</dd>
+    <dt>最近一次培训</dt><dd>浓雾中的灯号辨认</dd>
+  </dl>
+  <h3>本周记录</h3>
+  <dl>
+    <dt>累计步行</dt><dd>18.2 公里</dd>
+    <dt>灯塔交班</dt><dd>4 次</dd>
+    <dt>观测点</dt><dd>北岬灯塔、沿岸栈道和旧码头</dd>
+    <dt>下一班</dt><dd>明早 06:20</dd>
+  </dl>
+  <details>
+    <summary>查看交班备注</summary>
+    <p>早班的同事会带来新的航线图。请把旧图收进窗边的木匣。</p>
+  </details>
+</template>
+<template id="duty-social">
+  <label>站内联系人<input type="search" placeholder="姓名或岗位" autocomplete="off"></label>
+  <p role="status"></p>
+  <h3>同班</h3>
+  <details><summary>阿澄　·　引航</summary><p>在北岬灯塔交接钥匙。</p></details>
+  <details><summary>小满　·　观测</summary><p>换班时带上新的测风记录。</p></details>
+  <details><summary>黎青　·　栈道巡查</summary><p>今夜负责东段护栏。</p></details>
+  <h3>港区</h3>
+  <details><summary>小满　·　轮渡</summary><p>末班船靠岸后在旧码头等候。</p></details>
+  <details><summary>方禾　·　修船</summary><p>修理棚留有备件。</p></details>
+  <details><summary>林川　·　通信</summary><p>值守北岬与旧码头之间的信号站。</p></details>
+  <details><summary>岳朋　·　气象观测与应急联络</summary><p>海雾消散后，会更新明天的天气预报。</p></details>
+</template>
+<template id="duty-journal">
+  <h3>今晚</h3>
+  <p></p>
+  <details open><summary>观测记录</summary><p>南风，十二节。海面能见度四点五海里，西侧云层还在加厚。</p></details>
+  <details><summary>巡查清单</summary><p>检查栈道、灯号、雾钟和救生圈。</p></details>
+  <h3>昨天</h3>
+  <details><summary>观测记录</summary><p>中午退潮，发现东侧浮标偏离航道，已通知巡查员。</p></details>
+  <details><summary>送达新图</summary><p>将沿岸的新航线图送到了引航站。</p></details>
+  <h3>上周</h3>
+  <details><summary>信号旗换新</summary><p>换下北岬被风吹破的白旗。</p></details>
+  <details><summary>旧码头重新开放</summary><p>第一班渡轮在清晨六点二十分靠岸。</p></details>
+</template>
+<template id="duty-feats">
+  <h3>第一次值守</h3>
+  <p>走过旧码头，交班路线已开启。</p>
+  <details open><summary>踏上栈道</summary><p>从渡口沿海岸走到栈道，第一次看到灯塔的全貌。</p></details>
+  <h3>沿岸巡查</h3>
+  <details><summary>晨雾中的第一班船</summary><p>记录清晨渡轮抵达的时间。</p></details>
+  <details><summary>灯塔守夜人</summary><p>独立完成一整夜的观测。</p></details>
+  <details><summary>熟悉的灯号</summary><p>辨认三种航标灯。</p></details>
+  <details><summary>北岬来信</summary><p>给下一班值守员留一张明信片。</p></details>
+  <details><summary>一周晴雨</summary><p>写满七天的气象记录。</p></details>
 </template>
 <!-- offline anchors -->
 <!-- scene -->

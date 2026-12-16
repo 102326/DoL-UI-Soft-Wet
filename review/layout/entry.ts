@@ -151,12 +151,56 @@ function populate(time:string){
   ctx.fill()
 }
 
+// The station supplies original content and owns its actions. Journal's
+// marker has a Loader observation. The other keys and modal layout are
+// neutral candidates for comparison, not captured game markup.
+const records=new Map<string,[string,string]>([
+  ['属性',['characteristics','duty-profile']],
+  ['社交',['social','duty-social']],
+  ['日志',['journal','duty-journal']],
+  ['成就',['feats','duty-feats']]
+])
+function stationContent(content:HTMLElement,label:string,body:string){
+  const record=records.get(label)
+  if(!record){
+    const note=document.createElement('p')
+    note.textContent=body
+    content.replaceChildren(note)
+    return 'detail'
+  }
+  const [kind,template]=record
+  content.replaceChildren(copy(template))
+  if(kind==='journal')content.querySelector('p')!.textContent=body
+  if(kind==='social'){
+    const search=content.querySelector('input')!
+    const rows=[...content.querySelectorAll('details')]
+    function filter(){
+      let count=0
+      for(const row of rows){
+        row.hidden=!row.querySelector('summary')!.textContent.includes(search.value.trim())
+        if(!row.hidden)count++
+      }
+      for(const heading of content.querySelectorAll('h3')){
+        let next=heading.nextElementSibling
+        while(next?.matches('details[hidden]'))next=next.nextElementSibling
+        heading.hidden=!next?.matches('details')
+      }
+      content.querySelector('p')!.textContent=count?count+' 位联系人':'没有匹配的联系人'
+    }
+    search.oninput=e=>{if(!(e instanceof InputEvent && e.isComposing))filter()}
+    search.addEventListener('compositionend',filter)
+    filter()
+  }
+  return kind
+}
+
 function overlay(label:string,body:string) {
   const dialog=find<HTMLDialogElement>('#customOverlayContainer')
   if(dialog.open)return
   find('#overlay-title').textContent=label
-  find('#customOverlay p').textContent=body
-  find('#customOverlay').dataset.overlay=label==='日志'?'journal':'detail'
+  const content=find('#customOverlay > section')
+  find('#customOverlay').dataset.overlay=stationContent(content,label,body)
+  content.scrollTop=0
   find('.customOverlayClose').onclick=()=>dialog.close()
   dialog.onclose=syncMask
   dialog.showModal()
@@ -190,6 +234,7 @@ function visit(next:number) {
   if(stop===1)splitChapter(chapter)
   if(moves)signal(':passagerender')
   text.replaceChildren(chapter,copy('overlay'))
+  if(moves)syncMask()
   caption.replaceChildren(copy('caption'))
   if(sample)populate(time)
   if(moves)signal(':passagedisplay')
@@ -222,9 +267,10 @@ function visit(next:number) {
   const tide=()=>overlay('潮汐表','18:23 满潮。明天清晨，第一班渡轮在 06:20 离岸。')
   find('#extension').onclick=tide
   for (const action of caption.querySelectorAll<HTMLButtonElement>('#overlayButtons button')) {
+    if(sample && stop>0 && action.textContent.trim()==='成就')action.disabled=false
     action.onclick=()=>{
       const label=action.textContent.trim()
-      overlay(label,label==='日志'?time+'　'+title:label==='属性'?'小夏　·　体力 76　专注 58':'离线样例只检查入口、关闭与返回焦点。')
+      overlay(label,label==='日志'?time+'　'+title:'离线样例只检查入口、关闭与返回焦点。')
     }
   }
   text.querySelectorAll('a').forEach(link=>link.onclick=e=>{

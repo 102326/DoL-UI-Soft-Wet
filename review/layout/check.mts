@@ -6,6 +6,7 @@ import {checkReading} from './reading.mts'
 import {checkShop} from './shop-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkRound} from './round-check.mts'
+import {checkOverlays} from './overlay-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
@@ -322,6 +323,9 @@ try {
   await page.goto(url)
   await checkRound(page,shot)
   console.log('PASS desk: live round controls, focus, withdrawal, one submission and a new selection')
+  await page.goto(railUrl)
+  await checkOverlays(page,shot)
+  console.log('PASS desk: profile, social, journal and feats, single action, internal scroll, keyboard return and release')
   await page.goto(railUrl)
   await checkHiddenStart(page)
   console.log('PASS desk: initially hidden character area recovers at wide and narrow widths without remounting')

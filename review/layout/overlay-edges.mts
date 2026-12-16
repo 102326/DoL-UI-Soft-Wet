@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+import {settle} from './desk-settings.mts'
+import {exerciseOverlay} from './overlay-path.mts'
+
+export async function checkOverlayChanges(p:Page){
+  const grip=p.locator('.grip')
+  const action=p.locator('#overlayButtons button').filter({hasText:'属性'})
+  const link=p.locator('#shortcuts').getByText('角色信息',{exact:true})
+  const shell=p.locator('#customOverlayContainer')
+  const panel=p.locator('#customOverlay')
+  const close=panel.locator('.customOverlayClose')
+  const styled=p.locator('#passages[data-swn-window]')
+  const open=async()=>{
+    await grip.click()
+    await link.click()
+    await styled.waitFor()
+  }
+  const plain=async()=>{
+    await settle(p)
+    assert.equal(await styled.count(),0)
+    assert.ok(await shell.evaluate(el=>el.matches(':modal') && getComputedStyle(el).backdropFilter==='none'))
+  }
+
+  // A changing reading inside the open window must not trigger rail layout.
+  await open()
+  const counts=await p.evaluate(async()=>{
+    const label=document.querySelector('#customOverlay dt')!
+    const img=document.querySelector('#img')!
+    const shell=document.querySelector('#customOverlayContainer')!
+    const original=img.getBoundingClientRect,rects=shell.getClientRects
+    let rail=0,window=0
+    img.getBoundingClientRect=()=>{rail++;return original.call(img)}
+    shell.getClientRects=()=>{window++;return rects.call(shell)}
+    try{
+      for(let i=1;i<=20;i++){
+        label.textContent='观测 '+i
+        await Promise.resolve()
+      }
+    }finally{img.getBoundingClientRect=original;shell.getClientRects=rects}
+    return {rail,window}
+  })
+  assert.deepEqual(counts,{rail:0,window:0})
+  await close.click()
+  await grip.waitFor()
+
+  // Between opening the shortcut list and activation, a different package
+  // can replace the action with an identical label and a different callback.
+  await grip.click()
+  await action.evaluate(el=>{
+    const replacement=el.cloneNode(true) as HTMLButtonElement
+    replacement.onclick=()=>{replacement.dataset.invoked='yes'}
+    el.replaceWith(replacement)
+  })
+  await link.click()
+  assert.equal(await action.getAttribute('data-invoked'),null)
+  await p.reload()
+  for(const attr of ['disabled','hidden','aria-disabled','data-sf-owner','data-sw-owner']){
+    await action.evaluate((n,key)=>n.setAttribute(key,'true'),attr)
+    await grip.click()
+    assert.equal(await link.count(),0,attr)
+    await p.keyboard.press('Escape')
+    await action.evaluate((n,key)=>n.removeAttribute(key),attr)
+  }
+  await action.evaluate(n=>n.after(n.cloneNode(true)))
+  await grip.click()
+  assert.equal(await link.count(),0)
+  await p.keyboard.press('Escape')
+  await action.first().click()
+  await plain()
+  await close.click()
+
+  // A native sheet does not have to be an HTML dialog. Only restore
+  // focus here. No grid, extra close button or claim on the whole page.
+  await p.reload()
+  await action.evaluate(n=>{n.style.visibility='hidden'})
+  await grip.click()
+  assert.equal(await link.count(),0)
+  await p.keyboard.press('Escape')
+  await action.evaluate((entry:HTMLButtonElement)=>{
+    entry.style.removeProperty('visibility')
+    const old=document.querySelector('#customOverlayContainer')!
+    const shell=document.createElement('div')
+    shell.id=old.id
+    shell.hidden=true
+    shell.style.cssText='position:fixed;inset:20px auto auto 320px;z-index:350'
+    const panel=old.querySelector<HTMLElement>('#customOverlay')!
+    shell.append(panel)
+    old.replaceWith(shell)
+    const close=panel.querySelector('button')!
+    const rail=document.querySelector('#ui-bar')!
+    entry.onclick=()=>{
+      panel.dataset.overlay='characteristics'
+      rail.classList.add('gateBlur')
+      shell.hidden=false
+      close.focus()
+    }
+    close.onclick=()=>{
+      shell.hidden=true
+      requestAnimationFrame(()=>rail.classList.remove('gateBlur'))
+    }
+  })
+  await exerciseOverlay(p,'characteristics','tool',async()=>{
+    assert.equal(await styled.count(),0)
+    assert.equal(await shell.getAttribute('role'),null)
+    assert.equal(await p.locator(':modal').count(),0)
+  })
+  // Before the old mask goes away, a different owner can show the same
+  // shell. Its close should not send a stale request to the tool.
+  await grip.click()
+  await link.click()
+  await close.waitFor()
+  await shell.evaluate(async (n:HTMLElement)=>{
+    const button=n.querySelector('button')!
+    button.click()
+    await Promise.resolve()
+    n.hidden=false
+    n.setAttribute('data-sf-owner','other')
+    button.focus()
+  })
+  await settle(p)
+  await close.click()
+  await grip.waitFor()
+  await settle(p)
+  assert.equal(await grip.evaluate(el=>el.matches(':focus')),false)
+
+  // Even the same node and key do not identify a re-opened native dialog.
+  await p.reload()
+  await open()
+  await panel.evaluate(n=>{
+    n.dataset.overlay='characteristics'
+    n.parentElement!.setAttribute('open','')
+  })
+  await settle(p)
+  assert.equal(await styled.count(),1)
+  await shell.evaluate((node:HTMLDialogElement)=>{
+    node.close()
+    node.showModal()
+  })
+  await plain()
+  await close.click()
+  await grip.waitFor()
+  await open()
+  await panel.evaluate(n=>{n.dataset.overlay='detail'})
+  await plain()
+  await panel.evaluate(n=>{n.dataset.overlay='characteristics'})
+  await plain()
+  await close.click()
+  await grip.waitFor()
+  assert.ok(!await grip.evaluate(el=>el.matches(':focus')))
+
+  await open()
+  await p.locator('#passages').evaluate(n=>n.setAttribute('data-sw-owner','other'))
+  await plain()
+  await p.locator('#passages').evaluate(n=>n.removeAttribute('data-sw-owner'))
+  await plain()
+  await close.click()
+  await grip.waitFor()
+
+  // Inline tools may be withdrawn or collectively claimed by another owner.
+  await open()
+  await close.evaluate(n=>n.after(n.cloneNode(true)))
+  await plain()
+  await close.last().evaluate(n=>n.remove())
+  await plain()
+  await close.click()
+  await grip.waitFor()
+  await open()
+  await panel.evaluate(n=>n.setAttribute('data-sf-owner','other'))
+  await plain()
+  await panel.evaluate(n=>n.removeAttribute('data-sf-owner'))
+  await plain()
+  await close.click()
+  await grip.waitFor()
+  await open()
+  await close.evaluate(n=>n.setAttribute('disabled',''))
+  await plain()
+  await close.evaluate(n=>n.removeAttribute('disabled'))
+  await p.keyboard.press('Escape')
+  await grip.waitFor()
+
+  // The original closer hands focus elsewhere. Late mask release must not
+  // redirect it back to the tool, or leave a cover on the new page.
+  await open()
+  await close.evaluate(n=>n.addEventListener('click',()=>document.querySelector<HTMLElement>('.pack button')!.focus(),{once:true}))
+  await close.click()
+  await grip.waitFor()
+  assert.ok(await p.locator('.pack button').evaluate(el=>el.matches(':focus')))
+  await open()
+  await p.locator('a[href="#next"]').evaluate((el:HTMLAnchorElement)=>el.click())
+  await grip.waitFor()
+  assert.ok(await p.locator('h1').evaluate(el=>el.matches(':focus')))
+  assert.equal(await styled.count(),0)
+  await exerciseOverlay(p,'characteristics','tool')
+
+  // Losing the source must leave a real modal usable. pagehide releases
+  // our styles and listeners, never the original control or close callback.
+  await open()
+  await action.evaluate(n=>n.remove())
+  await plain()
+  await close.click()
+  await grip.waitFor()
+  await p.reload()
+  await open()
+  await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})))
+  assert.equal(await styled.count(),1)
+  await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')))
+  await plain()
+  assert.equal(await grip.count(),0)
+  await close.click()
+  await action.click()
+  await plain()
+  await close.click()
+}
