@@ -9,6 +9,7 @@ export interface Tools {
   anchor: HTMLButtonElement
   returnTarget?: () => HTMLElement
   parent: HTMLElement
+  root?:ShadowRoot
   actions: Partial<Record<'character'|'items'|'journal'|'places', (origin: HTMLButtonElement) => void>>
     & {settings:(origin:HTMLButtonElement)=>void}
   available?: (name:keyof Tools['actions']) => boolean
@@ -19,7 +20,7 @@ const owners = new WeakMap<HTMLButtonElement, () => void>()
 export function mountEdge(layer: typeof createLayer, store: PreferenceStore, tools: Tools) {
   const {anchor} = tools
   owners.get(anchor)?.()
-  const host = layer(anchor.ownerDocument, css, tools.parent)
+  const host = layer(anchor.ownerDocument, css, tools.parent, tools.root)
   const app = createApp(Edge,{store,tools,motion:host.motion})
   function dispose() {
     if (owners.get(anchor)!==dispose) return
@@ -29,7 +30,7 @@ export function mountEdge(layer: typeof createLayer, store: PreferenceStore, too
   owners.set(anchor,dispose)
   try {
     const view=app.mount(host.slot)
-    return Object.assign(dispose,{refresh(){
+    return Object.assign(dispose,{setBlocked(blocked:boolean){host.slot.hidden=blocked},refresh(){
       if(owners.get(anchor)===dispose && 'refresh' in view && typeof view.refresh==='function')view.refresh()
     }})
   } catch (e) { dispose(); throw e }

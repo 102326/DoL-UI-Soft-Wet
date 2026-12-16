@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {checkWardrobeEdges} from './wardrobe-edges.mts'
+import {checkWell} from './ink-check.mts'
 
 const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 
@@ -125,6 +126,17 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   const sheet=page.getByRole('dialog',{name:'套装详情'})
   await sheet.waitFor()
   await stable()
+  await checkWell(picker)
+  // A second author may put their own labelled select under the same region.
+  // It keeps the source appearance and never inherits the new input well.
+  assert.ok(await picker.evaluate(n=>{
+    const label=document.createElement('label')
+    label.dataset.sfOwner='independent'
+    const select=label.appendChild(document.createElement('select'))
+    n.closest('#listoutfits')!.append(label)
+    try{return !getComputedStyle(select).boxShadow.includes('inset')}
+    finally{label.remove()}
+  }))
   assert.ok(await rows.first().evaluate(a=>!!a.closest('[inert]')))
   await picker.selectOption({label:'巡夜'})
   assert.equal(await outfits.locator('output').textContent(),'返航夹克 · 值班背心')

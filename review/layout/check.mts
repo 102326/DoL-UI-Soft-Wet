@@ -6,6 +6,7 @@ import {checkReading} from './reading.mts'
 import {checkDismissal,checkShopTaps} from './input-check.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
+import {checkSettingsRoot,checkInk} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
@@ -36,6 +37,12 @@ try {
   console.log('PASS sheets: in-flight returns, page ownership, background recovery and retired wardrobe controls')
   await taps.close()
   console.log('PASS desk: immediate dismissal, independent next tap and native item hits at both phone widths')
+  // The item test intentionally ends with its grip hidden in preferences.
+  const ink=await deskPage()
+  await checkSettingsRoot(ink,url)
+  await checkInk(ink,url)
+  console.log('PASS ink: shared modal root, independent slots, focus, scales and segments at seven sizes')
+  await ink.close()
   const page=await deskPage()
   await page.addInitScript(()=>{
     const read=Storage.prototype.getItem

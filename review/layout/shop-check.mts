@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
+import {checkWell} from './ink-check.mts'
 
 export async function checkShop(page:Page,shot:(name:string)=>Promise<unknown>){
   const size=(width:number,height:number)=>page.setViewportSize({width,height})
@@ -42,9 +43,12 @@ export async function checkShop(page:Page,shot:(name:string)=>Promise<unknown>){
   assert.equal(await page.locator('#log').textContent(),'选看 2　试穿 0')
   await shot('shop-wide')
   const live=await detail.locator('canvas').elementHandle()
+  await checkWell(search)
+  await checkWell(color)
   await color.selectOption({label:'松针'})
   // Rotation while editing must not take the keyboard away for a sheet.
   await search.focus()
+  assert.ok(await search.evaluate(n=>getComputedStyle(n).outlineStyle==='solid'))
   await search.evaluate(n=>(n as HTMLInputElement).setSelectionRange(1,2))
   const editing=await search.elementHandle()
   async function typing(){

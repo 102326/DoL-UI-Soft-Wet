@@ -34,6 +34,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
   edgeSlot.dataset.swNextTools=''
   // The native bar stacks at 300. A left-docked grip must still receive taps.
   edgeSlot.style.cssText='position:relative;z-index:301'
+  // Older hosts ignore the optional root and still mount isolated layers.
+  const root=edgeSlot.appendChild(document.createElement('div')).attachShadow({mode:'open'})
   const style=document.createElement('style')
   const undo:(()=>void)[]=[]
   function release(){
@@ -75,7 +77,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         opener.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))return opener
       return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
     }
-    const settings=mountSettings(host.createDialog,opener,store,{returnTarget,reading(panel){
+    const settings=mountSettings(host.createDialog,opener,store,{root,returnTarget,reading(panel){
       const page=currentPassage(passages)
       if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)
@@ -91,12 +93,12 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const view=overview(host,nodes,layoutChanged,()=>pages.some(page=>page.engaged()))
     undo.push(view.leave)
     const overlays=nativeOverlays(nodes,blocked=>{
-      edgeSlot.hidden=blocked
+      edge.setBlocked(blocked)
       view.refresh(blocked)
     })
     undo.push(overlays.leave)
     const edge=mountEdge(host.createLayer,store,{
-      anchor:opener,parent:edgeSlot,returnTarget,
+      anchor:opener,parent:edgeSlot,root,returnTarget,
       actions:{
         settings:settings.openFrom,
         character:origin=>overlays.open('character',origin),

@@ -2,27 +2,30 @@ export { mountGraphic, fragment } from './graphics'
 import { surfaceMotion, type Entrance } from './motion'
 
 // This layer knows about the browser, not Vue, preferences or the game.
-export function createLayer(doc: Document, css: string, parent: HTMLElement = doc.body) {
-  const container = doc.createElement('div')
-  const root = container.attachShadow({ mode: 'open' })
+export function createLayer(doc: Document, css: string, parent: HTMLElement = doc.body, shared?: ShadowRoot) {
+  // A supplied root belongs to the caller. Each layer owns only its slot,
+  // stylesheet and motion, including when disposed before its siblings.
+  const root = shared ?? doc.createElement('div').attachShadow({ mode: 'open' })
+  if (root.ownerDocument!==doc || root.mode!=='open') throw new Error('Expected a local open root')
   const style = doc.createElement('style')
   style.textContent = css
   const slot = doc.createElement('div')
   root.append(style, slot)
-  parent.append(container)
+  if (!shared) parent.append(root.host)
   const motion = surfaceMotion(slot)
   return {
     slot, motion,
     dispose() {
       motion.stop()
-      container.remove()
+      if (!shared) root.host.remove()
+      else { slot.remove(); style.remove() }
     }
   }
 }
 
 export function createDialog(doc: Document, css: string, labelId: string, cancel: () => void,
-                             closed: () => void, effect: Entrance) {
-  const layer = createLayer(doc, css)
+                             closed: () => void, effect: Entrance, shared?: ShadowRoot) {
+  const layer = createLayer(doc, css, doc.body, shared)
   const panel = doc.createElement('dialog')
   panel.setAttribute('aria-labelledby', labelId)
   layer.slot.append(panel)
@@ -49,12 +52,15 @@ export function createDialog(doc: Document, css: string, labelId: string, cancel
   function finish() {
     if (!trigger) return
     const target = trigger
+    // A native close queues its notification. The user can already have
+    // moved elsewhere by the time it reaches us.
+    const restore = panel.open || !doc.activeElement || doc.activeElement===doc.body
     trigger = undefined
     closing = false
     layer.motion.stop()
     try { closed() } finally {
-      if (panel.open) panel.close()
-      if (!panel.open && target.isConnected) target.focus({preventScroll:true})
+      if (!trigger && panel.open) panel.close()
+      if (restore && !trigger && !panel.open && target.isConnected) target.focus({preventScroll:true})
     }
   }
   // Native close events are queued and can arrive after another showModal().

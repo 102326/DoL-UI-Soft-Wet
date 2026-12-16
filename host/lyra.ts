@@ -61,9 +61,9 @@ export function gameSurfaces(win:Lyra) {
     update()
     return ()=>{disclosures.delete(request);update()}
   }
-  const modal:typeof createDialog=(doc,css,label,cancel,closed,effect)=>{
+  const modal:typeof createDialog=(doc,css,label,cancel,closed,effect,root)=>{
     function detach(){stack.delete(surface.panel);update()}
-    const surface=createDialog(doc,css,label,cancel,()=>{detach();closed()},effect)
+    const surface=createDialog(doc,css,label,cancel,()=>{detach();closed()},effect,root)
     const {show,panel,dispose}=surface
     let composing=false
     panel.addEventListener('compositionstart',()=>{composing=true})
@@ -75,7 +75,7 @@ export function gameSurfaces(win:Lyra) {
       stack.set(panel,()=>{
         const root=panel.getRootNode()
         if(!panel.open||!panel.isConnected||!(root instanceof ShadowRoot))return false
-        if(!surface.closing && !root.host.contains(doc.activeElement))return false
+        if(!surface.closing && (doc.activeElement!==root.host || !panel.contains(root.activeElement)))return false
         if(!composing && !surface.closing)cancel()
         return true
       })

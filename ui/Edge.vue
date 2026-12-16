@@ -173,7 +173,9 @@ function key(e: KeyboardEvent) {
   }
 }
 function outside(e: Event) {
-  if(open.value && handle.value && !e.composedPath().includes(handle.value.getRootNode())) close()
+  if(!open.value)return
+  const path=e.composedPath()
+  if(!(handle.value && path.includes(handle.value)) && !(panel.value && path.includes(panel.value)))close()
 }
 function resize(){cancel();schedule()}
 function leave(){
@@ -208,6 +210,9 @@ function observe() {
   doc.addEventListener('scroll',schedule,{signal,capture:true,passive:true})
   doc.addEventListener('pointerdown',outside,{signal,capture:true})
   doc.addEventListener('focusin',outside,{signal,capture:true})
+  // When both ends of a focus change retarget to the same host the
+  // document doesn't receive focusin. Check the owning surface in-root too.
+  tools.root?.addEventListener('focusin',outside,{signal,capture:true})
   doc.addEventListener('toggle',schedule,{signal,capture:true})
   return ()=>{
     refreshTargets=undefined

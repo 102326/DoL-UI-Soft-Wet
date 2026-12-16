@@ -1,0 +1,81 @@
+/* Keep the native controls, including their keyboard and accessibility APIs. */
+.sw-surface {
+  & .scale {
+    display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 44px 76px 44px;
+    font-size:15px;letter-spacing:.035em;
+    & + .scale {border-top:1px solid #ffffff10}
+    & label {cursor:pointer}
+    & output {
+      display:flex;align-items:baseline;justify-content:center;color:var(--sw-ink);
+      font:500 23px/44px ui-monospace,Menlo,monospace;letter-spacing:-.03em;
+      font-variant-numeric:tabular-nums;
+    }
+    & small {font-size:13px;color:var(--sw-muted);letter-spacing:0;margin-left:4px}
+    &:focus-within output,&:active output {color:var(--sw-accent)}
+    & .step {padding:0;color:#cdd1d5;touch-action:manipulation}
+    & .step:disabled {opacity:.3}
+    & .step svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round}
+    &:has(input:disabled) :is(label,output,.track) {opacity:.46;cursor:default}
+    & .track {position:relative;grid-column:1/-1;min-width:0}
+    & input {
+      appearance:none;display:block;position:relative;cursor:pointer;touch-action:pan-y;
+      height:44px;width:100%;margin:0;padding:0;border:0;border-radius:5px;
+      background:none;accent-color:var(--sw-accent);
+    }
+    & input:disabled {cursor:default}
+    & input::-webkit-slider-runnable-track {
+      height:2px;transform:translateY(-6px);
+      background:linear-gradient(90deg,var(--sw-accent) var(--progress),#ffffff50 var(--progress));
+    }
+    & input::-webkit-slider-thumb {
+      appearance:none;width:17px;height:17px;border-radius:50%;margin-top:-7.5px;
+      background:var(--sw-accent);box-shadow:0 1px 5px #0005;
+    }
+    & input::-moz-range-track {height:2px;background:#ffffff50}
+    & input::-moz-range-progress,& input::-moz-range-thumb {background:var(--sw-accent)}
+    /* Native thumb travel ends at half a diameter from either end. */
+    & .indices {pointer-events:none;display:flex;justify-content:space-between;position:absolute;inset:24px 8.5px 0}
+    & i {width:1px;height:5px;background:#fff4}
+    & i.major {height:9px;background:#fff7}
+    & .indices b {
+      position:absolute;top:3px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);
+      background:#242528;border:1px solid #dbdedf;box-shadow:0 0 0 2px #242528;
+    }
+    & .track:has(input:active) i {background:var(--sw-accent)}
+  }
+  & .toggle {
+    display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+    font-size:15px;min-height:68px;gap:12px;border-top:1px solid var(--sw-rule);
+    & input {
+      flex:none;appearance:none;cursor:inherit;margin:0;width:47px;height:24px;border-radius:3px;
+      border:1px solid #ffffff66;padding:3px;background:#12151999;
+    }
+    & input::before {content:'';display:block;width:13px;height:16px;border-radius:1px;background:#c3c7cb}
+    & input:checked {border-color:var(--sw-accent);background:var(--sw-tint)}
+    & input:checked::before {margin-inline-start:auto;background:var(--sw-accent)}
+  }
+  & .segments {
+    display:flex;min-width:0;gap:2px;padding:2px;
+    border:1px solid #ffffff26;border-radius:6px;background:#07090b63;box-shadow:inset 0 1px 4px #0003;
+    & label {
+      position:relative;flex:1;display:grid;place-items:center;min-width:44px;min-height:44px;
+      padding-inline:12px;cursor:pointer;border-radius:4px;white-space:nowrap;
+    }
+    & label:has(:checked) {
+      color:var(--sw-accent);background:var(--sw-tint);font-weight:600;
+      box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sw-accent) 43%,transparent);
+    }
+    & input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:inherit}
+    & label:has(:focus-visible) {outline:2px solid var(--sw-accent);outline-offset:-2px}
+  }
+  & .toggle:has(:disabled),& .segments label:has(:disabled) {opacity:.55;cursor:default}
+  & .toggle input:focus-visible,& .scale input:focus-visible {outline:2px solid var(--sw-accent);outline-offset:1px}
+  @media(hover:hover) {
+    & .segments label:not(:has(:disabled,:checked)):hover,& .step:enabled:hover {background-color:#ffffff0c;color:var(--sw-accent)}
+  }
+  @media(forced-colors:active) {
+    & .toggle input,& .scale input {appearance:auto}
+    & .toggle input::before,& .indices {display:none}
+    & .segments label:has(:checked) {outline:1px solid Highlight}
+  }
+}

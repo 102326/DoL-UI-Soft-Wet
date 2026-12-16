@@ -10,13 +10,15 @@ import css from './settings.css?inline'
 const bindings = new WeakMap<HTMLButtonElement, () => void>()
 
 export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore,
-  {dress, returnTarget, reading, exitMs=0}: {
+  {dress, returnTarget, reading, exitMs=0, root}: {
+    root?:ShadowRoot
     exitMs?:number
     dress?:DressSheet; returnTarget?:()=>HTMLElement; reading?:(panel:HTMLDialogElement)=>ReadingPreview|undefined
   } = {}) {
   bindings.get(trigger)?.()
   const surface = createSurface(trigger.ownerDocument, css, 'heading', close, unmount,
-    {enterMs:140, exitMs, y:6})
+    {enterMs:140, exitMs, y:6},root)
+  surface.panel.classList.add('settings')
   const initial = shallowRef(store.read())
   const preview = shallowRef<ReadingPreview>()
   function leave(){
