@@ -27,9 +27,11 @@
   font-size:var(--swn-font);
   line-height:var(--swn-line);
   & > p + p {margin-block-start:var(--swn-gap)}
-  /* Keep the native link on its own line. Exclude groups, inline links
-     and buttons customised by another author. */
-  & > br + a:is(
+  /* A wrapped passage may leave a hidden, empty insertion point after
+     the break. A populated or visible zone still owns that line. */
+  & > :is(br, :where(
+    #passage-content > br + div#beforeLinkZone:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
+  )) + a:is(
     [class="link-internal macro-link"],[class="macro-link link-internal"]
   )[data-passage][tabindex][role=link]:has(+ br):not(
     [id],[hidden],[inert],[aria-disabled],[style],:has(*)

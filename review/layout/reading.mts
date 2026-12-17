@@ -205,6 +205,34 @@ export async function checkReading(page:Page, out:string) {
   await clear()
   assert.equal(await css('#passage-content'),8)
   assert.ok(await link.evaluate(a=>a===document.querySelector('#passage-content a[data-passage="harbor"]')))
+  // The mixed Lyra page places an empty insertion point between the line
+  // break and the same standalone link. Do not claim a populated zone.
+  const linkSize=()=>link.evaluate(a=>({font:getComputedStyle(a).fontSize,height:a.getBoundingClientRect().height}))
+  const regular=await linkSize()
+  assert.ok(regular.font==='16px' && regular.height>=44)
+  const zone=await link.evaluateHandle(a=>{
+    const slot=document.createElement('div')
+    slot.id='beforeLinkZone'
+    slot.style.display='none'
+    a.before(slot)
+    return slot
+  })
+  assert.deepEqual(await linkSize(),regular,'The empty insertion point must not turn the option into prose')
+  await read()
+  const ease=await page.addStyleTag({content:'#passage-content > a[data-passage="harbor"] {transition:all 200ms}'})
+  await font.fill('120')
+  await slider('按钮大小').fill('130')
+  await frames()
+  assert.equal((await linkSize()).font,'20.8px')
+  await action('放弃更改').click()
+  await close()
+  assert.deepEqual(await linkSize(),regular)
+  await ease.evaluate(n=>n.parentNode!.removeChild(n))
+  await zone.evaluate(n=>n.append(document.createElement('button')))
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await zone.evaluate(n=>{n.replaceChildren();n.style.display='block'})
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await zone.dispose()
   await link.dispose()
   await page.locator('a[href="#next"]').tap()
   assert.equal(await body.count(),0)
