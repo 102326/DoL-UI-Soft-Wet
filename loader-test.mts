@@ -11,7 +11,7 @@ import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
-import { exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
+import { checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -506,6 +506,8 @@ try{
     await modal.waitFor({state:'hidden'})
     if(overlayTest){
       await surveyOverlays(p,check,['saves','feats'])
+      await checkTitleFooter(p)
+      check('Title: name field fits, Loader and export reminder controls hit separately at 390 and 320 px')
       check('Title: original save and achievement entries returned focus without using any slot')
       await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
       await p.locator('#passage-start2').waitFor()

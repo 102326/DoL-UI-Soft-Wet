@@ -13,6 +13,13 @@
   &::placeholder {color:#b4b7bc}
   &:focus {border-color:var(--swn-accent);outline:1px solid var(--swn-accent);outline-offset:0}
 }
+/* The native 15em minimum plus padding can exceed the title column. */
+@media (max-width:870px) {
+  #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #settingsExit >
+  input#textbox-savename.macro-textbox[type="text"]:not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
+    box-sizing:border-box;min-width:0;max-width:100%;
+  }
+}
 /* Only scale the middle zone when MapleBirch splits the passage. Never
    apply the percentage to both the parent and the text inside it. */
 #story > #passages[data-sw-next] > .passage:where(:not(:has(> #passage-content))),

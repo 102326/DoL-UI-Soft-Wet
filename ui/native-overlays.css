@@ -1,3 +1,12 @@
+/* The Loader's fixed title shortcut sits above the full-width window.
+   Keep its line clear of the last controls, even when scrolled to the end. */
+@media (max-width:870px) {
+  body:has(> div#startBannerModLoaderGui:not([hidden],.hidden,[data-sf-owner],[data-sw-owner]))
+  #passages[data-sw-next][data-swn-window] > #passage-start:not(.passage-out) {
+    --swn-loader-room:calc(2rem + 8px);
+  }
+}
+
 /* The tabbed window is part of the passage. Keep the native sidebar live
    beside it on desktop. On a phone the native left offset assumes a rail
    that still fits, which fails once text size is increased. */
@@ -14,7 +23,7 @@
   & > div#customOverlay:not(.hidden) {
     position:absolute;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
     inset:max(var(--frame),var(--swn-version-room,0px),env(safe-area-inset-top)) max(var(--frame),env(safe-area-inset-right))
-      max(var(--frame),env(safe-area-inset-bottom)) max(var(--frame),env(safe-area-inset-left));
+      max(var(--frame),var(--swn-loader-room,0px),env(safe-area-inset-bottom)) max(var(--frame),env(safe-area-inset-left));
     box-sizing:border-box;width:auto;height:auto;margin:auto;max-width:1000px;
     background:rgb(var(--swn-window));border:1px solid #dce7ff1b;border-radius:18px;box-shadow:0 12px 48px #0005;
     @supports (backdrop-filter:blur(1px)) {

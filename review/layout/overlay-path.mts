@@ -123,6 +123,40 @@ export async function switchTabbedOverlay(p:Page){
   assert.ok(await social.evaluate(n=>n.matches(':focus')))
 }
 
+// The Loader banner is outside the passage. A panel can fit the viewport
+// perfectly while the banner still intercepts the last row of options.
+export async function checkTitleFooter(p:Page){
+  await exerciseOverlay(p,'saves','rail',async()=>{
+    const area=p.locator('#customOverlayContent')
+    await area.locator('input[id^="radiobutton-savedetailsexportedfrequency-"]').first().waitFor({state:'attached'})
+    const problems:string[]=[]
+    for(const [width,height] of [[390,844],[320,480]] as const){
+      await p.setViewportSize({width,height})
+      await p.locator('#story').evaluate(async node=>{
+        const slide=node.getAnimations().filter(a=>a instanceof CSSTransition && a.transitionProperty==='margin-left')
+        await Promise.allSettled(slide.map(a=>a.finished))
+      })
+      const result=await area.evaluate(async container=>{
+        const banner=document.getElementById('startBannerModLoaderGui')!
+        const name=document.querySelector<HTMLInputElement>('#passage-start #settingsExit > #textbox-savename')!
+        const hit=(n:Element)=>{
+          const box=n.getBoundingClientRect()
+          return n.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
+        }
+        container.scrollTop=container.scrollHeight
+        await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
+        const options=container.querySelectorAll('input[id^="radiobutton-savedetailsexportedfrequency-"]')
+        const field=name.getBoundingClientRect(),row=name.parentElement!.getBoundingClientRect()
+        return {banner:hit(banner),options:options.length>0 && [...options].every(hit),
+          nameFits:field.width>0 && field.left>=row.left-1 && field.right<=row.right+1}
+      })
+      for(const [what,ok] of Object.entries(result))if(!ok)problems.push(width+'px '+what)
+    }
+    assert.deepEqual(problems,[],'Title controls covered or too wide: '+problems.join(', '))
+    await p.setViewportSize({width:1280,height:800})
+  })
+}
+
 export async function surveyOverlays(p:Page,report:(note:string)=>void,
   kinds:readonly Kind[]=['journal','characteristics','social','feats']){
   const missing=new Set<Kind>()
