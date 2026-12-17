@@ -37,6 +37,8 @@
     display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
     min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;
     font-size:var(--swn-action);line-height:1.45;
+    /* Let the font and its em-based padding follow the same trial as the text. */
+    &:where(.passage[data-swn-trial] *) {transition-property:opacity,transform}
   }
 }
 /* Trial only. The host normally eases every style change for 200 ms. Keep
@@ -46,7 +48,12 @@
 }
 #story > #passages[data-sw-next] > .passage[data-swn-trial] {
   transition-property:opacity,transform;
-  padding-block-end:100dvh;overflow-anchor:none;
+  overflow-anchor:none;
+}
+/* Keep trial space off the passage. Its native transition resumes as soon
+   as the trial ends and would animate a whole screen of padding away. */
+#story > #passages[data-sw-next]:has(> .passage[data-swn-trial]) {
+  padding-block-end:100dvh;
 }
 @media(max-width:760px) {
   html:has(> body > #story > #passages[data-sw-next] > .passage[data-swn-trial]) {overflow-y:hidden}

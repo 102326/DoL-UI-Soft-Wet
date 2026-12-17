@@ -161,6 +161,7 @@ export async function checkLiveReading(p:Page) {
   await p.setViewportSize({width:390,height:700})
   await settleRail(p)
   const saved=await stored()
+  const initialLink=await link()
   await opener.click()
   await modal.locator('.reading-sheet').waitFor()
   const first=await sample()
@@ -183,6 +184,11 @@ export async function checkLiveReading(p:Page) {
   await p.keyboard.press('Escape')
   await modal.waitFor({state:'hidden'})
   assert.equal(await current.getAttribute('data-swn-trial'),null)
+  // A fading extra viewport of scroll space shifts the page during the next rail toggle.
+  const shrinking=await current.evaluate(root=>[root,root.parentElement!].some(el=>
+    el.getAnimations().some(a=>a instanceof CSSTransition && a.transitionProperty==='padding-bottom')))
+  assert.equal(shrinking,false,'Trial space must be gone when the settings window closes')
+  assert.deepEqual(await link(),initialLink,'The original option must regain its size on discard')
   assert.equal(await stored(),saved)
   assert.ok((await link()).same && await opener.evaluate(e=>e.matches(':focus')))
   assert.ok(Math.abs((await sample()).font-first.font)<.01)

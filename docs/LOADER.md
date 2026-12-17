@@ -2,7 +2,13 @@
 
 **当前证据**　2026-12-18，DoL 0.5.12.13、ModLoader 2.101.1。家庭 Windows 用隔离 Chrome 159.0.8154.59 和标准 HTML，平板用隔离 Lyra 与 WebView 158.0.8127.92。从原生管理器导入，重载后核对顺序、IndexedDB 中的 ZIP、入口成员和脚本缓存。尺寸均为 CSS 像素。
 
-0.0.24 在 Windows 通过 `--overlays`。`--layout` 在退出试读后侧栏开关前后的正文高度断言失败。0.0.23 在同一 Chrome 上也复现，移除和切回内置框架的成功记录来自此前的 Chrome 158。扩展、商店、衣柜和回合沿用 0.0.21。
+Windows 0.0.25 已验 `--layout`、`--reading` 和 `--overlays`。平板仍为 0.0.24。扩展、商店、衣柜和回合沿用 0.0.21。
+
+## 退出正文试读
+
+0.0.23 和 0.0.24 在退出试读后，原版正文用 200 ms 收回整屏留白。0.0.24 上快速开关侧栏，正文高度从 927.38 变为 677.44 px。调整按钮大小后取消，独立选项的字号和内边距也会滞后。
+
+0.0.25 把临时空间留在正文外层，独立选项仅在试读时跟随排版即时调整。390×700 下，按 Esc、切到快捷工具、关闭和稳定后，正文均高 677.44 px，选项均高 44 px。[试读回归](../review/layout/survey.mts)检查取消后的原节点、字号和高度，[侧栏回归](../review/layout/rail.mts)仍逐项比较前后的正文位置与大小。
 
 ## 平板混装与原生窗口
 
@@ -55,8 +61,8 @@
 
 | 隔离预览文件 | SHA-256 |
 | --- | --- |
+| `SoftWetNext-0.0.25.mod.zip` | `53b2103c94fff74c9c2b50c0b86e18a52fdcb94c2be6079ba46e9f7ae452c3d8` |
 | `SoftWetNext-0.0.24.mod.zip` | `b173938a0b59cea5594d2a419c4b20914e378dbadade691a1f917760c2a3bfa1` |
-| `SoftWetNext-0.0.23.mod.zip` | `be5c907b3abf01e066d69d1e010f559d43255422debdc2508e752a29d2f63c48` |
 | `StoneFreeNext-0.1.6.mod.zip` | `01e7fd277c39559fc725a73771b9aea091f5cc60886e0d1299f6f583c8e0cb61` |
 | `SFTravelNotes-0.0.2.mod.zip` | `9afadfc3353294e78b09d1609708fa624e7fcf1b997bff83b968025dfc9f86dd` |
 | `SFPlainReader-0.0.2.mod.zip` | `12b586ef4b85151452ac5c6601a357c32144537c24db6b58ac8aa909b2e70258` |
