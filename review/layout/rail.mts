@@ -6,7 +6,7 @@ import type {Page} from 'playwright'
 const settle=(p:Page)=>p.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 const canvases='#story-caption :is(#canvasSkybox,#sidebar-img-container) canvas'
 
-// Lyra can deliver the caption and all three layers while the native bar is
+// A launcher can deliver the caption and all three layers while the native bar is
 // still hidden. Revealing it need not send a passage or window resize event.
 export async function checkHiddenStart(p:Page){
   await p.addInitScript(()=>{

@@ -247,5 +247,5 @@ export async function checkEdge(browser: Browser, url: string, dist: string) {
   assert.equal(await panel.count(),0)
   assert.deepEqual(errors,[])
   await page.close()
-  console.log('PASS B: real controls, geometry, tap, swipe, drag, touchCancel, keyboard, reload, hide, restore and release')
+  console.log('PASS edge grip: real controls, geometry, tap, swipe, drag, touchCancel, keyboard, reload, hide, restore and release')
 }

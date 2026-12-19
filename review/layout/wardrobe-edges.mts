@@ -36,6 +36,42 @@ export async function visibleCoat(page:Page,marks?:{width:number;height:number})
   },{bytes:clip.toString('base64'),marks})
 }
 
+// Reproduce only the three Thalia passage zones, without a game save.
+export async function checkWrappedWardrobe(page:Page){
+  const stage=page.locator('#passage-wardrobe')
+  const original=await stage.evaluateHandle(root=>{
+    const list=root.querySelector('#listoutfits')!
+    const zones=['header','content','footer'].map(id=>{
+      const n=document.createElement('div')
+      n.id='passage-'+id
+      return n
+    })
+    zones[1]!.append(...root.childNodes)
+    root.append(...zones)
+    return list
+  })
+  await settle(page)
+  const body=stage.locator(':scope > #passage-content')
+  assert.equal(await body.evaluate(n=>getComputedStyle(n).display),'grid','Thalia wardrobe uses only its content area')
+  assert.equal(await stage.locator('[data-swn-wardrobe-tools]').count(),1)
+  assert.ok(await original.evaluate(n=>n.isConnected && n.parentElement?.id==='passage-content'))
+  const footer=stage.locator(':scope > #passage-footer')
+  await footer.evaluate(n=>n.id='other-footer')
+  assert.equal(await stage.locator('[data-swn-wardrobe-tools]').count(),0,'unknown wrapper keeps native layout')
+  await stage.locator('#other-footer').evaluate(n=>n.id='passage-footer')
+  await body.locator('[data-swn-wardrobe-tools]').waitFor()
+  await body.locator('#wardrobeLinks').evaluate(n=>n.id='unknown-parts')
+  assert.equal(await stage.locator('[data-swn-wardrobe-tools]').count(),0)
+  await body.locator('#unknown-parts').evaluate(n=>n.id='wardrobeLinks')
+  await body.locator('[data-swn-wardrobe-tools]').waitFor()
+  await body.evaluate(n=>n.setAttribute('data-sf-owner','foreign'))
+  assert.equal(await stage.locator('[data-swn-wardrobe],[data-swn-wardrobe-tools]').count(),0)
+  await body.evaluate(n=>n.removeAttribute('data-sf-owner'))
+  await body.locator('[data-swn-wardrobe-tools]').waitFor()
+  assert.ok(await original.evaluate(n=>n===document.getElementById('listoutfits')))
+  await original.dispose()
+}
+
 async function restoredWardrobe(page:Page){
   // Mount while a parent hides the entire passage. No outfit mutation or
   // window resize follows when the loader reveals the existing controls.
@@ -106,6 +142,7 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
   await page.reload()
   await wardrobe.waitFor()
   await restoredWardrobe(page)
+  await checkWrappedWardrobe(page)
   await page.reload()
   await parts.getByText('外套',{exact:true}).tap()
   const canvases=await page.locator('#img canvas').elementHandles()

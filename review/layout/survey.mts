@@ -93,7 +93,7 @@ export async function checkSettingsReturn(p:Page){
       await modal.waitFor({state:'hidden'})
       previous=scale
     }
-    await p.waitForFunction(n=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage')!).fontSize)-n)<.01,scale*.16)
+    await p.waitForFunction(n=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > #passage-content')!).fontSize)-n)<.01,scale*.16)
     const hit=await railHit(p,'enhanced')
     assert.equal(hit.stowed,false)
     assert.ok(hit.label && !hit.interactive,'expected the native fixed label')
@@ -136,17 +136,20 @@ export async function checkSettingsReturn(p:Page){
 export async function checkLiveReading(p:Page) {
   const opener=p.locator('#sw-next-settings')
   const current=p.locator('#passages > .passage')
-  // Playwright's :has() searches descendants. Check the adjacent sibling in
-  // the browser so the assertion uses the same CSS relation as the product.
-  const option=current.locator(':scope > br + a.link-internal.macro-link[data-passage]')
+  const content=current.locator(':scope > #passage-content')
+  const option=content.locator(':scope > a.link-internal.macro-link[data-passage]')
   assert.equal(await option.count(),1)
-  assert.ok(await option.evaluate(a=>a.matches(':has(+ br)')))
+  assert.ok(await option.evaluate(a=>a.matches(
+    'br + #beforeLinkZone:empty + [data-link-zone-position="-1"]:empty + [data-link-zone-position="0"]:empty + a:has(+ br)')))
+  const outside=()=>current.locator(':scope > #passage-header, :scope > #passage-footer')
+    .evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).fontSize))
+  assert.deepEqual(await outside(),['16px','16px'])
   const original=await option.elementHandle()
   assert.ok(original)
   const modal=p.getByRole('dialog',{name:'界面设置'})
   const font=modal.getByRole('slider',{name:'正文字号'})
   const controls=modal.getByRole('slider',{name:'按钮大小'})
-  const sample=()=>current.evaluate(root=>{
+  const sample=()=>content.evaluate(root=>{
     const t=[...root.childNodes].find(n=>n instanceof Text && n.data.trim())
     if(!t)throw Error('Expected an unwrapped native text run')
     const r=document.createRange()
@@ -171,15 +174,16 @@ export async function checkLiveReading(p:Page) {
   const heights:number[]=[]
   for(const n of [50,75,100,120,150]){
     await font.fill(String(n))
-    await p.waitForFunction(n=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage')!).fontSize)-n*.16)<.01,n)
+    await p.waitForFunction(n=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > #passage-content')!).fontSize)-n*.16)<.01,n)
     const actual=await sample()
     const hit=await link()
     heights.push(hit.height)
     assert.ok(Math.abs(actual.y-first.y)<=2 && actual.y>=0)
-    assert.ok(hit.same && hit.height>=44 && hit.font===16)
+    assert.ok(hit.same && hit.height>=44 && hit.font===16,JSON.stringify(hit))
+    assert.deepEqual(await outside(),['16px','16px'])
   }
   await controls.fill('130')
-  await p.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > br + a[data-passage]')!).fontSize)-20.8)<.01)
+  await p.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > #passage-content > a[data-passage]')!).fontSize)-20.8)<.01)
   assert.equal((await sample()).font,24)
   await p.keyboard.press('Escape')
   await modal.waitFor({state:'hidden'})

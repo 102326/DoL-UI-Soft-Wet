@@ -6,6 +6,7 @@ const labels={
   social:/^(SOCIAL|社交)$/i,
   journal:/^(JOURNAL|日志|日誌)$/i,
   feats:/^(FEATS|成就)$/i,
+  options:/^选项$/,
   saves:/^(SAVES|存档|存檔)$/i
 }
 type Kind=keyof typeof labels
@@ -189,4 +190,93 @@ export async function surveyOverlays(p:Page,report:(note:string)=>void,
     }
   }
   assert.equal(missing.size,0,'Unverified native windows: '+[...missing].join(', '))
+}
+
+// No writes to MapleBirch settings. Exercise its own disclosure, not
+// the neighbouring mods' actions or a copy of the settings tree.
+export async function checkMapleBirch(p:Page){
+  await exerciseOverlay(p,'options','rail',async()=>{
+    const panel=p.locator('#passages[data-swn-window=options] #customOverlay[data-overlay=options]')
+    const tab=panel.locator('#overlayTabs > button[data-translation-key="mods settings"]')
+    await tab.click()
+    const group=panel.locator('#customOverlayContent > details').filter({has:p.locator('#checkbox-optionsmaplebirchpetlocked')})
+    const summary=group.locator(':scope > summary')
+    const select=group.locator('select#lanListbox-optionsmaplebirchcharactercharartselect')
+    const original=await select.evaluateHandle(n=>n)
+    await p.setViewportSize({width:320,height:700})
+    try{
+      assert.equal(await summary.textContent(),'秋枫白桦框架')
+      assert.ok(await select.isVisible())
+      await summary.tap()
+      await select.waitFor({state:'hidden'})
+      await summary.press('Enter')
+      await select.waitFor()
+      assert.ok(await select.evaluate((n,before)=>n===before && n instanceof HTMLSelectElement && n.options.length>0,original))
+      assert.ok(await panel.evaluate(n=>{
+        const body=n.querySelector('#customOverlayContent')!
+        const tab=n.querySelector('#overlayTabs > .tab-selected')!
+        const close=n.querySelector('.customOverlayClose')!.getBoundingClientRect()
+        return body.scrollWidth<=body.clientWidth+1 && tab.getBoundingClientRect().height>=44 &&
+          close.width>=44 && close.height>=44 && close.right<=innerWidth
+      }))
+    }finally{await original.dispose()}
+  },button=>button.tap())
+  await p.setViewportSize({width:1280,height:800})
+}
+
+// Only the official ModHub package in the opt-in Thalia session. Do not
+// enter the market, install updates, or replace the native reload decision.
+export async function checkModHub(p:Page){
+  const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
+  const shell=p.locator('#passages[data-swn-window=modloader] #customOverlay[data-overlay=modloader]')
+  const close=shell.locator('button.customOverlayClose')
+  for(const width of [390,320]){
+    if(width===320){
+      await p.locator('#sw-next-settings').click()
+      const panel=p.locator('dialog[open]')
+      await panel.getByRole('slider',{name:'正文字号'}).fill('120')
+      await panel.getByText('界面外观',{exact:true}).click()
+      await panel.getByRole('radio',{name:'墨线',exact:true}).press('ArrowRight')
+      await panel.getByRole('switch',{name:'Acrylic 玻璃'}).uncheck()
+      await panel.locator('.save').click()
+      await panel.waitFor({state:'hidden'})
+      await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
+      await p.locator('#passage-start2').waitFor()
+      await p.locator('#overlayButtons .modhub-sidebar-entry > button').waitFor()
+    }
+    await entry.click()
+    await shell.locator('#modHubManagerControls').waitFor()
+    await p.setViewportSize({width,height:700})
+    await shell.locator('#modHubModManageContainer .modhub-list').waitFor()
+    const tabs=shell.locator('#overlayTabs')
+    assert.equal(await tabs.locator('button.modhub-core-tab').count(),5)
+    for(const [label,target] of [['模组管理','#modHubModManageContainer'],['帮助中心','#modHubHelpContainer'],['模组说明','#modHubReadmeContainer']] as const){
+      if(label!=='模组管理')await tabs.locator('button').filter({hasText:label}).click()
+      await shell.locator(target).waitFor()
+      const box=await shell.evaluate(node=>{
+        const area=node.querySelector('#customOverlayContent')!
+        const bar=node.querySelector('#overlayTabs')!
+        const close=node.querySelector('button.customOverlayClose')!
+        const rect=close.getBoundingClientRect(),panel=node.getBoundingClientRect()
+        return {left:panel.left,right:panel.right,spill:area.scrollWidth-area.clientWidth,
+          tabs:bar.scrollWidth>bar.clientWidth && bar.getBoundingClientRect().right<=rect.left,
+          close:rect.width>=44 && rect.height>=44 && close.contains(document.elementFromPoint(rect.x+22,rect.y+22)),
+          bg:getComputedStyle(node).backgroundColor,blur:getComputedStyle(node).backdropFilter}
+      })
+      console.log(width,label,box)
+      assert.ok(box.left>=6 && Math.abs(box.left-(width-box.right))<=1 && box.spill<=1 && box.tabs && box.close)
+      if(width===320)assert.deepEqual([box.bg,box.blur],['rgb(24, 43, 40)','none'])
+      else assert.notEqual(box.blur,'none')
+    }
+    await close.click()
+    await p.locator('#customOverlay[data-overlay=modloader]').waitFor({state:'hidden'})
+    const prompt=p.locator('#modHubConfirmOverlay')
+    if(await prompt.count()){
+      await prompt.getByRole('button',{name:'稍后重载',exact:true}).click()
+      await prompt.waitFor({state:'detached'})
+    }
+    assert.ok(await entry.evaluate(n=>n.matches(':focus')))
+    assert.equal(await p.locator('[data-swn-window]').count(),0)
+    await p.setViewportSize({width:1280,height:800})
+  }
 }

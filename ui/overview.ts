@@ -117,7 +117,7 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   let wasOpen=false
   // The native image may legitimately be wider than its visible aperture.
   // Size the sheet from the existing coordinate system, never canvas.width.
-  // Lyra can mount a complete but hidden rail. Only measure the native
+  // A launcher can mount a complete but hidden rail. Only measure the native
   // layout. Once the sheet is open its width belongs to the viewport.
   let width=0
   function layout(){

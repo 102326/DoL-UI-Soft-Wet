@@ -1,4 +1,4 @@
-// 0.5.12.13 schedules a department replacement even for pre-edit text.
+// Only intercept the known department replacement handler, even for pre-edit text.
 // Filtering input events only during composition leaves the previous word's
 // timer alive. Own just that timer; keep the game's normalizer and Widget.
 const known='b813553cb076ea208770de405060a4b335fc0342b306717e1fa9cfc2c4724375'

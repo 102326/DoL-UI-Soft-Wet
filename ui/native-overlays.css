@@ -21,6 +21,13 @@
     :is(.passage,#passage-footer):has(> #gameVersionDisplay) > & {--swn-version-room:1.125rem}
   }
   & > div#customOverlay:not(.hidden) {
+    /* The shell above already spans the viewport. ModHub's own offset
+       assumes the sidebar still consumes part of the shell. */
+    @media (max-width:870px) {
+      &[data-overlay=modloader]:not(.modhub-overlay-fullscreen) {
+        left:max(var(--frame),env(safe-area-inset-left))!important
+      }
+    }
     position:absolute;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
     inset:max(var(--frame),var(--swn-version-room,0px),env(safe-area-inset-top)) max(var(--frame),env(safe-area-inset-right))
       max(var(--frame),var(--swn-loader-room,0px),env(safe-area-inset-bottom)) max(var(--frame),env(safe-area-inset-left));
@@ -60,6 +67,32 @@
       & #faction-reputations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(372px,100%),1fr))}
       & #npc-relations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
       & #featsList {grid-template-columns:repeat(auto-fit,minmax(min(21em,100%),1fr))}
+    }
+  }
+}
+
+/* The MapleBirch disclosure is one of several siblings in Mod settings.
+   Keep its marker and form native, including all labels, lists and bindings. */
+#passages[data-sw-next][data-swn-window=options] #customOverlayContent
+ > details:has(> .settingsGrid #checkbox-optionsmaplebirchpetlocked)
+ > summary.settingsHeader.options {box-sizing:border-box;min-height:44px;padding-block:10px}
+
+/* ModHub owns its tab strip, drag gestures, list, help and dialogs.
+   Keep one horizontal scroller and the original close button beside it. */
+#passages[data-sw-next][data-swn-window=modloader] #customOverlay[data-overlay=modloader] > #customOverlayTitle {
+  margin:0!important;padding:6px!important;border:0;background:transparent!important;
+  & > .modhub-overlay-nav {
+    gap:4px;border:0;
+    & > #overlayTabs.tab.modhub-modloader-tabs {
+      background:transparent!important;
+      & > button.modhub-core-tab {
+        min-height:44px;border-radius:10px;
+        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+        &.tab-selected {background:color-mix(in srgb,var(--swn-accent) 13%,transparent)!important;color:var(--swn-accent)!important}
+      }
+    }
+    & > button.customOverlayClose {
+      flex-basis:44px!important;min-width:44px!important;width:44px!important;min-height:44px!important
     }
   }
 }

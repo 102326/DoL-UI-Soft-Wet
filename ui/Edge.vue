@@ -35,7 +35,7 @@ const failure = ref(false)
 const side = ref(prefs.value.edgeSide)
 const center = ref(0)
 const paint = computed(()=>({
-  ...material(prefs.value), '--sw-action-size':15*prefs.value.controls/100+'px',
+  ...material(prefs.value), '--swn-action-size':15*prefs.value.controls/100+'px',
   '--center':center.value+'px'
 }))
 type Drag = {id:number; x:number; y:number; start:number; moved:boolean}

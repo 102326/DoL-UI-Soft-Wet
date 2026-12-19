@@ -205,8 +205,7 @@ export async function checkReading(page:Page, out:string) {
   await clear()
   assert.equal(await css('#passage-content'),8)
   assert.ok(await link.evaluate(a=>a===document.querySelector('#passage-content a[data-passage="harbor"]')))
-  // The mixed Lyra page places an empty insertion point between the line
-  // break and the same standalone link. Do not claim a populated zone.
+  // The wrapped page may also have two ordered, empty insertion positions.
   const linkSize=()=>link.evaluate(a=>({font:getComputedStyle(a).fontSize,height:a.getBoundingClientRect().height}))
   const regular=await linkSize()
   assert.ok(regular.font==='16px' && regular.height>=44)
@@ -218,6 +217,17 @@ export async function checkReading(page:Page, out:string) {
     return slot
   })
   assert.deepEqual(await linkSize(),regular,'The empty insertion point must not turn the option into prose')
+  const positions=await zone.evaluateHandle(slot=>{
+    const nodes=['-1','0'].map(value=>{
+      const el=document.createElement('div')
+      el.dataset.linkZonePosition=value
+      el.style.cssText='display: none; vertical-align: top;'
+      return el
+    })
+    slot.after(...nodes)
+    return nodes
+  })
+  assert.deepEqual(await linkSize(),regular,'Thalia 0.5.13.8 must keep the standalone target independent')
   await read()
   const ease=await page.addStyleTag({content:'#passage-content > a[data-passage="harbor"] {transition:all 200ms}'})
   await font.fill('120')
@@ -228,6 +238,16 @@ export async function checkReading(page:Page, out:string) {
   await close()
   assert.deepEqual(await linkSize(),regular)
   await ease.evaluate(n=>n.parentNode!.removeChild(n))
+  await positions.evaluate(([first])=>first!.append(document.createElement('button')))
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await positions.evaluate(([first,last])=>{first!.replaceChildren();last!.style.display='block'})
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await positions.evaluate(([,last])=>{last!.style.display='none';last!.dataset.sfOwner='other'})
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await positions.evaluate(([,last])=>{delete last!.dataset.sfOwner; last!.dataset.linkZonePosition='1'})
+  assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await positions.evaluate(nodes=>nodes.forEach(n=>n.remove()))
+  await positions.dispose()
   await zone.evaluate(n=>n.append(document.createElement('button')))
   assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
   await zone.evaluate(n=>{n.replaceChildren();n.style.display='block'})

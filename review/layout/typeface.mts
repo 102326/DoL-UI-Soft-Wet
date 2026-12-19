@@ -12,7 +12,17 @@ export async function checkTypeface(p:Page, reload:()=>Promise<void>, desk=false
   const prefs=()=>p.evaluate(()=>localStorage.getItem('soft-wet.next.game.v1'))
   const count=()=>p.evaluate(()=>[...document.fonts].filter(f=>f.family.startsWith('swn-')).length)
   const article=p.locator('#passages > .passage:not(.passage-out)')
-  const family=()=>article.evaluate(n=>getComputedStyle(n).fontFamily)
+  // Thalia's header, reading area and footer are siblings. Inspect the
+  // text the player reads, and independently check that both rails keep their face.
+  const body=desk?article:article.locator(':scope > #passage-content')
+  const siblings=()=>article.locator(':scope > :is(#passage-header,#passage-footer)').evaluateAll(nodes=>
+    nodes.map(node=>getComputedStyle(node).fontFamily))
+  const nativeFonts=await siblings()
+  if(!desk)assert.equal(nativeFonts.length,2)
+  const family=async()=>{
+    assert.deepEqual(await siblings(),nativeFonts)
+    return body.evaluate(n=>getComputedStyle(n).fontFamily)
+  }
   async function open(){
     await grip.click()
     await p.locator('#shortcuts').getByText('界面设置').click()

@@ -9,7 +9,7 @@ def package(root: Path, name: str):
     folder = root / name
     boot = json.loads((folder / 'boot.json').read_bytes())
     assert boot['name'] == name
-    assert boot['dependenceInfo'] == [{'modName': 'ModLoader', 'version': '^2.101.1'}]
+    assert boot['dependenceInfo'] == [{'modName': 'ModLoader', 'version': '^2.102.0'}]
     members = ['boot.json', *boot['scriptFileList'], *boot['tweeFileList'], *boot['additionFile']]
     assert len(members) == len(set(members))
     if name == 'SoftWetNext':

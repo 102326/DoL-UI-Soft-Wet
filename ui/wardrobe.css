@@ -1,6 +1,6 @@
 /* All four source regions stay direct children. Only a folded character
    bar needs an in-page space for its live image. */
-#passages[data-sw-next] > #passage-wardrobe[data-swn-wardrobe] {
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] {
   --wardrobe-edge:#dce7ff1c;
   --wardrobe-tint:color-mix(in srgb,var(--swn-accent) 11%,transparent);
   display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
@@ -46,7 +46,7 @@
   & > #wardrobeList .wardrobeItem a:focus-visible {outline:none}
   & > #listoutfits:empty {display:none}
 }
-#passages[data-sw-next] #passage-wardrobe > [data-swn-wardrobe-tools] {
+#passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] {
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;
   & > button {
     min-height:44px;font-size:var(--swn-action);color:var(--swn-accent);cursor:pointer;
@@ -54,7 +54,7 @@
     &:last-child {margin-inline-start:auto;color:inherit}
   }
 }
-#passages[data-sw-next] > #passage-wardrobe[data-swn-wardrobe=compact] {
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe=compact] {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:8px 12px;
   & > #clotheson {
     grid-column:1/-1;box-sizing:border-box;height:clamp(72px,3em + 16px,96px);
@@ -64,7 +64,7 @@
   & > #wardrobeList {grid-column:1/-1;grid-row:auto;max-height:clamp(160px,40dvh,420px)}
 }
 
-body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded])) #passages > #passage-wardrobe[data-swn-wardrobe] {
+body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded])) #passages :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] {
   & > [data-swn-fitting] {
     display:block;grid-column:1;grid-row:span 2;align-self:stretch;
     anchor-name:--swn-outfit;min-height:144px;

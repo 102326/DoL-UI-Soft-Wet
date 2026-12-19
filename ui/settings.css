@@ -9,14 +9,14 @@ dialog.settings {
   &::backdrop {background:rgb(8 9 11 / .47);pointer-events:auto}
   & * {box-sizing:border-box}
   & .sheet {
-    --sw-ink:#ececea;--sw-muted:#babec2;--sw-rule:#ffffff1c;
+    --swn-ink:#ececea;--swn-muted:#babec2;--swn-rule:#ffffff1c;
     position:relative;isolation:isolate;overflow:hidden;
     display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;
     height:636px;max-height:calc(100dvh - 36px);
-    border:1px solid #ffffff2b;border-radius:inherit;background:rgb(var(--sw-sheet));
+    border:1px solid #ffffff2b;border-radius:inherit;background:rgb(var(--swn-sheet));
     box-shadow:inset 0 1px #fff2,0 25px 80px #0007;
     @supports(backdrop-filter:blur(1px)) {
-      background:linear-gradient(145deg,#ffffff09,transparent 55%),rgb(var(--sw-sheet) / min(1,calc(var(--sw-density) + .18)));
+      background:linear-gradient(145deg,#ffffff09,transparent 55%),rgb(var(--swn-sheet) / min(1,calc(var(--swn-density) + .18)));
     }
   }
   & .sw-action {border-radius:6px}
@@ -28,46 +28,46 @@ dialog.settings {
   & :is(.heading,footer,nav,.position,.colors label) {display:flex;align-items:center}
   & header {display:contents}
   & h1 {grid-area:1/1;align-self:center;font-size:20px;font-weight:550;letter-spacing:.09em;padding-left:76px;white-space:nowrap}
-  & svg.crest:not(.coast) {grid-area:1/1;align-self:center;margin-left:30px;color:var(--sw-accent);width:32px;height:32px;stroke-width:1.7}
+  & svg.crest:not(.coast) {grid-area:1/1;align-self:center;margin-left:30px;color:var(--swn-accent);width:32px;height:32px;stroke-width:1.7}
   & .close {grid-area:1/2;place-self:center end;z-index:1;margin-right:16px;width:44px;padding:0}
   & nav {
     grid-area:1/2;justify-content:flex-end;padding:13px 84px 13px 4px;gap:8px;
-    & button {position:relative;white-space:nowrap;padding-inline:14px;color:var(--sw-muted);border:0}
+    & button {position:relative;white-space:nowrap;padding-inline:14px;color:var(--swn-muted);border:0}
     & button svg:not(.coast) {width:17px}
     & [aria-pressed=true] {
-      color:var(--sw-ink);background:linear-gradient(90deg,var(--sw-tint),transparent 110%);border-radius:1px;
-      & svg {color:var(--sw-accent)}
-      &::before {content:"";position:absolute;width:2px;height:24px;left:0;background:var(--sw-accent)}
+      color:var(--swn-ink);background:linear-gradient(90deg,var(--swn-tint),transparent 110%);border-radius:1px;
+      & svg {color:var(--swn-accent)}
+      &::before {content:"";position:absolute;width:2px;height:24px;left:0;background:var(--swn-accent)}
     }
   }
   & .body {
     grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);
-    grid-template-rows:minmax(min-content,1fr);border-top:1px solid var(--sw-rule);
+    grid-template-rows:minmax(min-content,1fr);border-top:1px solid var(--swn-rule);
     min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff38 transparent;
   }
   & .fields {
     padding:18px 34px 11px;min-width:0;
-    &:has(.scale)::after {content:"◇　默认位置";display:block;color:var(--sw-muted);font-size:12px;letter-spacing:.04em;margin-top:3px}
+    &:has(.scale)::after {content:"◇　默认位置";display:block;color:var(--swn-muted);font-size:12px;letter-spacing:.04em;margin-top:3px}
   }
   & .heading {
     justify-content:space-between;margin-bottom:7px;
     & h2 {font-size:24px;font-weight:550;letter-spacing:.06em}
   }
-  & .reset {font-size:13px;color:var(--sw-muted);gap:4px;padding:0 2px 0 10px}
+  & .reset {font-size:13px;color:var(--swn-muted);gap:4px;padding:0 2px 0 10px}
   & .reset svg:not(.coast) {width:16px}
-  & .font-edit {margin-inline-start:auto;color:var(--sw-accent);padding-inline:9px;font-size:14px}
+  & .font-edit {margin-inline-start:auto;color:var(--swn-accent);padding-inline:9px;font-size:14px}
   & .typeface {grid-column:1/-1}
   & .font-example {
     font:400 var(--sample-font)/var(--sample-line) var(--sample-face,system-ui,sans-serif);
     padding-block:clamp(12px,4vh,42px);margin-bottom:16px;
-    border-block:1px solid var(--sw-rule);overflow-wrap:anywhere
+    border-block:1px solid var(--swn-rule);overflow-wrap:anywhere
   }
   & .font-actions {display:flex;gap:8px;flex-wrap:wrap}
-  & .font-actions button {border-color:var(--sw-rule);font-size:14px;padding-inline:11px}
-  & .font-actions button:first-of-type {color:var(--sw-accent)}
+  & .font-actions button {border-color:var(--swn-rule);font-size:14px;padding-inline:11px}
+  & .font-actions button:first-of-type {color:var(--swn-accent)}
   & .typeface [role=alert] {color:#ffbf9b;font-size:14px;margin-top:10px}
   & .step svg:not(.coast) {width:18px}
-  & aside {display:flex;flex-direction:column;min-width:0;border-left:1px solid #ffffff18;background:color-mix(in srgb,var(--sw-well) 65%,transparent)}
+  & aside {display:flex;flex-direction:column;min-width:0;border-left:1px solid #ffffff18;background:color-mix(in srgb,var(--swn-well) 65%,transparent)}
   & .coast {width:100%;height:175px;flex:none;filter:saturate(.68)}
   & .sample {
     padding:26px 30px;display:flex;flex-direction:column;flex:auto;
@@ -78,7 +78,7 @@ dialog.settings {
     & .compact {display:none}
     & button {
       font-size:var(--control-font);min-height:max(48px,2.85em);justify-content:space-between;width:100%;
-      border-radius:0;border-top:1px solid #ffffff29;color:var(--sw-accent);padding:0;margin-top:auto;
+      border-radius:0;border-top:1px solid #ffffff29;color:var(--swn-accent);padding:0;margin-top:auto;
     }
     & button:active svg {transform:translateX(3px)}
   }
@@ -90,10 +90,10 @@ dialog.settings {
       cursor:pointer;justify-content:center;flex-flow:column;gap:10px;font-size:14px;
       min-height:78px;border-bottom:2px solid #fff1;border-radius:2px;padding:9px 0 12px;
     }
-    & label:has(:checked) {color:var(--sw-accent);border-color:var(--sw-accent);background:linear-gradient(0deg,var(--sw-tint),transparent)}
-    & label:has(:focus-visible) {outline:2px solid var(--sw-accent);outline-offset:1px}
+    & label:has(:checked) {color:var(--swn-accent);border-color:var(--swn-accent);background:linear-gradient(0deg,var(--swn-tint),transparent)}
+    & label:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:1px}
     & input {cursor:inherit;width:17px;height:17px;appearance:none;transform:rotate(45deg);border-radius:2px;background:var(--swatch);margin:0}
-    & input:checked {box-shadow:0 0 0 3px var(--sw-well),0 0 0 4px var(--swatch)}
+    & input:checked {box-shadow:0 0 0 3px var(--swn-well),0 0 0 4px var(--swatch)}
   }
   & .presets .colors {
     grid-template-columns:repeat(3,1fr);
@@ -104,30 +104,30 @@ dialog.settings {
         linear-gradient(var(--glint) 0 0) 58% 66% / 8px 1px no-repeat,
         linear-gradient(90deg,var(--shade) 31%,var(--face) 31%);
     }
-    & input:checked {box-shadow:none;border-color:currentColor;color:var(--sw-accent)}
+    & input:checked {box-shadow:none;border-color:currentColor;color:var(--swn-accent)}
   }
   @media(forced-colors:active) {
     & fieldset .colors input {appearance:auto;transform:none;background:none;border:0}
     & .colors label:has(:checked) {border-color:Highlight}
   }
   & .position {
-    justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:9px;font-size:15px;border-top:1px solid var(--sw-rule);
-    & button {border-color:var(--sw-rule);color:var(--sw-accent);padding-inline:9px}
+    justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:9px;font-size:15px;border-top:1px solid var(--swn-rule);
+    & button {border-color:var(--swn-rule);color:var(--swn-accent);padding-inline:9px}
   }
-  & .hint {max-width:31em;font-size:14px;line-height:1.7;margin-top:12px;color:var(--sw-muted)}
+  & .hint {max-width:31em;font-size:14px;line-height:1.7;margin-top:12px;color:var(--swn-muted)}
   & footer {
-    grid-column:1/-1;padding:13px 27px 13px 34px;gap:10px;border-top:1px solid var(--sw-rule);background:#0c0d0f36;
-    & span {margin-inline-end:auto;font-size:13px;color:var(--sw-muted)}
-    &:has(.save:enabled) span::before {content:"";display:inline-block;vertical-align:2px;margin-right:10px;width:6px;height:6px;transform:rotate(45deg);background:var(--sw-accent)}
-    & button {border-radius:5px;min-width:96px;border-color:var(--sw-rule)}
-    & .save {color:var(--sw-accent);border-color:var(--sw-accent);font-weight:600}
-    & .save:enabled {color:#16181a;background:var(--sw-accent);border-color:transparent}
+    grid-column:1/-1;padding:13px 27px 13px 34px;gap:10px;border-top:1px solid var(--swn-rule);background:#0c0d0f36;
+    & span {margin-inline-end:auto;font-size:13px;color:var(--swn-muted)}
+    &:has(.save:enabled) span::before {content:"";display:inline-block;vertical-align:2px;margin-right:10px;width:6px;height:6px;transform:rotate(45deg);background:var(--swn-accent)}
+    & button {border-radius:5px;min-width:96px;border-color:var(--swn-rule)}
+    & .save {color:var(--swn-accent);border-color:var(--swn-accent);font-weight:600}
+    & .save:enabled {color:#16181a;background:var(--swn-accent);border-color:transparent}
   }
   @media(hover:hover) {
-    & .colors label:hover,& nav button:not([aria-pressed=true]):hover,& .sample button:hover {background-color:#ffffff0c;color:var(--sw-accent)}
-    & footer .save:enabled:hover {background:color-mix(in srgb,var(--sw-accent) 83%,white)}
+    & .colors label:hover,& nav button:not([aria-pressed=true]):hover,& .sample button:hover {background-color:#ffffff0c;color:var(--swn-accent)}
+    & footer .save:enabled:hover {background:color-mix(in srgb,var(--swn-accent) 83%,white)}
   }
-  & .sw-action:enabled:active {background-color:var(--sw-tint);filter:brightness(1.15)}
+  & .sw-action:enabled:active {background-color:var(--swn-tint);filter:brightness(1.15)}
   @media(prefers-reduced-motion:no-preference){
     & .step,& output {transition:background-color 95ms,color 95ms}
   }
@@ -158,7 +158,7 @@ dialog.settings {
     & .colors label {min-height:68px;font-size:13px;padding:9px 0}
     & .toggle {min-height:55px}
     & fieldset {margin:9px 0 14px}
-    & aside {order:-1;border:0;border-bottom:1px solid var(--sw-rule);flex:none}
+    & aside {order:-1;border:0;border-bottom:1px solid var(--swn-rule);flex:none}
     & .coast,& .sample :is(h2,p,svg) {display:none}
     & .sample {
       min-height:68px;flex-direction:row;align-items:center;padding:8px 14px;gap:7px;
@@ -213,7 +213,7 @@ dialog.settings {
       & nav svg {display:none}
       & .body {display:block}
       & .fields {padding:0 17px 6px}
-      & .normal {padding:0;font-size:13px;color:var(--sw-accent);gap:4px}
+      & .normal {padding:0;font-size:13px;color:var(--swn-accent);gap:4px}
       & .font-example {padding-block:8px;margin-bottom:8px}
       & .typeface .hint {line-height:1.45;font-size:13px;margin-top:8px}
       & footer {padding:7px 15px max(8px,env(safe-area-inset-bottom))}
@@ -223,7 +223,7 @@ dialog.settings {
     & .scale {
       grid-template-columns:4.6em 44px minmax(44px,1fr) 44px;
       grid-template-areas:"name minus track plus" "value minus track plus";min-height:50px;
-      & label {grid-area:name;align-self:end;font-size:13px;line-height:1.35;color:var(--sw-muted)}
+      & label {grid-area:name;align-self:end;font-size:13px;line-height:1.35;color:var(--swn-muted)}
       & output {grid-area:value;align-self:start;justify-content:start;font-size:16px;line-height:1.2}
       & small {font-size:12px;margin-left:3px}
       & .indices i:nth-child(even):not(.major) {visibility:hidden}

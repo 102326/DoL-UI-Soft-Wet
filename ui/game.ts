@@ -61,13 +61,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
-      const m=material(p)
-      const colors=palettes[p.palette]
+      const tokens=Object.entries(material(p)).map(([name,value])=>name+':'+value).join(';')
       railVars.textContent=`#ui-bar[data-sw-next],#passages[data-sw-next]{
-        --swn-accent:${m['--sw-accent']}; --swn-button:${p.controls}%;
-        --swn-density:${m['--sw-density']}; --swn-blur:${m['--sw-blur']};
-        --swn-rail:${colors.rail}; --swn-surface:${colors.surface}; --swn-ink:${colors.ink};
-        --swn-window:${colors.window}; --swn-raised:${colors.raised};
+        ${tokens}; --swn-button:${p.controls}%; --swn-ink:var(--swn-text);
       }`
     }))
     undo.push(store.subscribe(['palette','accent'],p=>{

@@ -6,8 +6,8 @@ import { relative, isAbsolute, resolve } from 'node:path'
 
 const framework='StoneFreeNext'
 const product='SoftWetNext'
-const hostVersion='0.1.6'
-const uiVersion='0.0.26'
+const hostVersion='0.1.7'
+const uiVersion='0.0.27'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
@@ -67,8 +67,8 @@ if (!desk && !process.argv.includes('--mods')) {
   const targets=[
     [framework,'host','loader.ts',hostVersion,'stone-free-next.js'],
     [product,'ui','game.ts',uiVersion,'soft-wet-next.js'],
-    ['SFTravelNotes','examples','notes.ts','0.0.2','sf-travel-notes.js'],
-    ['SFPlainReader','examples','reader.ts','0.0.2','sf-plain-reader.js']
+    ['SFTravelNotes','examples','notes.ts','0.0.3','sf-travel-notes.js'],
+    ['SFPlainReader','examples','reader.ts','0.0.3','sf-plain-reader.js']
   ] as const
   for(const [id,side,entry,version,script] of targets) {
     if(side==='examples'&&!examples)continue
@@ -78,7 +78,7 @@ if (!desk && !process.argv.includes('--mods')) {
     const folder=side==='examples'?'examples':'mods'
     const dir=resolve(out,folder,id)
     await mkdir(dir,{recursive:true})
-    const dependenceInfo=[{modName:'ModLoader',version:'^2.101.1'}]
+    const dependenceInfo=[{modName:'ModLoader',version:'^2.102.0'}]
     const scriptFileList:string[]=[script]
     const additionFile=['README.md']
     if(side==='ui'){
@@ -117,7 +117,7 @@ if (!desk && !process.argv.includes('--mods')) {
     let html=await source(desk?'review/layout/index.html':'review/authors.html')
     if(desk) {
       const {code}=await compile('review/layout','entry.ts','CoastalDesk')
-      const art=await source('review/theme-c/art.svg')
+      const art=await source('review/layout/portrait.svg')
       const css=await source('review/layout/desk.css')
       html=html.replace('<!-- portrait -->',()=>art)
         .replace('/* desk */',()=>css)

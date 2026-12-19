@@ -20,8 +20,8 @@ const choices=locations.map((label,i)=>({id:String(i),label}))
 const stop=props.store.subscribe(['controls','font',...materialFields],p=>{
   const style=props.panel.style
   for(const [key,value] of Object.entries(material(p)))style.setProperty(key,value)
-  style.setProperty('--sw-action-size',15*p.controls/100+'px')
-  style.setProperty('--sw-copy-size',16*p.font/100+'px')
+  style.setProperty('--swn-action-size',15*p.controls/100+'px')
+  style.setProperty('--swn-copy-size',16*p.font/100+'px')
 })
 onBeforeUnmount(stop)
 </script>

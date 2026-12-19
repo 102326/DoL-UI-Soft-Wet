@@ -1,4 +1,4 @@
-import type {Region} from '../sdk/connect'
+import type {LoaderWindow,Region} from '../sdk/connect'
 import {currentPassage} from './passage'
 
 // Require agreement between a unique original action and its result.
@@ -8,6 +8,8 @@ const actions={
   social:{labels:['SOCIAL','社交'],kind:'social'},
   journal:{labels:['JOURNAL','日志','日誌'],kind:'journal'},
   feats:{labels:['FEATS','成就'],kind:'feats'},
+  options:{labels:['选项'],kind:'options'},
+  modhub:{labels:['MODHUB'],kind:'modloader'},
   saves:{labels:['SAVES','存档','存檔'],kind:'saves'}
 }
 type Action=keyof typeof actions
@@ -18,22 +20,32 @@ const unavailable='[inert],[hidden],[aria-hidden=true],.hidden,'+foreign
 const buttons='#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button'
 const startSave='#story-caption > #startCaption > button.link-internal.macro-button'
 const startFeats='#story-caption > #startCaption > .sidebarButtonSplit > button.link-internal.macro-button'
-const triggers=[buttons,startSave,startFeats].join(',')
+const modHub=':is(#startCaption,#overlayButtons) > span.modhub-sidebar-entry > button.link-internal.macro-button'
+const triggers=[buttons,startSave,startFeats,modHub].join(',')
 
-// 0.5.12.13 keeps a tab strip and a separate scroller in the live passage.
+// Thalia keeps a tab strip and a separate scroller in the live passage.
 // Leave the other close-button preference and custom titles to their owner.
 function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
   const parent=shell.parentElement
   const page=parent?.matches('div#passage-footer')?parent.parentElement:parent
-  return !!page?.matches('#passages > .passage:not(.passage-out)') && shell.matches('div.customOverlayContainer') &&
-    panel.matches('div.customOverlay') &&
-    !!panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child') &&
-    close.matches('div#customOverlayTitle > div#overlayTabs.tab:first-child + div.customOverlayClose:last-child') &&
+  if(!page?.matches('#passages > .passage:not(.passage-out)') || !shell.matches('div.customOverlayContainer') ||
+     !panel.matches('div.customOverlay') ||
+     !panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child'))return false
+  if(panel.dataset.overlay==='options' &&
+     !panel.querySelector(':scope > #customOverlayTitle > #overlayTabs > button[data-translation-key="mods settings"]'))return false
+  if(panel.dataset.overlay==='modloader'){
+    const nav=close.parentElement
+    return !!nav?.matches('div#customOverlayTitle > div.modhub-overlay-nav:only-child') &&
+      nav.parentElement===panel.firstElementChild &&
+      close.matches('#overlayTabs.tab.modhub-modloader-tabs:first-child + button.customOverlayClose:enabled:last-child')
+  }
+  return close.matches('div#customOverlayTitle > div#overlayTabs.tab:first-child + div.customOverlayClose:last-child') &&
     close.parentElement===panel.firstElementChild
 }
 function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
   if(shell.childElementCount!==1 || shell.firstElementChild!==panel || panel.querySelector(foreign) ||
     [shell,panel].some(node=>[...node.childNodes].some(n=>n.nodeType===Node.TEXT_NODE && n.textContent?.trim())))return false
+  if(panel.classList.contains('modhub-overlay-fullscreen'))return false
   return tabbed(shell,panel,close) ||
     (shell.matches('dialog:modal') && shell.parentElement?.id==='passages' &&
       panel.firstElementChild===close && close.matches('button:enabled:not([aria-disabled=true])') &&
@@ -48,7 +60,16 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const page=currentPassage(passages)
     if(!page)return
     let selector=buttons
-    if(page.id==='passage-start'){
+    const win:LoaderWindow|null=doc.defaultView
+    if(action==='options'){
+      if(win?.modUtils?.getMod?.('maplebirch')?.version!=='5.6.7')return
+      if(page.id==='passage-start')selector=startSave+','+startFeats
+    }else if(action==='modhub'){
+      // Only the verified ModHub shell. Other launchers and the log's
+      // fullscreen view keep their own layout and keyboard handling.
+      if(win?.modUtils?.getMod?.('ModHub')?.version!=='2.0.4')return
+      selector=modHub
+    }else if(page.id==='passage-start'){
       if(action!=='saves' && action!=='feats')return
       selector=action==='saves'?startSave:startFeats
     }
@@ -124,7 +145,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const key=kind==='feats' && shell.matches('div.customOverlayContainer') ? (title?'startFeats':'gameFeats') : kind
     if(!panel || panels.length!==1 || panel.dataset.overlay!==key ||
        !close || controls.length!==1 || close.closest(unavailable) || panel.closest(unavailable) ||
-       ((title || kind==='saves') && !tabbed(shell,panel,close)) ||
+       ((title || kind==='saves' || kind==='options' || kind==='modloader') && !tabbed(shell,panel,close)) ||
        find(source.action)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
       return

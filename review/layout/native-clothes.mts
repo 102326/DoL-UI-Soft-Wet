@@ -16,7 +16,7 @@ async function step(page:Page,name:string){
   await page.waitForFunction(dest=>(window as unknown as Game).SugarCube.State.passage===dest,name)
 }
 export async function bedroom(page:Page){
-  await page.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+  await page.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
   await page.locator('#passage-start2').waitFor()
   await step(page,'Orphanage Intro')
   await step(page,'Bedroom')
@@ -90,7 +90,7 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   assert.ok(await chosen!.evaluate(n=>!n.isConnected))
   assert.ok(await canvas!.evaluate(n=>n===document.querySelector('#img > canvas.mainCanvas')))
   await page.setViewportSize({width:390,height:700})
-  await page.locator('#passage-wardrobe[data-swn-wardrobe=compact]').waitFor()
+  await page.locator('#passage-wardrobe > #passage-content[data-swn-wardrobe=compact]').waitFor()
   const rail=page.locator('#ui-bar')
   if(!await rail.evaluate(n=>n.classList.contains('stowed')))await page.locator('#ui-bar-toggle').tap()
   await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()

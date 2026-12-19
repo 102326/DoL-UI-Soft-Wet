@@ -41,23 +41,23 @@ try{
     }
   }
   const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,.grip').count(),0)
-  for(const version of ['0.5.13.0','0.5.14.0','0.5.12.130','']){await mount(version);await empty()}
-  await mount('0.5.12.13',['SoftWetNext','StoneFreeNext']);await empty()
-  await mount('0.5.12.13',undefined,'1.0.0');await empty()
-  await mount('0.5.12.13',undefined,host.version==='0.1.0'?'0.1.1':'0.1.0');await empty()
-  await mount('0.5.12.13',['StoneFreeNext','StoneFreeNext','SoftWetNext']);await empty()
-  await mount('0.5.12.13',['StoneFreeNext','SoftWetNext','SoftWetNext']);await empty()
-  await mount('0.5.12.13',['StoneFreeHost','StoneFreeNext','SoftWetNext']);await empty()
+  for(const version of ['0.5.12.13','0.5.13.0','0.5.13.80','0.5.14.0','']){await mount(version);await empty()}
+  await mount('0.5.13.8',['SoftWetNext','StoneFreeNext']);await empty()
+  await mount('0.5.13.8',undefined,'1.0.0');await empty()
+  await mount('0.5.13.8',undefined,host.version==='0.1.0'?'0.1.1':'0.1.0');await empty()
+  await mount('0.5.13.8',['StoneFreeNext','StoneFreeNext','SoftWetNext']);await empty()
+  await mount('0.5.13.8',['StoneFreeNext','SoftWetNext','SoftWetNext']);await empty()
+  await mount('0.5.13.8',['StoneFreeHost','StoneFreeNext','SoftWetNext']);await empty()
   assert.equal(await page.locator('#sf-dependency').count(),1)
   for(const legacy of ['StoneFreeHost','DoLGameUI']){
-    await mount('0.5.12.13',['SoftWetNext',legacy])
+    await mount('0.5.13.8',['SoftWetNext',legacy])
     await empty()
     assert.equal(await page.locator('#sf-dependency').count(),1)
   }
-  await mount('0.5.12.13',['SoftWetNext'])
+  await mount('0.5.13.8',['SoftWetNext'])
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   assert.equal(await page.locator('#sf-dependency').count(),0)
-  await mount('0.5.12.13',['StoneFreeNext'])
+  await mount('0.5.13.8',['StoneFreeNext'])
   const original=await page.evaluateHandle(version=>{
     const provider=Reflect.get(window,Symbol.for('stone-free.next.host'))
     Reflect.set(window,'modUtils',{
@@ -72,8 +72,8 @@ try{
   assert.equal(await page.locator('#sf-choose').count(),1)
   await original.dispose()
   // A bad slot must never be repaired by replacing the provider behind its clients.
-  for(const invalid of [{apiVersion:2},{version:'0.2.0'},{createDialog:null},{registerPanel:null},{mountGraphic:null}]){
-    await mount('0.5.12.13',['StoneFreeNext'])
+  for(const invalid of [{apiVersion:2},{version:'0.1.6'},{version:'0.2.0'},{createDialog:null},{registerPanel:null},{mountGraphic:null}]){
+    await mount('0.5.13.8',['StoneFreeNext'])
     const owner=await page.evaluateHandle(({invalid,version})=>{
       const slot=Symbol.for('stone-free.next.host')
       const bad={...Reflect.get(window,slot),...invalid}
@@ -87,7 +87,7 @@ try{
     await owner.dispose()
   }
   console.log('PASS single ZIP: two entries in order, legacy and incompatible providers rejected without replacement')
-  await mount('0.5.12.13')
+  await mount('0.5.13.8')
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   // The Loader binds a click directly on the version text. A replacement
   // containing child controls still belongs to its provider.
@@ -207,7 +207,7 @@ try{
   })
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   assert.equal(await page.locator('.grip').count(),1)
-  await mount('0.5.12.13',['StoneFreeNext'])
+  await mount('0.5.13.8',['StoneFreeNext'])
   await page.emulateMedia({reducedMotion:'reduce'})
   // Existing content can use a sheet without the flagship product. Keep
   // native delegation and don't unlock a sibling which was already inert.

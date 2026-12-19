@@ -3,21 +3,25 @@ import {fitPortrait} from './wardrobe-portrait'
 import {portraitZoom} from './wardrobe-zoom'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
+import {passageBody} from './reading'
 
 function anchors(page:HTMLElement){
-  function single(id:string){
-    const nodes=page.querySelectorAll<HTMLElement>(':scope > #'+id)
-    if(nodes.length===1)return nodes[0]
+  const body=passageBody(page)
+  if(!body || body.closest('[data-sf-owner],[data-sw-owner]'))return
+  const single=(id:string)=>{
+    const nodes=body.querySelectorAll<HTMLElement>(':scope > #'+id)
+    const node=nodes[0]
+    if(nodes.length===1 && node && !node.matches('[data-sf-owner],[data-sw-owner]'))return node
   }
   const worn=single('clotheson'), parts=single('wardrobeLinks')
   const list=single('wardrobeList'), outfits=single('listoutfits')
-  if(worn && parts && list && outfits)return {worn,parts,list,outfits}
+  if(worn && parts && list && outfits)return {body,worn,parts,list,outfits}
 }
 
 type Wardrobe=NonNullable<ReturnType<typeof anchors>>
 
 function sameAnchors(a:Wardrobe,b:Wardrobe|undefined){
-  return !!b && a.worn===b.worn && a.parts===b.parts && a.list===b.list && a.outfits===b.outfits
+  return !!b && a.body===b.body && a.worn===b.worn && a.parts===b.parts && a.list===b.list && a.outfits===b.outfits
 }
 
 // Native actions own validation, inventory updates and redraws. Only follow
@@ -154,23 +158,24 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
   mode.type='button'
   mode.textContent='分栏布局'
   tools.append(mode)
+  const {body}=view
   view.outfits.before(tools)
   let release:(()=>void)|undefined
   function enable(){
     function layout(){
-      const width=page.clientWidth
-      const size=parseFloat(getComputedStyle(page).fontSize)
+      const width=body.clientWidth
+      const size=parseFloat(getComputedStyle(body).fontSize)
       const compact=width<Math.max(574,31*size)
       const next=compact?'compact':'wide'
-      if(page.dataset.swnWardrobe!==next)page.dataset.swnWardrobe=next
+      if(body.dataset.swnWardrobe!==next)body.dataset.swnWardrobe=next
     }
     layout()
     const resize=new ResizeObserver(layout)
-    resize.observe(page)
-    const stop=followFocus(page,view)
+    resize.observe(body)
+    const stop=followFocus(body,view)
     const restore=fitPortrait(region.rail,area,view.worn)
     const releaseZoom=portraitZoom(host,area,()=>region.character===area && currentPassage(region.passages)===page &&
-      page.matches('#passage-wardrobe[data-swn-wardrobe]') && sameAnchors(view,anchors(page)))
+      page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
     mode.textContent='原始布局'
     release=()=>{
@@ -179,7 +184,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       releaseZoom()
       stop()
       restore()
-      delete page.dataset.swnWardrobe
+      delete body.dataset.swnWardrobe
       mode.textContent='分栏布局'
       release=undefined
     }
@@ -212,8 +217,13 @@ export function wardrobe(host:StoneFree,region:Region){
     // A page or region can disappear without :passageinit, including an
     // in-place change of id. Do not watch individual inventory rows.
     observer.observe(region.passages,{childList:true})
-    observer.observe(page,{childList:true,attributes:true,attributeFilter:['id','class']})
-    for(const child of page.children)observer.observe(child,{attributes:true,attributeFilter:['id']})
+    const attributes=['id','data-sf-owner','data-sw-owner']
+    observer.observe(page,{childList:true,attributes:true,attributeFilter:[...attributes,'class']})
+    const body=passageBody(page)
+    for(const child of page.children)observer.observe(child,{attributes:true,attributeFilter:attributes,childList:child===body})
+    if(body && body!==page){
+      for(const child of body.children)observer.observe(child,{attributes:true,attributeFilter:attributes})
+    }
   }
   function leave(){
     observer.disconnect()
@@ -224,7 +234,7 @@ export function wardrobe(host:StoneFree,region:Region){
     current=undefined
     visit.original=false
   }
-  return {leave,engaged:()=>!!current?.matches('[data-swn-wardrobe]:focus-within'),refresh(){
+  return {leave,engaged:()=>!!view?.body.matches('[data-swn-wardrobe]:focus-within'),refresh(){
     const live=currentPassage(region.passages)
     const page=live?.id==='passage-wardrobe'?live:undefined
     if(current===page && area===region.character)return

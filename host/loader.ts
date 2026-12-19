@@ -1,5 +1,5 @@
 import { createLayer, mountGraphic, fragment } from './dialog'
-import { gameSurfaces } from './lyra'
+import { gameSurfaces } from './thalia'
 import {presentSheet} from './sheet'
 import {surfaceMotion} from './motion'
 import {sidebar} from './dol'

@@ -5,7 +5,7 @@
   #clothes-list[data-swn-shop] > .optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox,
   #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
   #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
-  #passage-wardrobe[data-swn-wardrobe] > #listoutfits > label > select
+  :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] > #listoutfits > label > select
 ):not([multiple],[size],[data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
   box-sizing:border-box;min-height:44px;max-width:100%;margin:0;padding:6px 12px;
   font-size:var(--swn-action);border:1px solid #ffffff26;border-radius:6px;color-scheme:dark;
@@ -27,10 +27,13 @@
   font-size:var(--swn-font);
   line-height:var(--swn-line);
   & > p + p {margin-block-start:var(--swn-gap)}
-  /* A wrapped passage may leave a hidden, empty insertion point after
-     the break. A populated or visible zone still owns that line. */
+  /* MapleBirch can add two ordered positions after the empty insertion
+     point. Never step over a populated, visible or foreign zone. */
   & > :is(br, :where(
+    #passage-content > br + div#beforeLinkZone:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner]),
     #passage-content > br + div#beforeLinkZone:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
+      + div[data-link-zone-position="-1"]:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
+      + div[data-link-zone-position="0"]:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
   )) + a:is(
     [class="link-internal macro-link"],[class="macro-link link-internal"]
   )[data-passage][tabindex][role=link]:has(+ br):not(

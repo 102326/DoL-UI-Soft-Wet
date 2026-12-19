@@ -1,7 +1,7 @@
 <script>
 // Only the offline page supplies these four anchors. No Loader, game or Widget interpreter.
 const versions=/* versions */
-window.StartConfig={version:'0.5.12.13'}
+window.StartConfig={version:'0.5.13.8'}
 window.modUtils={getModListName:()=>Object.keys(versions),getMod:id=>({version:versions[id]})}
 window.jQuery=node=>({
   on:(list,fn)=>list.split(' ').forEach(name=>node.addEventListener(name.split('.')[0],fn)),

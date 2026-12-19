@@ -1,18 +1,18 @@
 import {createDialog} from './dialog'
-import type {GameWindow} from './dol'
+import {gameVersion,type GameWindow} from './dol'
 
 type Back=(event:Event)=>unknown
 type Channel={type:string;handlers:Record<string,Back>}
-interface Lyra extends GameWindow {
+interface Thalia extends GameWindow {
   cordova?: {platformId:string;version:string;require(name:string):{backbutton?:Channel}}
 }
 
-// Signature of the sole game listener observed on the 0.5.12.13 Android build.
+// Thalia 20261211, custom_cordova_additions.js. Match only its backbutton handler.
 // Other Cordova channels, subscribers and unverified builds stay untouched.
-const supported='a914159d8b73c8924b1b9d66f2c9857fb6eca5208df6a482d01d7ed95563119a'
-async function bind(win:Lyra,signal:AbortSignal,consume:()=>boolean){
+const supported='208d915de77079ac661852ef7589c8dddd40f3f6c87fba28bbc440c7de859eb5'
+async function bind(win:Thalia,signal:AbortSignal,consume:()=>boolean){
   const platform=win.cordova
-  if(win.StartConfig?.version!=='0.5.12.13' || platform?.platformId!=='android' || platform.version!=='11.0.0')return
+  if(win.StartConfig?.version!==gameVersion || platform?.platformId!=='android' || platform.version!=='14.0.1')return
   const channel=platform.require('cordova/channel').backbutton
   if(channel?.type!=='backbutton')return
   const slots=channel.handlers
@@ -41,7 +41,7 @@ async function bind(win:Lyra,signal:AbortSignal,consume:()=>boolean){
 
 // One connection for the active surfaces. A modal always gets first refusal,
 // including while composing or closing. Never also dismiss the surface below.
-export function gameSurfaces(win:Lyra) {
+export function gameSurfaces(win:Thalia) {
   const stack=new Map<HTMLDialogElement,()=>boolean>()
   const disclosures=new Set<()=>boolean>()
   let bridge:AbortController|undefined

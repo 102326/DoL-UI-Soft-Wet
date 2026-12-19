@@ -21,17 +21,18 @@ export type StoneFree = typeof Surfaces & {
   registerInterface(spec:InterfaceSpec):()=>void
 }
 
-interface LoaderWindow extends Window {
+export interface LoaderWindow extends Window {
   modUtils?: {
     getModListName():string[]
     getMod(id:string):{version:string}|undefined
   }
 }
 
+// 0.1.6 and older can claim the slot but cannot mount on the Thalia sidebar.
 function compatible(host:unknown):host is StoneFree {
   return typeof host==='object' && host!==null &&
     'apiVersion' in host && host.apiVersion===1 &&
-    'version' in host && typeof host.version==='string' && /^0\.1\.(0|[1-9]\d*)$/.test(host.version) &&
+    'version' in host && typeof host.version==='string' && /^0\.1\.([7-9]|[1-9]\d+)$/.test(host.version) &&
     ['createDialog','createLayer','mountGraphic','fragment','registerPanel','registerInterface']
       .every(key=>typeof Reflect.get(host,key)==='function')
 }
@@ -60,7 +61,7 @@ export function connect(id:string, version:string):StoneFree|undefined {
     hint.id='sf-dependency'
     const summary=document.createElement('summary')
     summary.textContent='部分界面未启用'
-    hint.append(summary,'SoftWetNext 可单独安装。若另装 StoneFreeNext 0.1.x，请将它放在最前，扩展放在提供框架的包之后。请勿混装旧版。')
+    hint.append(summary,'SoftWetNext 可单独安装。若另装 StoneFreeNext，请使用 0.1.7 起的 0.1.x 并放在最前，扩展放在提供框架的包之后。请勿混装旧版。')
     parent.prepend(hint)
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',notice,{once:true})

@@ -1,33 +1,37 @@
 // Opt-in home test. No persistent profile, game data, foreign ports or network assets.
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
-import { createServer } from 'node:http'
-import { once } from 'node:events'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, writeFileSync, readdirSync, realpathSync } from 'node:fs'
+import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
-import { checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
+import { checkMapleBirch, checkModHub, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
 if(!input || !process.argv.includes('--isolated-adult-test'))throw Error('Specify the approved build and opt in to the isolated 18+ test.')
-const html=readFileSync(input)
-const source=hash(html)
-const builds=['9ecc02d91e481054bed564a4fe1975dd5c2e38edc051e9fac350ae5bebe282a5',
-  'b2d2dc5902ed6009f574024ba5d1d0484a91d501d75263d91ae7815e5d8f6b02']
-assert.ok(builds.includes(source),'Unexpected HTML input')
+// The Chinese Thalia ZIP loads twelve Mod chunks alongside the HTML.
+// Validate the complete boot input before opening a private file-origin page.
+const gameFile=realpathSync(input)
+const root=dirname(gameFile)
+const source=hash(readFileSync(gameFile))
+assert.equal(source,'f6659c9a6f93c252199d7e5793808d780a96ca62cec506031baa87ff1f17b9ec','Expected Thalia CHS 20261211')
+const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
+const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
+assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const authorTest=process.argv.includes('--extensions')
 const readingTest=process.argv.includes('--reading')
 const clothingTest=process.argv.includes('--clothes')
 const roundTest=process.argv.includes('--round')
 const overlayTest=process.argv.includes('--overlays')
-assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round','--overlays'].includes(a)).length<=1,
+const hubTest=process.argv.includes('--modhub')
+assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round','--overlays','--modhub'].includes(a)).length<=1,
   'Choose a single Loader scenario')
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -47,21 +51,27 @@ function packages(dir:string,ids:string[]){
 }
 const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
+const hub='ModHub'
+const hubZip='870c802e637252522c0d0f4498176eb521765bacbb60ca4d78f9229e5e3e7689'
+if(hubTest){
+  const mod=process.env.DOL_NEXT_MODHUB
+  assert.ok(mod && hash(readFileSync(mod))===hubZip,'Expected the official ModHub-v2.0.4.zip')
+  files.set(hub,realpathSync(mod))
+}
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:clothingTest||roundTest||overlayTest||process.argv.includes('--layout')})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:hubTest||clothingTest||roundTest||overlayTest||process.argv.includes('--layout')})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
-const server=createServer((req,res)=>{
-  if(req.url!=='/index.html'){res.writeHead(404);res.end();return}
-  res.setHeader('Content-Type','text/html;charset=utf-8')
-  res.end(html)
+const url=pathToFileURL(gameFile).href
+await context.route('**/*',r=>{
+  const target=new URL(r.request().url())
+  if(target.protocol==='file:'&&!target.host){
+    const path=relative(root,fileURLToPath(target))
+    if(path && !path.startsWith('..') && !isAbsolute(path))return r.continue()
+  }
+  return r.abort()
 })
-server.listen(0,'127.0.0.1');await once(server,'listening')
-const addr=server.address()
-if(!addr || typeof addr==='string')throw Error('Missing loopback binding')
-const url='http://127.0.0.1:'+addr.port+'/index.html'
-await context.route('**/*',r=>r.request().url()===url?r.continue():r.abort())
 const events:string[]=[]
 const failures:string[]=[]
 let inactive=0, deps=0
@@ -69,24 +79,15 @@ context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
-  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader)/.test(m.text()))deps++
+  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub)/.test(m.text()))deps++
 })
-await context.addInitScript(()=>{
-  window.addEventListener('unhandledrejection',e=>{
-    const target=e.reason?.target
-    if(target instanceof HTMLImageElement && target.getAttribute('src')==='img/ui/weather/thermometer.png'){
-      console.info('test: missing thermometer')
-    }
-  })
-})
-let thermometer=0
-context.on('console',m=>{if(m.text()==='test: missing thermometer')thermometer++})
+let bundled:string[]|undefined
 const check=(s:string)=>{events.push(s);console.log(s)}
 function controls(){
   const opener=p.locator('#sw-next-settings')
   const grip=p.locator('.grip')
   const modal=p.locator('dialog[open]')
-  const manager=p.frameLocator('#MyConfig')
+  const manager=p.locator('div#MyConfig')
   const removeList=manager.locator('#MyConfig_field_RemoveMod_s')
   return {opener,grip,modal,manager,removeList}
 }
@@ -107,7 +108,7 @@ type RecordOfMod={
 }
 type Game=Window & {
   StartConfig:{version:string}
-  modUtils:{version:string;getModListName():string[];getModZip:(id:string)=>RecordOfMod}
+  modUtils:{version:string;getModListName():string[];getMod(name:string):{version:string};getModZip:(id:string)=>RecordOfMod}
 }
 async function install(ids:string[]){
   await manage()
@@ -120,12 +121,19 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
   else await p.goto(url,{waitUntil:'domcontentloaded'})
   await p.waitForSelector(at,{timeout:30000})
-  const gate=p.locator('#ui-dialog input[type=checkbox]')
+  // Only the two known first-run notices. Do not dismiss other dialogs.
+  const gate=p.locator('#ui-dialog #checkbox--verify')
   if(await gate.isVisible()){
     await gate.check()
-    await p.locator('#ui-dialog button').filter({hasText:/^Enter$/i}).click()
-    await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
+    await p.locator('#ui-dialog button').filter({hasText:/^进入游戏$/}).click()
+    await gate.waitFor({state:'detached'})
   }
+  const maple=p.locator('#ui-dialog #checkbox--maplebirch-notice-verify')
+  if(await maple.isVisible()){
+    await maple.check()
+    await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
+  }
+  await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
   const result=await p.evaluate(async names=>{
     const {StartConfig,modUtils}=window as unknown as Game
     const order=modUtils.getModListName().filter(id=>names.includes(id))
@@ -161,14 +169,26 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
       }finally{db.close()}
     }
     const api=Reflect.get(window,Symbol.for('stone-free.next.host'))
-    return {game:StartConfig.version,loader:modUtils.version,order,entries,host:api?.version}
-  },[framework,ui,notes,reader])
-  assert.equal(result.game,'0.5.12.13')
-  assert.equal(result.loader,'2.101.1')
+    const native=modUtils.getModListName().filter(id=>!names.includes(id)).map(id=>id+'@'+modUtils.getMod(id).version)
+    return {game:StartConfig.version,loader:modUtils.version,order,entries,host:api?.version,native}
+  },[framework,ui,notes,reader,hub])
+  assert.equal(result.game,'0.5.13.8')
+  assert.equal(result.loader,'2.102.0')
+  assert.ok(result.native.includes('maplebirch@5.6.7'))
+  bundled??=result.native
+  assert.deepEqual(result.native,bundled,'Original Thalia mod versions or order changed')
   assert.deepEqual(result.order,ids)
-  assert.deepEqual(result.entries,ids.map(id=>expected.find(m=>m.name===id)))
+  const owned=ids.filter(id=>id!==hub)
+  assert.deepEqual(result.entries.filter(m=>m.name!==hub),owned.map(id=>expected.find(m=>m.name===id)))
+  if(ids.includes(hub)){
+    const mod=result.entries.find(m=>m.name===hub)
+    assert.ok(mod && mod.version==='2.0.4' && mod.zip===hubZip)
+    assert.equal(hash(Buffer.from(mod.scripts.map(m=>m.sha256+'  '+m.file+'\n').join(''))),
+      'f6769fe3b543fb80fdda3c388db2ae4728ea04995ffd9ca4e69c8fde45ff4f54')
+    check('ModHub '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
+  }
   const provider=ids.includes(framework)||ids.includes(ui)
-  const noHost=ids.length>0 && !provider
+  const noHost=owned.length>0 && !provider
   assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
   assert.equal(inactive-previousWarnings,Number(noHost))
   assert.equal(await p.locator('#sf-dependency').count(),Number(noHost))
@@ -194,7 +214,7 @@ async function coldReading(){
     if(i)await freshTab()
     await p.setViewportSize({width:390,height:700})
     await start(names,!i)
-    await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+    await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
     await p.locator('#passage-start2').waitFor()
     await p.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
     const header=p.locator('#ui-bar-toggle')
@@ -209,7 +229,7 @@ async function coldReading(){
       check('390 px cold start: native folded state, view and close character overview')
     }
     const applied=(n:number)=>p.waitForFunction(value=>
-      Math.abs(parseFloat(getComputedStyle(document.querySelector('#passage-start2')!).fontSize)-value*.16)<.01,n)
+      Math.abs(parseFloat(getComputedStyle(document.querySelector('#passage-start2 > #passage-content')!).fontSize)-value*.16)<.01,n)
     await applied(current)
     await grip.click()
     await p.locator('#shortcuts button').filter({hasText:'界面设置'}).click()
@@ -240,9 +260,9 @@ async function singlePackage(){
   assert.equal(await font.inputValue(),'120')
   await modal.locator('.save').click()
   await p.waitForFunction("document.activeElement?.id==='sw-next-settings'")
-  const fontSize=()=>p.locator('#passages > .passage').last().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
+  const fontSize=()=>p.locator('#passages > .passage > #passage-content').last().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))
   // Native 0.2 s easing outlives the sheet's close. Wait for the actual computed target.
-  const applied=()=>p.waitForFunction("Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage')).fontSize)-19.2)<.01")
+  const applied=()=>p.waitForFunction("Math.abs(parseFloat(getComputedStyle(document.querySelector('#passages > .passage > #passage-content')).fontSize)-19.2)<.01")
   await applied()
   assert.ok(Math.abs(await fontSize()-19.2)<.01)
   await grip.press('ArrowLeft')
@@ -258,8 +278,12 @@ async function singlePackage(){
   await applied()
   assert.ok(Math.abs(await fontSize()-19.2)<.01)
   check('120% saved; left grip hit, return focus and reload')
+  if(process.argv.includes('--layout')){
+    await checkMapleBirch(p)
+    check('MapleBirch: native disclosure, selector identity, mobile touch targets and focus')
+  }
   const inspect=process.argv.includes('--layout') ? await followPassage(p) : undefined
-  await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+  await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
   await p.locator('#passage-start2').waitFor()
   if(inspect) {
     await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})
@@ -270,7 +294,7 @@ async function singlePackage(){
   assert.equal(await font.inputValue(),'120')
   await modal.locator('.close').click()
   await modal.waitFor({state:'hidden'})
-  const journal=p.locator('#overlayButtons button').filter({hasText:/^JOURNAL$/i})
+  const journal=p.locator('#overlayButtons button').filter({hasText:/^日志$/})
   const original=await journal.elementHandle()
   assert.ok(original)
   await journal.evaluate(el=>el.addEventListener('click',()=>el.dataset.testCalls=String(Number(el.dataset.testCalls||0)+1)))
@@ -310,7 +334,7 @@ async function singlePackage(){
   assert.equal(await p.locator('[data-sw-next-tools]').count(),0)
   check('Single UI ZIP removed; native layout and no Host')
   if(inspect) {
-    await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+    await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
     await p.locator('#passage-start2').waitFor()
     await p.setViewportSize({width:390,height:760})
     await railHit(p,'native')
@@ -356,7 +380,7 @@ async function extensions(){
     assert.equal(await sheet().count(),0)
   }
   async function toStart2(count=1,overview=false){
-    const enter=p.locator('#passages button').filter({hasText:/Start Game!/i})
+    const enter=p.locator('#passages button').filter({hasText:/开始游戏[！!]$/})
     // Simulate an external game action behind a modal, using the real button
     // and SugarCube passage events. A user cannot tap through the backdrop.
     await enter.evaluate(b=>(b as HTMLButtonElement).click())
@@ -497,6 +521,23 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(hubTest){
+    await install([hub,ui])
+    await start([hub,ui])
+    await checkModHub(p)
+    await checkMapleBirch(p)
+    check('MapleBirch native controls after closing ModHub')
+    check('ModHub: Start and Start2, native management, help, descriptions, close and return focus')
+    await freshTab()
+    await start([hub,ui],false)
+    await manage()
+    await remove(ui)
+    await start([hub])
+    await p.locator('.modhub-sidebar-entry > button').click()
+    await p.locator('#modHubModManageContainer').waitFor()
+    assert.equal(await p.locator('[data-swn-window]').count(),0)
+    check('ModHub remains native after removing the single package')
+  }
   else if(clothingTest || roundTest || overlayTest){
     await install(names)
     await start(names)
@@ -509,7 +550,7 @@ try{
       await checkTitleFooter(p)
       check('Title: name field fits, Loader and export reminder controls hit separately at 390 and 320 px')
       check('Title: original save and achievement entries returned focus without using any slot')
-      await p.locator('#passages button').filter({hasText:/Start Game!/i}).click()
+      await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
       await p.locator('#passage-start2').waitFor()
       await p.locator('#storyCaptionContent > #overlayButtons + #sw-next-settings').waitFor({state:'attached'})
       await surveyOverlays(p,check)
@@ -555,13 +596,12 @@ try{
     assert.equal(inactive+deps,0)
   }
   else await singlePackage()
-  assert.ok(failures.every(e=>e==='Event') && failures.length===thermometer,JSON.stringify(failures))
-  const report={source,chrome:browser.version(),expected,events,thermometer}
-  console.log(report)
-  const scenario=authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':
+  assert.deepEqual(failures,[])
+  const report={source,bootHash,bundled,chrome:browser.version(),expected,events}
+  console.log('Verified bundled modules:',bundled?.length,'Chrome',report.chrome)
+  const scenario=hubTest?'modhub':authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':
     process.argv.includes('--layout')?'layout':'start'
   writeFileSync(resolve(folder,'../loader-single-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
-  server.close()
 }

@@ -361,7 +361,7 @@ try {
   await checkShop(page,shot)
   console.log('PASS desk: live selection, reflow, modal edges, anchor return, one try, release and native fallback')
   await checkWardrobeSource(page,shot)
-  console.log('PASS desk: wardrobe A, original controls and layers, focus, sheet, delayed paint, withdrawal and fallback')
+  console.log('PASS desk: wardrobe with and without passage zones, original controls and layers, focus, sheet, delayed paint, withdrawal and fallback')
   await page.goto(url)
   await checkRound(page,shot)
   console.log('PASS desk: live round controls, focus, withdrawal, one submission and a new selection')

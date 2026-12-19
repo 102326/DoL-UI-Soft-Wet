@@ -7,17 +7,13 @@
 /* Only the recognised native department. Preserve item swatches, icons, status
    colours, disabled actions and the game's own aperture around the canvas. */
 #passages[data-sw-next] #clothes-list[data-swn-shop] {
-  --shop-edge: #dce7ff1a;
-  --shop-fill: #edf3ff08;
-  --shop-key: var(--swn-accent);
-  --shop-radius: 14px;
   overflow-anchor:none;
 
   & > br:first-child {display:none}
   & > .button-back-to-shop {
     position:relative;inset:auto;display:flex;align-items:center;width:fit-content;
     box-sizing:border-box;min-height:44px;max-width:calc(100% - 154px);margin:0 0 8px;
-    padding:0;gap:9px;border:0;font-size:var(--swn-action);line-height:1.35;color:var(--shop-key);
+    padding:0;gap:9px;border:0;font-size:var(--swn-action);line-height:1.35;color:var(--swn-accent);
     &::before {content:"";display:block;position:static;z-index:auto;
       width:7px;height:7px;border:solid currentColor;border-width:0 0 1.5px 1.5px;
       margin-inline-start:4px;transform:rotate(45deg);transform-origin:center}
@@ -45,8 +41,8 @@
   }
   & > .optionsBar button {
     box-sizing:border-box;min-height:44px;max-width:100%;margin:0;padding:6px 12px;
-    font-size:var(--swn-action);border:1px solid var(--shop-edge);border-radius:11px;
-    color-scheme:dark;background-color:var(--shop-fill);white-space:nowrap
+    font-size:var(--swn-action);border:1px solid var(--swn-border-subtle);border-radius:11px;
+    color-scheme:dark;background-color:var(--swn-fill-subtle);white-space:nowrap
   }
   & > #shop-list-pages .clothing-shop-page {gap:7px;align-content:start}
   /* Keep both the grid tracks and the space for text stable. At a free
@@ -57,18 +53,18 @@
     margin:0 var(--swn-grip-right,0) 0 max(var(--swn-shop-rail,0px),var(--swn-grip-left,0px));
     padding-right:var(--swn-pad-right,0);
     padding-left:max(0px,calc(var(--swn-pad-left,0px) - var(--swn-shop-rail,0px)));
-    border:1px solid var(--shop-edge);border-radius:var(--shop-radius);
-    background-color:var(--shop-fill);
+    border:1px solid var(--swn-border-subtle);border-radius:14px;
+    background-color:var(--swn-fill-subtle);
   }
   & > #shop-list-pages .clothing-body {min-width:0}
   & > #shop-list-pages .clothing-name {overflow-wrap:anywhere}
   & > #shop-list-pages [data-swn-chosen] {
-    border-color:color-mix(in srgb,var(--shop-key) 46%,transparent);
-    background:color-mix(in srgb,var(--shop-key) 10%,transparent)
+    border-color:color-mix(in srgb,var(--swn-accent) 46%,transparent);
+    background:color-mix(in srgb,var(--swn-accent) 10%,transparent)
   }
   & > #shop-list-pages .clothing-item:has(:focus-visible),
   & > :is(.optionsBar,.clothing-details) :focus-visible {
-    outline:2px solid var(--shop-key);outline-offset:-2px
+    outline:2px solid var(--swn-accent);outline-offset:-2px
   }
   & > #shop-list-pages .clothing-name a:focus-visible {outline:none}
   & > #shop-pagination {flex-wrap:wrap;max-width:100%;margin:12px 0}
@@ -79,13 +75,13 @@
   & > .clothing-details :is(.try-buttons,.buy-buttons) {flex-wrap:wrap}
   & > .clothing-details :is(.try-button,.buy-button) {
     box-sizing:border-box;min-height:44px;border-radius:11px;
-    border:1px solid var(--shop-edge);max-width:100%;min-width:0
+    border:1px solid var(--swn-border-subtle);max-width:100%;min-width:0
   }
   & > .clothing-details .try-button {padding:6px 12px;font-size:var(--swn-action);min-width:min(100%,6.5em);justify-content:center}
   &[data-swn-shop="sheet"] > .clothing-details .try-buttons > .try-button:only-child {width:100%}
   & > .clothing-details .buy-button-inner {box-sizing:border-box;min-height:44px;flex-wrap:wrap;align-items:center}
   & > .clothing-details .try-button:has(a.link-internal) {
-    background-color:color-mix(in srgb,var(--shop-key) 12%,transparent)
+    background-color:color-mix(in srgb,var(--swn-accent) 12%,transparent)
   }
   &[data-swn-shop="browse"] > #shop-list-pages .clothing-shop-page {
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21em),1fr))
@@ -104,13 +100,13 @@
     & > .clothing-details {
       grid-area:2/2/6/3;position:sticky;top:12px;width:100%;margin:0;padding:18px;
       overflow:auto;max-height:calc(100dvh - 32px);scrollbar-width:thin;
-      border:1px solid var(--shop-edge);border-radius:18px;
-      background:linear-gradient(140deg,#e0eaff07,transparent 65%),var(--swn-raised)
+      border:1px solid var(--swn-border-subtle);border-radius:18px;
+      background:linear-gradient(140deg,var(--swn-sheen),transparent 65%),var(--swn-raised)
     }
   }
 }
 @media(hover:hover) {
   #passages[data-sw-next] #clothes-list[data-swn-shop] > #shop-list-pages .clothing-item:hover {
-    border-color:color-mix(in srgb,var(--shop-key) 40%,transparent)
+    border-color:color-mix(in srgb,var(--swn-accent) 40%,transparent)
   }
 }
