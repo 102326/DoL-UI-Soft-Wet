@@ -1,18 +1,18 @@
 import {createDialog} from './dialog'
-import {gameVersion,type GameWindow} from './dol'
+import {supportsGameVersion,type GameWindow} from './dol'
 
 type Back=(event:Event)=>unknown
 type Channel={type:string;handlers:Record<string,Back>}
 interface Thalia extends GameWindow {
-  cordova?: {platformId:string;version:string;require(name:string):{backbutton?:Channel}}
+  cordova?: {platformId:string;require(name:string):{backbutton?:Channel}}
 }
 
 // Thalia 20261211, custom_cordova_additions.js. Match only its backbutton handler.
-// Other Cordova channels, subscribers and unverified builds stay untouched.
+// The handler identity and exclusive ownership matter, not Cordova's release number.
 const supported='208d915de77079ac661852ef7589c8dddd40f3f6c87fba28bbc440c7de859eb5'
 async function bind(win:Thalia,signal:AbortSignal,consume:()=>boolean){
   const platform=win.cordova
-  if(win.StartConfig?.version!==gameVersion || platform?.platformId!=='android' || platform.version!=='14.0.1')return
+  if(!supportsGameVersion(win.StartConfig?.version) || platform?.platformId!=='android')return
   const channel=platform.require('cordova/channel').backbutton
   if(channel?.type!=='backbutton')return
   const slots=channel.handlers

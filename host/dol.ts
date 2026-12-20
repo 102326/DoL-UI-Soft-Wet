@@ -1,6 +1,8 @@
 // Only this adapter knows the game's anchors and passage lifecycle.
-// A new patch needs a check of the actual sidebar and lifecycle before activation.
-export const gameVersion='0.5.13.8'
+// Patch numbers alone do not establish compatibility. Check the live anchors below.
+export function supportsGameVersion(version:unknown) {
+  return typeof version==='string' && /^0\.5\.13(?:\.\d+)*$/.test(version)
+}
 
 export interface GameWindow extends Window {
   StartConfig?: {version?:unknown}
@@ -63,7 +65,7 @@ export interface Entry {
 }
 
 function locate(win:GameWindow):Region|undefined {
-  if(win.StartConfig?.version!==gameVersion) return
+  if(!supportsGameVersion(win.StartConfig?.version)) return
   const doc=win.document
   const rail=doc.querySelector<HTMLElement>('body > #ui-bar')
   const caption=rail?.querySelector<HTMLElement>(':scope > #ui-bar-body > #story-caption')

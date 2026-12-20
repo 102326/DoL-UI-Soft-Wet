@@ -1,8 +1,9 @@
-// Contract negatives only. A synthetic version string never establishes game support.
+// Contract tests only. A synthetic version string never establishes game support.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { checkThaliaBack } from './thalia-test.mts'
 import type { StoneFree,PanelContent,PanelHandle,Palette } from './sdk/connect'
 
 const folder=resolve(import.meta.dirname,'dist/mods')
@@ -21,9 +22,9 @@ try{
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   const shell='<div id="ui-bar"><button id="ui-bar-toggle"></button><div id="ui-bar-body"><div id="story-caption"></div></div></div><div id="story"><div id="passages"><div class="passage">test</div></div></div>'
-  async function mount(version:string,order=['StoneFreeNext','SoftWetNext'],hostVersion=host.version){
+  async function mount(version:unknown,order=['StoneFreeNext','SoftWetNext'],hostVersion=host.version,html=shell){
     await page.goto('about:blank')
-    await page.setContent(shell)
+    await page.setContent(html)
     await page.evaluate(({version,order,hostVersion,uiVersion})=>{
       Object.assign(window,{
         StartConfig:{version},
@@ -40,8 +41,25 @@ try{
       for(const content of source.code)await page.addScriptTag({content})
     }
   }
-  const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,.grip').count(),0)
-  for(const version of ['0.5.12.13','0.5.13.0','0.5.13.80','0.5.14.0','']){await mount(version);await empty()}
+  const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,#sf-choose,.grip').count(),0)
+  for(const version of ['0.5.12.13','0.5.14.0','0.5.130','0.5.13.','0.5.13.9-beta','v0.5.13.9',
+    '0.5.13..9','0.5.13.9 ','0.5.13.9\n','',undefined,null,5139,['0.5.13.9']]){
+    await mount(version,['SoftWetNext'])
+    await empty()
+  }
+  for(const version of ['0.5.13','0.5.13.0','0.5.13.8','0.5.13.9','0.5.13.80','0.5.13.9.1']){
+    await mount(version,['SoftWetNext'])
+    assert.equal(await page.locator('#sw-next-settings').count(),1,version)
+    assert.equal(await page.locator('.grip').count(),1,version)
+  }
+  for(const id of ['ui-bar','story-caption','passages','ui-bar-toggle']){
+    await mount('0.5.13.9',undefined,host.version,shell.replace('id="'+id+'"','id="missing"'))
+    await empty()
+  }
+  // The IDs can all exist even when a different product owns the caption.
+  await mount('0.5.13.9',undefined,host.version,shell.replace('id="ui-bar-body"','id="other"'))
+  await empty()
+  console.log('PASS 0.5.13.x: numeric patches, unsupported versions and missing or misplaced native anchors')
   await mount('0.5.13.8',['SoftWetNext','StoneFreeNext']);await empty()
   await mount('0.5.13.8',undefined,'1.0.0');await empty()
   await mount('0.5.13.8',undefined,host.version==='0.1.0'?'0.1.1':'0.1.0');await empty()
@@ -324,6 +342,7 @@ try{
   })
   assert.deepEqual(lifecycle,{counts:[1,1,1,2],returned:'nested',liveAfterStale:true,shared:'#aabbcc',kept:true,
     cleared:true,beforeLeave:1,afterLeave:2,restored:'#aad0eb',remaining:0})
-  assert.deepEqual(errors,[])
   console.log('PASS neutral only: version/order, grip, reattach, nested focus, stale close, theme, Widget and disposal')
+  await checkThaliaBack(page,host.code[0]!)
+  assert.deepEqual(errors,[])
 }finally{await browser.close()}
