@@ -122,7 +122,7 @@ export async function checkDeadwood(page:Page,next:boolean,check:Check){
   await moduleState(page,true)
   await bedroom(page)
   await heldItem(page,next)
-  check('Equipment: original item, two swaps, 324/332 opaque pixels on the actual portrait, one copy after removal')
+  check('Equipment: two swaps, both frames match the original, 324/332 and 332/332 pixels visible, one copy after removal')
   await arrival(page,'Bedroom')
   assert.equal((await facts(page)).option,'disabled')
   await prefer('desktop')

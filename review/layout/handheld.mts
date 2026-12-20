@@ -5,41 +5,56 @@ const item='crowbar'
 const request='img/clothes/handheld/street_crowbar/right-hold.png'
 const main='#img > canvas.mainCanvas'
 
-// Check the original Loader image, the selected frame in the renderer
-// cache and the composited pixels separately. Only return counts.
-async function layer(page:Page){
-  const match=await page.evaluate(async path=>{
-    const renderer=Reflect.get(window,'Renderer')
-    const canvas=document.querySelector<HTMLCanvasElement>('#img > canvas.mainCanvas')!
-    const chosen=renderer.lastCall[1].filter((x:{src?:string;show?:boolean})=>x.src===path&&x.show)
-    const cache:HTMLCanvasElement=renderer.ImageCaches[path]
-    if(chosen.length!==1 || chosen[0].image!==cache || renderer.lastCall[0].canvas!==canvas ||
-       renderer.lastModel.canvas.canvas!==canvas || chosen[0].frames[0]!==0)throw Error('Wrong active handheld layer')
+// The item has two animated frames. Renderer advances the frame number
+// before compositing it. Require the same phase across a paint, then read
+// the cache and live canvas synchronously. Never retry a pixel mismatch.
+async function layer(page:Page,index:0|1){
+  const reference=await page.evaluateHandle(async path=>{
     const file=Reflect.get(window,'modUtils').getModZip('deadwood-reblooms').zip.file(path)
     const bmp=await createImageBitmap(new Blob([await file.async('uint8array')],{type:'image/png'}))
-    const size=[bmp.width,bmp.height,cache.width,cache.height,canvas.width,canvas.height]
-    const tmp=new OffscreenCanvas(cache.width,cache.height).getContext('2d')!
-    tmp.imageSmoothingEnabled=false
-    tmp.drawImage(bmp,0,0,cache.width,cache.height)
+    const {width,height}=bmp
+    const ctx=new OffscreenCanvas(width*2,height*2).getContext('2d')!
+    ctx.imageSmoothingEnabled=false
+    ctx.drawImage(bmp,0,0,width*2,height*2)
     bmp.close()
-    const {width,height}=canvas
-    const original=tmp.getImageData(0,0,width,height).data
-    const cached=cache.getContext('2d')!.getImageData(0,0,width,height).data
-    const frame=canvas.getContext('2d')!.getImageData(0,0,width,height).data
-    let mismatches=0,opaque=0,visible=0
-    for(let i=0;i<original.length;i+=4){
-      if(original[i]!==cached[i] || original[i+1]!==cached[i+1] ||
-         original[i+2]!==cached[i+2] || original[i+3]!==cached[i+3])mismatches++
-      if(original[i+3]===255){
-        opaque++
-        if(original[i]===frame[i] && original[i+1]===frame[i+1] &&
-           original[i+2]===frame[i+2] && frame[i+3]===255)visible++
-      }
-    }
-    return {name:chosen[0].name,z:chosen[0].z,size,mismatches,opaque,visible}
+    return {ctx,width,height,consecutive:0}
   },request)
-  assert.deepEqual(match,{name:'handheld_right',z:131,size:[256,128,512,256,256,256],mismatches:0,opaque:332,visible:324})
-  return match
+  try{
+    const sample=await page.waitForFunction(({path,index,reference})=>{
+      const renderer=Reflect.get(window,'Renderer')
+      const chosen=renderer.lastCall[1].filter((x:{src?:string;show?:boolean})=>x.src===path&&x.show)
+      if(chosen[0]?.frames?.[0]!==index){
+        reference.consecutive=0
+        return false
+      }
+      if(++reference.consecutive<3)return false
+      const canvas=document.querySelector<HTMLCanvasElement>('#img > canvas.mainCanvas')!
+      const cache:HTMLCanvasElement=renderer.ImageCaches[path]
+      if(chosen.length!==1 || !cache || chosen[0].image!==cache || renderer.lastCall[0].canvas!==canvas ||
+         renderer.lastModel.canvas.canvas!==canvas)throw Error('Wrong active handheld layer')
+      const {width,height}=canvas
+      const size=[reference.width,reference.height,cache.width,cache.height,width,height]
+      const x=index*width
+      const original=reference.ctx.getImageData(x,0,width,height).data
+      const cached=cache.getContext('2d')!.getImageData(x,0,width,height).data
+      const frame=canvas.getContext('2d')!.getImageData(0,0,width,height).data
+      let mismatches=0,opaque=0,visible=0
+      for(let i=0;i<original.length;i+=4){
+        if(original[i]!==cached[i] || original[i+1]!==cached[i+1] ||
+           original[i+2]!==cached[i+2] || original[i+3]!==cached[i+3])mismatches++
+        if(original[i+3]===255){
+          opaque++
+          if(original[i]===frame[i] && original[i+1]===frame[i+1] &&
+             original[i+2]===frame[i+2] && frame[i+3]===255)visible++
+        }
+      }
+      return {name:chosen[0].name,z:chosen[0].z,index,size,mismatches,opaque,visible}
+    },{path:request,index,reference},{polling:'raf'})
+    const match=await sample.jsonValue().finally(()=>sample.dispose())
+    assert.deepEqual(match,{name:'handheld_right',z:131,index,size:[256,128,512,256,256,256],
+      mismatches:0,opaque:332,visible:index===0?324:332})
+    return match
+  }finally{await reference.dispose()}
 }
 
 export async function heldItem(page:Page,next:boolean){
@@ -74,7 +89,7 @@ export async function heldItem(page:Page,next:boolean){
     },item)
     assert.deepEqual(items,[side==='right'?item:'naked',side==='left'?item:'naked',Number(!expected)])
     assert.equal(await page.locator(main).count(),1)
-    if(expected)return layer(page)
+    if(expected)return [await layer(page,0),await layer(page,1)]
   }
   await state('none')
   await link(/^\s*撬棍\s*$/).click()
