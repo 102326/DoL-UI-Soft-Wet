@@ -40,6 +40,35 @@ export async function checkReading(page:Page, out:string) {
   })
   const original=await stored()
   await view(390,700)
+  // Only the isolated offline desk. Neither loading a corrupt record nor
+  // cancelling a draft should rewrite the record behind the user's back.
+  assert.equal(new URL(page.url()).protocol,'file:')
+  const broken='{"font":120,'
+  await page.evaluate(({key,broken})=>localStorage.setItem(key,broken),{key,broken})
+  try{
+    await page.reload()
+    await read()
+    assert.equal(await font.inputValue(),'100')
+    assert.equal((await geometry()).size,16)
+    await font.fill('125')
+    await page.keyboard.press('Escape')
+    await close()
+    assert.equal(await stored(),broken)
+    await read()
+    await font.fill('115')
+    await action('保存').click()
+    await close()
+    await page.reload()
+    await grip.waitFor()
+    assert.equal(JSON.parse((await stored())!).font,115)
+    assert.ok(Math.abs((await geometry()).size-18.4)<.01)
+  }finally{
+    await page.evaluate(({key,original})=>{
+      if(original===null)localStorage.removeItem(key)
+      else localStorage.setItem(key,original)
+    },{key,original})
+  }
+  console.log('PASS reading: malformed record, default display, cancel, explicit repair and reload')
   await page.reload()
   await grip.waitFor()
   for (const base of [16,18]){
@@ -153,6 +182,7 @@ export async function checkReading(page:Page, out:string) {
   },key)
   await action('保存').click()
   await dialog.getByText('保存失败，请重试').waitFor()
+  await dialog.screenshot({path:resolve(out,'desk-write-retry.png')})
   assert.equal(await stored(),original)
   assert.equal(await font.inputValue(),'75')
   assert.equal((await geometry()).size,12)
