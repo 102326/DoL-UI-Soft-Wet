@@ -33,6 +33,10 @@ body:has(> #story > #passages[data-sw-next]) > #MyConfig:has(> #MyConfig_wrapper
       & > input[type=button][id^=MyConfig_field_] {min-width:44px;min-height:44px;white-space:normal}
     }
   }
+  & maplebirch-control-component > #maplebirch:has(> .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly]) {
+    color:var(--swn-text);background:var(--swn-raised);border-radius:12px;
+    & > .title-container {color:var(--swn-accent);background:var(--swn-current)}
+  }
   & maplebirch-control-component > #maplebirch > .content-container {
     & > div:has(> select[ng-model="$ctrl.data.Language"]) {flex-wrap:wrap;align-items:center;gap:4px}
     & > div > select[ng-model="$ctrl.data.Language"] {min-height:44px}
@@ -49,15 +53,22 @@ body:has(> #story > #passages[data-sw-next]) > #MyConfig:has(> #MyConfig_wrapper
       height:clamp(8rem,31dvh,19rem);white-space:pre-wrap;overscroll-behavior:contain
     }
     & > .module-settings-container > .settings-panel {
-      min-width:0;
+      min-width:0;color:var(--swn-text);
       & > :is(.module-list-enabled,.module-list-disabled) {
         min-width:0;max-height:clamp(9rem,42dvh,30rem);overflow:auto;
+        border-radius:8px;border:1px solid var(--swn-stroke);background:var(--swn-well);
+        &.module-list-enabled {border-color:var(--swn-emphasis)}
         & > div[ng-click] {
           box-sizing:border-box;min-height:44px;flex-shrink:0;white-space:normal;
-          overflow-wrap:anywhere;align-content:center
+          overflow-wrap:anywhere;align-content:center;padding:7px 10px;
+          font:500 min(16px,var(--swn-action))/1.45 var(--swn-control-font);
+          color:var(--swn-text);background:var(--swn-well);
+          @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+          &.selected {background:var(--swn-current);color:var(--swn-accent);box-shadow:inset 3px 0 var(--swn-accent)}
+          &:active {background:var(--swn-pressed)}
         }
       }
-      & > input.theme-button[type=button] {box-sizing:border-box;min-height:44px;max-width:100%}
+      & > input.theme-button[type=button] {box-sizing:border-box;min-height:44px;max-width:100%;margin-block:4px}
     }
   }
 }

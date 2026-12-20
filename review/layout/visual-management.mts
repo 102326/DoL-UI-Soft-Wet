@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict'
+import type {Page,Locator} from 'playwright'
+import {action,contrast,field,one,paint} from './visual-style.mts'
+import {inspectSheet,rail,themes} from './visual-title.mts'
+import {finishModHub} from './overlay-path.mts'
+
+type Colors={normal:string;selected:string;ink:string;well:string}
+const tap=(n:Locator)=>n.tap()
+const narrow={width:320,height:700}
+const desktop={width:1280,height:800}
+const settle=(p:Page)=>p.waitForTimeout(420)
+
+async function hub(p:Page,c:Colors){
+  const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
+  const panel=p.locator('#passages[data-swn-window=modloader] #customOverlay')
+  await tap(entry)
+  await panel.locator('#modHubManagerControls').waitFor()
+  for(const size of [desktop,narrow]){
+    await p.setViewportSize(size)
+    await settle(p)
+    const tabs=await paint(panel.locator('#overlayTabs > .modhub-core-tab'))
+    assert.equal(tabs.length,5)
+    assert.equal(tabs.filter(t=>t.selected).length,1)
+    for(const tab of tabs){
+      action(tab,16)
+      assert.equal(tab.fill,tab.selected?c.selected:c.normal)
+      if(tab.selected){
+        assert.equal(tab.color,c.ink)
+        assert.match(tab.shadow,/inset/)
+      }
+    }
+    const controls=panel.locator('#modHubManagerControls')
+    const toggle=await one(controls.locator('#toggleSafeMode'))
+    assert.ok(toggle.width>=18&&toggle.height>=18&&toggle.label>=44)
+    assert.equal(toggle.accent,c.ink)
+    const rows=controls.locator('.modhub-list > li.modhub-item:visible')
+    assert.equal(await rows.count(),15)
+    const actions=await paint(controls.locator('.modhub-sticky-toolbar button.macro-button, .modhub-list > li.modhub-item > .modhub-btn-group > button.macro-button'))
+    assert.ok(actions.length>=60)
+    for(const s of actions){
+      action(s,15.64)
+      assert.equal(s.fill,c.normal)
+    }
+    assert.ok(actions.some(s=>s.disabled&&s.opacity<1))
+    assert.equal((await one(controls.locator('#modHubImportModBtn'))).color,c.ink)
+    assert.equal((await one(rows.first().locator('button.modhub-btn-delete'))).color,'ffb0a8ff')
+    const input=controls.locator('#modHubManagerSearch')
+    field(await one(input),c.well)
+    if(size===narrow){
+      const more=controls.locator('#modHubManagerToolsBtn')
+      const menu=p.locator('#modHubManagerToolsMenu[role=menu]')
+      await tap(more)
+      await menu.waitFor()
+      await settle(p)
+      const items=await paint(menu.locator('.modhub-manager-tool-row > button'))
+      assert.equal(items.length,6)
+      assert.ok(items.every(s=>s.height>=44&&s.width>=44&&s.font==='system-ui'))
+      await p.keyboard.press('Escape')
+      await menu.waitFor({state:'hidden'})
+      assert.ok(await more.evaluate(n=>n.matches(':focus')))
+      await input.fill('NoSuchNotebook')
+      await controls.locator('#modHubManagerSearchEmpty').waitFor()
+      assert.equal(await rows.count(),0)
+      await input.fill('SoftWetNext')
+      await rows.first().waitFor()
+      assert.equal(await rows.count(),1)
+      assert.equal(await rows.first().getAttribute('data-mod-name'),'SoftWetNext')
+      const version=await p.evaluate(()=>Reflect.get(window,'modUtils').getMod('SoftWetNext').version)
+      assert.ok(version&&(await rows.first().innerText()).includes(version))
+      await input.fill('')
+      await rows.nth(14).waitFor()
+    }
+  }
+  await p.setViewportSize(desktop)
+  await settle(p)
+  await tap(panel.locator('.customOverlayClose'))
+  await finishModHub(p,entry)
+}
+
+async function modules(p:Page,c:Colors){
+  await tap(p.locator('#startBannerModLoaderGui'))
+  const manager=p.locator('#MyConfig')
+  const frame=manager.locator('maplebirch-control-component > #maplebirch')
+  const button=(verb:string)=>frame.locator('.gui-button-group > input[type=button][value="'+verb+'调试模式"]')
+  const status=frame.locator('.content-container > input[readonly][type=text]')
+  const section=frame.locator('.module-settings-container > .settings-panel').first()
+  const rows=section.locator('.module-list-enabled > div[ng-click]')
+  await frame.locator(':scope > .title-container').waitFor()
+  assert.match(await status.inputValue(),/已禁用/)
+  await p.setViewportSize(narrow)
+  await settle(p)
+  field(await one(status),c.well)
+  action(await one(button('启用')),18.4)
+  await tap(button('启用'))
+  await section.waitFor()
+  try{
+    const original=await rows.allTextContents()
+    assert.equal(original.length,21)
+    for(const s of await paint(section.locator(':scope > input[type=button].theme-button'))){
+      action(s,18.4)
+      assert.equal(s.fill,c.normal)
+    }
+    const row=rows.first()
+    for(const selecting of [true,false]){
+      await tap(row)
+      await settle(p)
+      const result=await one(row)
+      assert.equal(result.font,'system-ui')
+      assert.equal(result.fill,selecting?c.selected:c.well)
+      if(selecting)assert.equal(result.color,c.ink)
+      assert.ok(result.overflow<=1&&result.height>=44)
+      contrast(result)
+      assert.equal(await section.locator('.module-list-enabled > .selected').count(),Number(selecting))
+    }
+    assert.deepEqual(await rows.allTextContents(),original)
+  }finally{
+    await tap(button('禁用'))
+    await section.waitFor({state:'detached'})
+  }
+  assert.match(await status.inputValue(),/已禁用/)
+  await tap(manager.locator('#MyConfig_field_Close_b'))
+  await manager.waitFor({state:'hidden'})
+  await p.setViewportSize(desktop)
+  await settle(p)
+}
+
+export async function checkManagementAppearance(p:Page,record:(event:string)=>void){
+  await p.setViewportSize(narrow)
+  await settle(p)
+  await rail(p,true,tap)
+  const theme=themes[2]
+  const c={...theme,...await inspectSheet(p,theme,false,tap,true)}
+  await p.setViewportSize(desktop)
+  await settle(p)
+  const game=await p.evaluate(()=>Reflect.get(window,'StartConfig').version)
+  assert.ok(game&&(await p.locator('#gameVersionDisplay').innerText()).includes(game))
+  await hub(p,c)
+  record('ModHub · wide and narrow tabs, toolbar, 15 rows, delete, menu, empty results and UI/game versions')
+  await modules(p,c)
+  record('MapleBirch · read-only status, select and deselect without changing active modules, exit debug mode')
+  return c
+}

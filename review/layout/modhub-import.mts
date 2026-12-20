@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {finishModHub} from './overlay-path.mts'
+import {action,one} from './visual-style.mts'
 
 // Isolated ModHub + Next profile. The caller pins this single ZIP and
 // verifies its actual script and resources after a separate cold start.
@@ -35,6 +36,13 @@ export async function checkModHubImport(p:Page,file:string|{name:string,mimeType
     const r=n.getBoundingClientRect()
     return r.width>=44 && r.height>=44 && n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })))
+  await prompt.evaluate(async n=>{await Promise.allSettled(n.getAnimations().map(a=>a.finished))})
+  const yes=await one(prompt.locator('button.modhub-modal-btn-confirm'))
+  const laterButton=await one(prompt.locator('button.modhub-modal-btn-cancel'))
+  const entryStyle=await one(panel.locator('#modHubImportModBtn'))
+  for(const b of [yes,laterButton])action(b,entryStyle.size)
+  assert.equal(yes.color,entryStyle.color)
+  assert.notEqual(laterButton.color,yes.color)
   if(later)await later()
   else await prompt.getByRole('button',{name:'稍后重载',exact:true}).tap()
   await prompt.waitFor({state:'detached'})

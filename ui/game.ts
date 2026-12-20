@@ -12,6 +12,7 @@ import { currentPassage } from './passage'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
 import { nativeOverlays } from './native-overlays'
+import { optionalMod } from './optional-mod'
 import type { AvoidTargets } from './placement'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
@@ -24,6 +25,7 @@ import mapleCss from './maplebirch.css?inline'
 import cheatCss from './cheat.css?inline'
 import deadwoodCss from './deadwood.css?inline'
 import nativeControls from './native-controls.css?inline'
+import partnerControls from './partner-controls.css?inline'
 
 declare const __NEXT_BUILD__: string
 interface PageAdapter {
@@ -56,7 +58,17 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss+nativeControls
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss+nativeControls+partnerControls
+    // Three integrations mount controls outside both game regions. Expose
+    // the palette only to their own recognized surfaces, never to body.
+    const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]']
+    if(optionalMod(window,'ModHub'))surfaces.push(
+      'body > #modHubConfirmOverlay > .modhub-modal-dialog[data-swn-reload]',
+      'body:has(#passages[data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu]) > #modHubManagerToolsMenu.modhub-manager-tools-menu[role=menu]')
+    if(optionalMod(window,'maplebirch'))surfaces.push(
+      'body > #MyConfig > #MyConfig_wrapper maplebirch-control-component > #maplebirch:has(> .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly])')
+    if(optionalMod(window,'cheat extended'))surfaces.push(
+      'body:has(#passages:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu])) > #ui-dialog.open:has(> #ui-dialog-body > .CE-tab-sorter)')
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     const faceRule=document.createElement('style')
@@ -66,7 +78,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(fonts.dispose)
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
       const tokens=Object.entries(material(p)).map(([name,value])=>name+':'+value).join(';')
-      railVars.textContent=`#ui-bar[data-sw-next],#passages[data-sw-next]{
+      railVars.textContent=`${surfaces.join(',')}{
         ${tokens}; --swn-action:${p.controls/100}rem; --swn-ink:var(--swn-text);
       }`
     }))
