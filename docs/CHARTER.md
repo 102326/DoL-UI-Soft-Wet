@@ -22,8 +22,9 @@
 
 ## 1.0 兼容范围
 
-- **重点适配 ModHub 和 MapleBirch**。前者检查窄屏管理列表、说明、帮助和弹窗返回。后者检查正文区域、真实渲染资源和撤回。核实具体上游版本，覆盖已打开和之后打开的窗口、偏好同步与停用恢复。隔离真实云数据。
-- **原版优化、Cheat Extended、ReOverfits 和 Lyra Mouth** 优先确保混装不冲突，未认领区域继续用原生操作。需要专项适配时再做，1.0 无需凑齐六份独立包。
+**五项重点适配**依次为 ModHub、MapleBirch、[DOL-NPC-Avatars-Mod](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod)、Cheat Extended、[Deadwood-Reblooms](https://github.com/MaplebirchLeaf/Deadwood-Reblooms)。五项都在 Windows 和 Android 长期回归。先分别验证，再做五项联合混装。每次区分包中预装、最终启用的模块和实际验证过的操作，详见[验收计划](COMPATIBILITY.md)。
+
+**通用兼容**覆盖原版优化、ReOverfits、Lyra Mouth 等其他 Mod。优先确保正常加载、样式隔离、控件可达、图层完整。保留原生操作与业务结果，每次操作只触发一次。识别不清时回到原布局。无需逐个制作专属外观。
 
 同起点对照可用 Gold Experience 8.2 开发版的 `play fixture` 和 `play compare`，先确认实际解析版本。涉及存取操作时，另从原生槽位验证保存、重新加载与回退。[实载记录](LOADER.md)按构建区分证据。
 
