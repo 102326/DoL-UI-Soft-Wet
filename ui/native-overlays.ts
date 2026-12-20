@@ -1,5 +1,6 @@
 import type {LoaderWindow,Region} from '../sdk/connect'
 import {currentPassage} from './passage'
+import {socialAvatars} from './social'
 
 // Require agreement between a unique original action and its result.
 // Only character and journal are offered in the product's shortcut menu.
@@ -159,6 +160,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   // Thalia's document-level sidebar swipe also sees horizontal scrolling
   // inside ModHub. Leave the strip's own handlers and browser scroll intact.
   let tabEvents:AbortController|undefined
+  let restoreAvatars:(()=>void)|undefined
   function watchTabs(){
     const events=new AbortController()
     const options={signal:events.signal,passive:true}
@@ -185,6 +187,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   }
   function release(){
     content.disconnect()
+    restoreAvatars?.()
+    restoreAvatars=undefined
     tabEvents?.abort()
     tabEvents=undefined
     current=undefined
@@ -251,6 +255,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     inspect(shell,source)
     if(!current)return
     if(source.action==='modhub')tabEvents??=watchTabs()
+    if(source.action==='social' && passages.dataset.swnWindow==='social')
+      restoreAvatars??=socialAvatars(current.panel)
     for(const root of [shell,caption])content.observe(root,{
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
       attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-sf-owner','data-sw-owner']

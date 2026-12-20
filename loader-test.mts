@@ -12,6 +12,8 @@ import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves } from './review/layout/native-saves.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
 import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
+import { readInstalled } from './review/layout/installed.mts'
+import { checkAvatars } from './review/layout/avatars.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -27,7 +29,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple']
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple','--avatars']
 const selected=process.argv.filter(a=>scenarios.includes(a))
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -39,7 +41,8 @@ const overlayTest=scenario==='overlays'
 const saveTest=scenario==='saves'
 const hubAfterUI=scenario==='modhub-after-ui'
 const mapleTest=scenario==='maple'
-const hubTest=hubAfterUI||scenario==='modhub'||mapleTest
+const avatarTest=scenario==='avatars'
+const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -59,12 +62,21 @@ function packages(dir:string,ids:string[]){
 }
 const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
-const hub='ModHub'
-const hubZip='870c802e637252522c0d0f4498176eb521765bacbb60ca4d78f9229e5e3e7689'
-if(hubTest){
-  const mod=process.env.DOL_NEXT_MODHUB
-  assert.ok(mod && hash(readFileSync(mod))===hubZip,'Expected the official ModHub-v2.0.4.zip')
-  files.set(hub,realpathSync(mod))
+const hub='ModHub',npc='NPC Avatars Mod'
+const partners=new Map([
+  [hub,{file:process.env.DOL_NEXT_MODHUB,version:'2.0.4',
+    zip:'870c802e637252522c0d0f4498176eb521765bacbb60ca4d78f9229e5e3e7689',
+    scripts:'f6769fe3b543fb80fdda3c388db2ae4728ea04995ffd9ca4e69c8fde45ff4f54'}],
+  [npc,{file:process.env.DOL_NEXT_NPC,version:'2.0.0',
+    zip:'077b4ceb1f12ec8afcc6b728318d5cebfd11f67bb02a70ebabeadd95847843d2',
+    scripts:'c0d6ac1ae22cf7d69e42f4ccad8dfcd34a20ba5868b3ce4bbd908c2837fefc5d'}]
+])
+const partnerInputs=[]
+for(const name of [...(hubTest?[hub]:[]),...(avatarTest?[npc]:[])]){
+  const {file,...pin}=partners.get(name)!
+  assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
+  files.set(name,realpathSync(file))
+  partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
 const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
@@ -87,7 +99,7 @@ context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
-  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub)/.test(m.text()))deps++
+  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub|NPC Avatars Mod)/.test(m.text()))deps++
 })
 let bundled:string[]|undefined
 const check=(s:string)=>{events.push(s);console.log(s)}
@@ -108,15 +120,6 @@ async function remove(name:string){
   await removeList.selectOption(name)
   await manager.locator('#MyConfig_field_RemoveMod_b').click()
   await removeList.locator('option[value="'+name+'"]').waitFor({state:'detached'})
-}
-type RecordOfMod={
-  loaderBase:object
-  zip:{file:(name:string)=>{async:(format:string)=>Promise<Uint8Array<ArrayBuffer>>}}
-  modInfo:{version:string;bootJson:{scriptFileList:string[]};cache:{scriptFileItems:{items:{content:string}[]}}}
-}
-type Game=Window & {
-  StartConfig:{version:string}
-  modUtils:{version:string;getModListName():string[];getMod(name:string):{version:string};getModZip:(id:string)=>RecordOfMod}
 }
 async function install(ids:string[]){
   await manage()
@@ -142,58 +145,22 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(async names=>{
-    const {StartConfig,modUtils}=window as unknown as Game
-    const order=modUtils.getModListName().filter(id=>names.includes(id))
-    const digest=async(bytes:Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
-      n=>n.toString(16).padStart(2,'0')).join('')
-    const entries=[]
-    if(order.length){
-      const db=await new Promise<IDBDatabase>((ok,no)=>{
-        const r=indexedDB.open('ModLoader_IndexDBLoader')
-        r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error)
-      })
-      try {
-        for(const name of order){
-          const loaded=modUtils.getModZip(name)
-          const bytes=await new Promise<Uint8Array<ArrayBuffer>>((ok,no)=>{
-            const req=db.transaction(db.name).objectStore(db.name).get('modDataIndexDBZip:'+name)
-            req.onsuccess=()=>ok(req.result); req.onerror=()=>no(req.error)
-          })
-          const info=loaded.modInfo
-          const list=info.bootJson.scriptFileList
-          const runtime=info.cache.scriptFileItems.items
-          if(runtime.length!==list.length)throw Error('Script count differs: '+name)
-          const scripts=[]
-          for(const [i,file] of list.entries()){
-            const member=await loaded.zip.file(file).async('uint8array')
-            const sha256=await digest(member)
-            if(await digest(new TextEncoder().encode(runtime[i]!.content))!==sha256)
-              throw Error('Script cache differs: '+name+' / '+file)
-            scripts.push({file,sha256})
-          }
-          entries.push({name,version:info.version,zip:await digest(bytes),scripts})
-        }
-      }finally{db.close()}
-    }
-    const api=Reflect.get(window,Symbol.for('stone-free.next.host'))
-    const native=modUtils.getModListName().filter(id=>!names.includes(id)).map(id=>id+'@'+modUtils.getMod(id).version)
-    return {game:StartConfig.version,loader:modUtils.version,order,entries,host:api?.version,native}
-  },[framework,ui,notes,reader,hub])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
   bundled??=result.native
   assert.deepEqual(result.native,bundled,'Original Thalia mod versions or order changed')
   assert.deepEqual(result.order,ids)
-  const owned=ids.filter(id=>id!==hub)
-  assert.deepEqual(result.entries.filter(m=>m.name!==hub),owned.map(id=>expected.find(m=>m.name===id)))
-  if(ids.includes(hub)){
-    const mod=result.entries.find(m=>m.name===hub)
-    assert.ok(mod && mod.version==='2.0.4' && mod.zip===hubZip)
-    assert.equal(hash(Buffer.from(mod.scripts.map(m=>m.sha256+'  '+m.file+'\n').join(''))),
-      'f6769fe3b543fb80fdda3c388db2ae4728ea04995ffd9ca4e69c8fde45ff4f54')
-    check('ModHub '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
+  const owned=ids.filter(id=>!partners.has(id))
+  assert.deepEqual(result.entries.filter(m=>!partners.has(m.name)),owned.map(id=>expected.find(m=>m.name===id)))
+  for(const mod of result.entries){
+    const pin=partners.get(mod.name)
+    if(!pin)continue
+    assert.equal(mod.version,pin.version)
+    assert.equal(mod.zip,pin.zip)
+    assert.equal(hash(Buffer.from(mod.scripts.map(m=>m.sha256+'  '+m.file+'\n').join(''))),pin.scripts)
+    check(mod.name+' '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
   }
   const provider=ids.includes(framework)||ids.includes(ui)
   const noHost=owned.length>0 && !provider
@@ -525,13 +492,47 @@ async function extensions(){
   assert.equal(inactive,1,'only the deliberately orphaned tool should be inactive')
   assert.equal(deps,0)
 }
-async function singleAt120(){
-  await install(names)
-  await start(names)
+async function largeText(){
   await opener.click()
   await modal.getByRole('slider',{name:'正文字号'}).fill('120')
   await modal.locator('.save').click()
   await modal.waitFor({state:'hidden'})
+}
+async function singleAt120(){
+  await install(names)
+  await start(names)
+  await largeText()
+}
+async function reboot(ids:string[]){
+  await freshTab()
+  await start(ids,false)
+}
+async function avatars(){
+  const base=[hub,npc],all=[...base,ui]
+  await install(base)
+  await start(base)
+  await checkAvatars(p,false,true)
+  check('Late avatar installation: upstream duplicates persist without Next')
+  await reboot(base)
+  await install([ui])
+  await start(all)
+  await largeText()
+  await checkAvatars(p,true,true)
+  check('Both sources: one visible portrait per character, style, expression, scrolling, fallback and rebuild')
+  await reboot(all)
+  await setAvatarModule(p,false)
+  await reboot(all)
+  await checkAvatars(p,true,false)
+  check('Standalone portraits after disabling the overlapping module: same style, expression and ratios')
+  await reboot(all)
+  await setAvatarModule(p,true)
+  await reboot(all)
+  await moduleState(p,true)
+  await manage()
+  await remove(ui)
+  await start(base)
+  await checkAvatars(p,false,true)
+  check('Removing Next restores original dual output; module and upstream preferences restored')
 }
 try{
   await start([],false)
@@ -550,6 +551,7 @@ try{
       return p
     },check)
   }
+  else if(avatarTest)await avatars()
   else if(mapleTest){
     const installed=[hub,ui]
     await install(installed)
@@ -561,10 +563,7 @@ try{
       await moduleState(p,enable)
       check('MapleBirch module management at 320 px: 7 protected, '+(enable?'21 active':'20 active and one off')+' on next boot')
     }
-    await opener.click()
-    await modal.getByRole('slider',{name:'正文字号'}).fill('120')
-    await modal.locator('.save').click()
-    await modal.waitFor({state:'hidden'})
+    await largeText()
     await enterStore(p,'title')
     await mapleReading(p)
     check('MapleBirch: one change per label, real floating canvas across pages, 120% middle zone, restored preferences')
@@ -664,7 +663,7 @@ try{
   }
   else await singlePackage()
   assert.deepEqual(failures,[])
-  const report={source,bootHash,bundled,chrome:browser.version(),expected,events}
+  const report={source,bootHash,bundled,chrome:browser.version(),expected,partnerInputs,events}
   console.log('Verified bundled modules:',bundled?.length,'Chrome',report.chrome)
   writeFileSync(resolve(folder,'../loader-single-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {

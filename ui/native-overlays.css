@@ -69,6 +69,24 @@
   }
 }
 
+/* The social list in the Chinese build uses classes instead of ids.
+   Preserve native image sizes, including the larger alternate portraits. */
+#passages[data-sw-next][data-swn-window=social] #customOverlayContent > .relation-display {
+  & > .npc-relations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+  & > :is(.npc-relations,.secondary-npcs).relation-box-list > .relation-box > .relation-description {
+    & > #passage-content > img.icon[ml-src^="img/misc/icon/social/"] {max-width:100%;height:auto;object-fit:contain}
+    & > #passage-content + img.icon[data-swn-duplicate] {display:none}
+  }
+}
+#passages[data-sw-next][data-swn-window=options] #customOverlayContent
+  .settingsGrid > details.journal:has(input[data-char][name^=avatar_radio_]) {
+  & > summary.journal {box-sizing:border-box;min-height:44px}
+  & label:not([hidden],.hidden):has(> input[type=radio][data-char][name^=avatar_radio_]) {
+    box-sizing:border-box;display:inline-block;min-width:44px;min-height:44px;
+    line-height:1.5;padding-block:10px;vertical-align:middle
+  }
+}
+
 /* Keep the original IndexedDB buttons aligned when a slot fills. */
 #passages[data-sw-next][data-swn-window=saves] #customOverlayContent #saveList > #saves-list-container > .savesListRow {
   & > .saveGroup > .saveButton > button, & > button.deleteButton {

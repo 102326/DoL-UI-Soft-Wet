@@ -14,7 +14,7 @@
 
 ## 当前构建中的模块身份
 
-Thalia 中文 0.5.13.8 的这份构建在 Windows 与平板均列出 36 个预装条目，含 `maplebirch` 5.6.7、`deadwood-reblooms` 3.1.6 及同版音频和两份兼容图片包。ModHub 2.0.4 另装。[上游头像清单](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod/blob/main/NPC%20Avatars%20Mod.mod/boot.json)在本次核对时使用 `NPC Avatars Mod` 1.5.0，预装的 `NPC Sidebar Portraits` 1.0.0 不能代替它。此次未另装独立头像和 Cheat Extended。枯木逢春的各模块是否启用、头像由谁提供，仍要在对应入口核对。
+Thalia 中文 0.5.13.8 固定构建含 36 个预装条目，其中有 `maplebirch` 5.6.7、`deadwood-reblooms` 3.1.6、同版音频和两份兼容图片包。另装 ModHub 2.0.4 和[独立头像发行包](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod/releases/tag/2.0)，后者在包内登记为 `NPC Avatars Mod` 2.0.0。预装 `NPC Sidebar Portraits` 1.0.0 仍是另一个模块。枯木逢春的 `MoreLoveInterestsAndNPCAvatars` 可能因安装时机而保持运行，按实载结果分别测试。平台进度见[实载记录](LOADER.md)。
 
 ## 对照与联合混装
 

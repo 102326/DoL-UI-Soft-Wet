@@ -6,14 +6,22 @@
 
 | 构建文件 | SHA-256 |
 | --- | --- |
-| SoftWetNext-0.0.36.mod.zip（当前候选） | `3468779b7533528d926948bd386292d560db883235cd45540f14006bfc1abf36` |
-| SoftWetNext-0.0.35.mod.zip（上版） | `cb9ea263969a4be7fc07750e55bb8c454f54e99e5aabe7f193c7334bf48b761b` |
+| SoftWetNext-0.0.37.mod.zip（当前候选） | `d545a88a8be62c4fbce8295712fa64139ec025e9039613f58cb3f7f858d16593` |
+| SoftWetNext-0.0.36.mod.zip（上版） | `3468779b7533528d926948bd386292d560db883235cd45540f14006bfc1abf36` |
 | SoftWetNext-0.0.27.mod.zip（平板保留） | `88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc` |
 | StoneFreeNext-0.1.7.mod.zip（可选） | `59035f2fad3544bffd93b78fe77b66187eb69e8b2f8c6c68c6369abee84adaa9` |
 
 单包先执行与独立引擎逐字节相同的引导脚本，再执行界面脚本。实际安装文件从 Loader 的 IndexedDB 读取并计算摘要，逐个对比 ZIP 脚本与加载缓存。检查 36 项预装模块的版本、顺序和新增包的执行顺序。
 
 ## Windows 单包与生态
+
+### 社交头像与上游去重
+
+**Windows 0.0.37**　`--avatars` 还需要 `DOL_NEXT_MODHUB` 和 `DOL_NEXT_NPC`。后者指向 [DOL-NPC-Avatars-Mod 2.0](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod/releases/tag/2.0) 的 `NPC.Avatars.Mod.mod.zip`，包内版本 2.0.0，SHA-256 为 `077b4ceb1f12ec8afcc6b728318d5cebfd11f67bb02a70ebabeadd95847843d2`。Loader 2.102.0 将此包存成三块，[读取器](../review/layout/installed.mts)按当前代号和块序核对长度、完整摘要和运行脚本。
+
+先运行整合包再另装头像时，枯木逢春已完成首次初始化。此时它能识别功能重叠，但连续重开仍在加载头像模块。没有 Next 时，固定名单每张社交卡显示两张图。两套资源并不总相同。[适配](../ui/social.ts)只在上游报告重叠、两个提供方都运行、独立图加载成功且相邻图明确为装饰时，临时收起后一张。保留所有模块和原图。不改用户配置，不强开上游已停用的模块。
+
+[实载检查](../review/layout/avatars.mts)只在临时进度构造 13 位成年人物的关系条件。320 px 大字和桌面重建后，按人物核对独立 ZIP 图像字节和比例。艾弗里默认和愤怒表情各 30 × 30，在原「选项 → 性能 → 角色风格设置」切换为 60 × 60，再恢复。验证长列表、临时隐藏首图和相邻图带说明时的回退。经原生模块管理单独停用重叠模块、重载，独立头像仍正确。恢复模块再移除 Next 后复现原生双份。未遍历所有关系、差分或手机通讯录。
 
 ### MapleBirch 的设置与模块管理
 
@@ -181,6 +189,7 @@ npm run test:loader -- --isolated-adult-test --reading
 npm run test:loader -- --isolated-adult-test --modhub
 npm run test:loader -- --isolated-adult-test --modhub-after-ui
 npm run test:loader -- --isolated-adult-test --maple
+npm run test:loader -- --isolated-adult-test --avatars
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round
