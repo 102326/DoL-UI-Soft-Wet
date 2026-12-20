@@ -75,6 +75,35 @@ export async function checkSettingsRoot(page:Page,url:string,shared=true){
     return {retained,clean}
   })
   assert.deepEqual(leases,{retained:true,clean:true})
+  await checkRadioRelease(page,opener,panel)
+}
+
+// A detached radio can still be in the shadow root's named group, keeping
+// a hidden sheet and the old reading preview alive through its listeners.
+async function checkRadioRelease(page:Page,opener:Locator,panel:Locator){
+  const cdp=await page.context().newCDPSession(page)
+  try{
+    for(const name of ['界面外观','快捷工具']){
+      await opener.tap()
+      await panel.getByRole('button',{name,exact:true}).tap()
+      const radios=panel.locator('input[type=radio][name]')
+      assert.equal(await radios.count(),name==='界面外观'?7:2)
+      const retired=await panel.evaluateHandle(n=>({
+        sheet:new WeakRef(n.querySelector('.sheet')!),
+        choices:[...n.querySelectorAll('input[type=radio]')].map(i=>new WeakRef(i))
+      }))
+      try{
+        if(name==='界面外观')await panel.getByRole('button',{name:'快捷工具',exact:true}).tap()
+        await panel.getByRole('button',{name:'取消',exact:true}).tap()
+        await panel.waitFor({state:'hidden'})
+        // A cancelled entrance can retain its animation target until
+        // Chromium retires the effect at the end of the 140ms interval.
+        await page.waitForTimeout(260)
+        await cdp.send('HeapProfiler.collectGarbage')
+        assert.ok(await retired.evaluate(r=>!r.sheet.deref()&&r.choices.every(n=>!n.deref())),name+' radios retired')
+      }finally{await retired.dispose()}
+    }
+  }finally{await cdp.detach()}
 }
 
 const viewports=[[1150,824],[768,1024],[844,390],[590,328],[430,860],[390,700],[320,568]] as const

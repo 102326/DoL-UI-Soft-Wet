@@ -2,6 +2,7 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
+import {vRadioGroup} from './radio'
 import { accents, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
 import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
@@ -198,7 +199,7 @@ function resetSection() {
             <legend>暗色外观</legend>
             <div class="colors">
               <label v-for="(tone,id) in palettes" :key="id">
-                <input type="radio" name="palette" :value="id" v-model="draft.palette"
+                <input v-radio-group type="radio" name="palette" :value="id" v-model="draft.palette"
                   :style="{'--shade':tone.well,'--face':tone.raised,'--glint':tone.muted}">{{tone.name}}
               </label>
             </div>
@@ -207,7 +208,7 @@ function resetSection() {
             <legend>强调色</legend>
             <div class="colors">
               <label v-for="([name,color],id) in accents" :key="id">
-                <input type="radio" name="accent" :value="id" v-model="draft.accent" :style="{'--swatch':color}">{{name}}
+                <input v-radio-group type="radio" name="accent" :value="id" v-model="draft.accent" :style="{'--swatch':color}">{{name}}
               </label>
             </div>
           </fieldset>
