@@ -3,6 +3,7 @@ import {currentPassage} from './passage'
 import type {Region} from '../sdk/connect'
 import type {PreferenceStore} from './preferences'
 import {foldedRailEdge,gripWidth} from './placement'
+import {resizeOnFrame} from './resize'
 
 // E45 identified this particular return link and a labelled leftaction
 // input. Do not infer other groups from translated text or a shared prefix.
@@ -71,7 +72,7 @@ function reserveEdges({passages,rail}:Region,store:PreferenceStore){
     if(rule.textContent!==css)rule.textContent=css
   }
   const stop=store.subscribe(['edgeSide','edgeEnabled'],p=>{side=p.edgeEnabled?p.edgeSide:undefined;fit()})
-  const size=new ResizeObserver(fit)
+  const size=resizeOnFrame(fit)
   size.observe(passages)
   size.observe(rail)
   window.addEventListener('resize',fit)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {checkWell} from './ink-check.mts'
+import {watchResizeErrors} from './resize-check.mts'
 
 export async function checkShop(page:Page,shot:(name:string)=>Promise<unknown>){
   const size=(width:number,height:number)=>page.setViewportSize({width,height})
@@ -24,6 +25,7 @@ export async function checkShop(page:Page,shot:(name:string)=>Promise<unknown>){
   await size(1280,800)
   await page.locator('#shop-example').click()
   await mode('browse')
+  const checkResizes=await watchResizeErrors(page)
   const gripAnchor=await page.locator('.anchor[inert]').elementHandle()
   assert.ok(gripAnchor)
   const before=await search.elementHandle()
@@ -86,6 +88,7 @@ export async function checkShop(page:Page,shot:(name:string)=>Promise<unknown>){
   assert.ok(await detail.locator('canvas').evaluate((n,c)=>n===c,live))
   assert.equal(await color.inputValue(),'松针')
   assert.equal(await page.locator('#log').textContent(),'选看 2　试穿 0')
+  await checkResizes()
   await page.touchscreen.tap(100,25)
   await mode('browse')
   await released()

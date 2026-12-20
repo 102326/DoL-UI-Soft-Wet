@@ -5,6 +5,7 @@ import {shopHints} from './shop-hints'
 import {tabSwipe} from './tab-swipe'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
+import {resizeOnFrame} from './resize'
 
 function shopRoot(page:HTMLElement){
   if(page.id!=='passage-clothing-shop')return
@@ -305,7 +306,11 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     revealFilter()
   }
 
-  const resize=new ResizeObserver(()=>{if(view)layout();else retryReturn?.()})
+  const resize=resizeOnFrame(()=>{
+    if(!ownsPage())return
+    if(view)layout()
+    else retryReturn?.()
+  })
   const observer=new MutationObserver(sync)
   function sync(){
     if(signal.aborted)return

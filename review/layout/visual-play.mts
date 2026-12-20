@@ -4,6 +4,7 @@ import {enterStore} from './native-clothes.mts'
 import {swipeTabs} from './input-check.mts'
 import {action,contrast,field,one,paint} from './visual-style.mts'
 import {inspectSheet,rail,themes} from './visual-title.mts'
+import {watchResizeErrors} from './resize-check.mts'
 
 type Report=(message:string)=>void
 type Colors={normal:string;selected:string;ink:string;well:string}
@@ -142,7 +143,13 @@ async function details(p:Page,c:Colors){
   await input.fill('cap')
   const cap=rows.filter({hasText:/棒球帽/})
   await cap.waitFor()
+  // Finish editing before measuring the full viewport. A WebView can
+  // otherwise still be showing the soft keyboard during a window resize.
+  await input.blur()
+  await settle(p)
   await resize(p,1280)
+  assert.equal(await input.inputValue(),'cap')
+  assert.ok(await cap.isVisible())
   await tap(cap)
   const button=p.locator('#clothes-list[data-swn-shop=split] .try-button')
   await button.waitFor()
@@ -199,6 +206,7 @@ async function round(p:Page,c:Colors){
 // active through wide and narrow layouts, including the partner search.
 export async function checkPlayAppearance(p:Page,record:Report){
   await enterStore(p,'title')
+  const checkResizes=await watchResizeErrors(p)
   await tap(p.locator('#clothingShop-div a').filter({hasText:/查看头饰$/}))
   await p.locator('#clothes-list[data-swn-shop=browse]').waitFor()
   for(const [i,theme] of themes.entries()){
@@ -238,4 +246,5 @@ export async function checkPlayAppearance(p:Page,record:Report){
   }
   assert.equal(await p.locator('.error').count(),0)
   await resize(p,1280)
+  await checkResizes()
 }

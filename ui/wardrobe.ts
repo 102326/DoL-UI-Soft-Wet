@@ -4,6 +4,7 @@ import {portraitZoom} from './wardrobe-zoom'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
 import {passageBody} from './reading'
+import {resizeOnFrame} from './resize'
 
 function anchors(page:HTMLElement){
   const body=passageBody(page)
@@ -170,12 +171,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       if(body.dataset.swnWardrobe!==next)body.dataset.swnWardrobe=next
     }
     layout()
-    // Switching columns also changes this grid's height. A synchronous
-    // write inside its own resize callback can trigger a SugarCube alert.
-    let frame=0
-    const resize=new ResizeObserver(()=>{
-      if(!frame)frame=requestAnimationFrame(()=>{frame=0;layout()})
-    })
+    const resize=resizeOnFrame(layout)
     resize.observe(body)
     const stop=followFocus(body,view)
     const restore=fitPortrait(region.rail,area,view.worn)
@@ -185,7 +181,6 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     mode.textContent='原始布局'
     release=()=>{
       resize.disconnect()
-      cancelAnimationFrame(frame)
       close()
       releaseZoom()
       stop()

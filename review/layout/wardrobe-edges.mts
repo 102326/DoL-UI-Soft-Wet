@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
+import {watchResizeErrors} from './resize-check.mts'
 
 const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 
@@ -28,16 +29,8 @@ export async function checkFittingRow(page:Page,layout:'compact'|'wide'){
   assert.deepEqual(result,{beside:true,grouped:true,choices:true,size:[44,44],reachable:true,overflow:false})
 }
 
-// Chrome reports ResizeObserver delivery failures on window, even when
-// Playwright's pageerror listener receives nothing. In Thalia this can
-// open a blocking alert as the rail changes the available column width.
 export async function checkWardrobeResize(page:Page){
-  const observed=await page.evaluateHandle(()=>{
-    const errors:string[]=[]
-    const listen=(e:ErrorEvent)=>{if(e.message?.includes('ResizeObserver'))errors.push(e.message)}
-    window.addEventListener('error',listen)
-    return ()=>{window.removeEventListener('error',listen);return errors}
-  })
+  const checkResizes=await watchResizeErrors(page)
   const toggle=page.locator('#ui-bar-toggle')
   const mode=async(name:string)=>{
     await page.locator('[data-swn-wardrobe='+name+']').waitFor()
@@ -52,8 +45,7 @@ export async function checkWardrobeResize(page:Page){
   await mode('compact')
   await page.setViewportSize({width:1280,height:800})
   await mode('wide')
-  assert.deepEqual(await observed.evaluate(stop=>stop()),[])
-  await observed.dispose()
+  await checkResizes()
 }
 
 // Sample the composited screenshot too. Correct backing pixels alone do not
