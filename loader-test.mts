@@ -32,7 +32,7 @@ const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves',
-  '--modhub','--modhub-after-ui','--maple','--avatars','--cheats','--deadwood']
+  '--modhub','--modhub-after-ui','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
 const selected=process.argv.filter(a=>scenarios.includes(a))
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -47,7 +47,9 @@ const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
 const deadwoodTest=scenario==='deadwood'
-const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest
+const ecologyTest=scenario==='ecology'
+const upgradeTest=scenario==='upgrade'
+const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||ecologyTest||upgradeTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -80,7 +82,7 @@ const partners=new Map([
     scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest?[hub]:[]),...(avatarTest?[npc]:[]),...(cheatTest?[ce]:[])]){
+for(const name of [...(hubTest?[hub]:[]),...(avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
   assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
   files.set(name,realpathSync(file))
@@ -138,7 +140,7 @@ async function install(ids:string[]){
   await manager.locator('#MyConfig_field_AddMod_b').click()
   for(const name of ids)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
 }
-async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start'){
+async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start',product=expected[1]!){
   const previousWarnings=inactive
   const previousCheck=ceCompatible
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
@@ -167,7 +169,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.deepEqual(result.native,bundled,'Original Thalia mod versions or order changed')
   assert.deepEqual(result.order,ids)
   const owned=ids.filter(id=>!partners.has(id))
-  assert.deepEqual(result.entries.filter(m=>!partners.has(m.name)),owned.map(id=>expected.find(m=>m.name===id)))
+  assert.deepEqual(result.entries.filter(m=>!partners.has(m.name)),owned.map(id=>id===ui?product:expected.find(m=>m.name===id)))
   for(const mod of result.entries){
     const pin=partners.get(mod.name)
     if(!pin)continue
@@ -523,6 +525,99 @@ async function reboot(ids:string[]){
   await freshTab()
   await start(ids,false)
 }
+async function upgrade(){
+  const previous=process.env.DOL_NEXT_UPGRADE_FROM
+  assert.ok(previous,'Set DOL_NEXT_UPGRADE_FROM to a pinned single ZIP')
+  const digest=hash(readFileSync(previous))
+  const records=[
+    ['0.0.27','88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc',
+      '3620ec2995d426507a57bee944824056dc9eed1cbc66f895051641a80b89f3d3'],
+    ['0.0.39','640e18f63dbb8e03db178be4a2b622a2445e8410eecd8b23f0c4ed6891f7edea',
+      '3272d5b73bbb375b1cdedd553722ce8258cec02f9172401b76afe3f8b52e59c8']
+  ] as const
+  const saved=records.find(row=>row[1]===digest)
+  assert.ok(saved,'Unknown baseline ZIP')
+  const old={name:ui,version:saved[0],zip:digest,scripts:[
+    {file:'soft-wet-next.host.js',sha256:'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
+    {file:'soft-wet-next.js',sha256:saved[2]}]}
+  const target=expected[1]!
+  const incoming=files.get(ui)!
+  const order=[hub,ui]
+  let prefs:string|undefined
+  for(const next of [old,target,old,target]){
+    const archivePath:string=next===old?previous:incoming
+    assert.equal(hash(readFileSync(archivePath)),next.zip)
+    if(!prefs){
+      files.set(ui,archivePath)
+      await install(order)
+      files.set(ui,incoming)
+    }else{
+      await manage()
+      await remove(ui)
+      assert.equal(await removeList.locator('option[value=ModHub]').count(),1)
+      await manager.locator('#MyConfig_field_AddMod_I').setInputFiles(archivePath)
+      await manager.locator('#MyConfig_field_AddMod_b').click()
+      await removeList.locator('option[value=SoftWetNext]').waitFor({state:'attached'})
+    }
+    await start(order,true,ui,'#passage-start',next)
+    if(!prefs){
+      await largeText()
+      await grip.press('ArrowLeft')
+    }
+    await p.locator('.edge[data-side=left] .grip').waitFor()
+    const current=await p.evaluate(()=>localStorage.getItem('soft-wet.next.game.v1'))
+    assert.ok(current)
+    prefs??=current
+    assert.equal(current,prefs)
+    await p.waitForFunction(()=>Math.abs(parseFloat(getComputedStyle(
+      document.querySelector('#passage-start > #passage-content')!).fontSize)-19.2)<.01)
+    await opener.click()
+    assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
+    await p.keyboard.press('Escape')
+    await modal.waitFor({state:'hidden'})
+    assert.ok(await opener.evaluate(n=>n.matches(':focus')))
+    check(next.version+' · '+next.zip+' · ModHub retained, same saved data, 120%, left grip and settings focus')
+  }
+}
+async function ecology(){
+  const base=[hub,npc,ce],all=[...base,ui]
+  await install(base)
+  await start(base)
+  await checkAvatars(p,false,true)
+  check('Mixed baseline: both original avatar providers active without Next')
+  await reboot(base)
+  await install([ui])
+  await start(all)
+  await checkModHub(p)
+  await checkMapleBirch(p)
+  await enterStore(p,'start2')
+  const first=await checkModHubSwipe(p)
+  assert.equal(first.count,15)
+  await mapleReading(p)
+  await checkAvatars(p,true,true,false)
+  const after=await checkModHubSwipe(p)
+  assert.equal(after.count,first.count)
+  check('Mixed: ModHub 15 → 1 → 15, MapleBirch drawing and settings, both avatar sources, then 15 items again')
+  await reboot(all)
+  await checkCheats(p,true,check)
+  await reboot(all)
+  await checkDeadwood(p,true,check)
+  await reboot(all)
+  await moduleState(p,true)
+  await checkModHub(p,'reloaded')
+  await checkAvatars(p,true,true)
+  check('Mixed cold start: same active modules, ModHub, saved theme and one visible avatar')
+  await reboot(all)
+  await manage()
+  await remove(ui)
+  await start(base)
+  await checkAvatars(p,false,true)
+  await reboot(base)
+  await checkCheats(p,false,check)
+  await reboot(base)
+  await checkDeadwood(p,false,check)
+  check('Withdrew only Next: ModHub, CE inputs, both original avatars, journal, phone and equipment preserved')
+}
 async function deadwood(){
   const base=[hub],all=[hub,ui]
   await install(base)
@@ -601,6 +696,8 @@ try{
       return p
     },check)
   }
+  else if(upgradeTest)await upgrade()
+  else if(ecologyTest)await ecology()
   else if(deadwoodTest)await deadwood()
   else if(cheatTest)await cheats()
   else if(avatarTest)await avatars()

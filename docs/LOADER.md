@@ -6,14 +6,22 @@
 
 | 构建文件 | SHA-256 |
 | --- | --- |
-| SoftWetNext-0.0.39.mod.zip（当前候选） | `640e18f63dbb8e03db178be4a2b622a2445e8410eecd8b23f0c4ed6891f7edea` |
-| SoftWetNext-0.0.38.mod.zip（上版） | `60ab6549a8ee139e5d4f6c6c54399b8de47eb0e93d9303c38e0a6df018c31ccb` |
+| SoftWetNext-0.0.40.mod.zip（当前候选） | `902793094556fa7cb5372e881d7252c4f5ad40a07a58ef4698e0cfdcb9b64c95` |
+| SoftWetNext-0.0.39.mod.zip（上版） | `640e18f63dbb8e03db178be4a2b622a2445e8410eecd8b23f0c4ed6891f7edea` |
 | SoftWetNext-0.0.27.mod.zip（平板保留） | `88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc` |
 | StoneFreeNext-0.1.7.mod.zip（可选） | `59035f2fad3544bffd93b78fe77b66187eb69e8b2f8c6c68c6369abee84adaa9` |
 
 单包先执行与独立引擎逐字节相同的引导脚本，再执行界面脚本。实际安装文件从 Loader 的 IndexedDB 读取并计算摘要，逐个对比 ZIP 脚本与加载缓存。检查 36 项预装模块的版本、顺序和新增包的执行顺序。
 
 ## Windows 单包与生态
+
+### 五项混装与换包
+
+**Windows 0.0.40**　先载入 36 项预装内容，再依次安装 ModHub、独立社交头像、作弊拓展，保留这三包，加入 Next。按实际加载顺序核对每包脚本。在原生管理窗口、框架设置、服装店、社交卡片之间来回，320 × 480 下两次验证 15 → 1 → 15 与末项可达。首次检查时固定的 12 个纵滑采样点都没找到起点。改在列表内两侧寻找远离控件的空白区域，保留原顺序、无误触、关闭键命中和滚动前进检查。
+
+从新标签页分别验证作弊拓展和枯木逢春，重开再查实载模块、已保存的外观和头像去重。只移除 Next 后，原生重复头像重现，作弊拓展原有警告仍在。复查表单、购买、日志和立绘。每次从临时新进度进入，未用玩家旧档。
+
+`--upgrade` 各从 0.0.27、0.0.39 单包开始，按旧版 → 当前 → 旧版 → 当前逐次重载。每次只用原生管理器替换 UI，ModHub 始终保留。逐次核对安装字节、运行脚本、同一份偏好原文、19.2 px 正文、左侧工具柄和设置关窗回焦。
 
 ### 枯木逢春的指南、任务与装备
 
@@ -196,7 +204,9 @@ Gold Experience 8.2.0-alpha.1 开发版在 Windows 独立 Chrome 中实测 0.0.2
 
 ## 如何复验
 
-只在已授权的家庭隔离环境设置 `DOL_NEXT_HTML`，指向保留配套文件的 HTML。可选的 `DOL_NEXT_TEST_TTF` 指向测试字体，`DOL_NEXT_MODHUB` 指向官方 `ModHub-v2.0.4.zip`。输入和产物留在本地。
+只在已授权的家庭隔离环境设置 `DOL_NEXT_HTML`，指向保留配套文件的 HTML。可选的 `DOL_NEXT_TEST_TTF` 指向测试字体。输入和产物留在本地。
+
+ModHub 和后续生态检查都要设置 `DOL_NEXT_MODHUB` 指向官方 `ModHub-v2.0.4.zip`。`--avatars` 另需 `DOL_NEXT_NPC` 指向独立头像原包，`--cheats` 另需 `DOL_NEXT_CE` 指向作弊拓展原包。`--ecology` 同时用到这三个文件。`--upgrade` 另需 `DOL_NEXT_UPGRADE_FROM` 指向表中的上版或平板保留版单包。两次运行分别留存报告，同名场景会更新同一个文件。
 
 ```sh
 npm run build:examples
@@ -208,6 +218,8 @@ npm run test:loader -- --isolated-adult-test --maple
 npm run test:loader -- --isolated-adult-test --avatars
 npm run test:loader -- --isolated-adult-test --cheats
 npm run test:loader -- --isolated-adult-test --deadwood
+npm run test:loader -- --isolated-adult-test --ecology
+npm run test:loader -- --isolated-adult-test --upgrade
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round

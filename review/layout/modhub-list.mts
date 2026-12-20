@@ -51,13 +51,17 @@ async function advance(area:Locator){
   // Never start a gesture on an install, delete, toggle or drag control.
   const before=await area.evaluate(el=>{
     const r=el.getBoundingClientRect()
-    for(const fraction of [.82,.74,.68]){
-      for(const inset of [23,32,14,r.width/2]){
-        const x=r.left+inset,y=r.top+r.height*fraction
-        const hit=document.elementFromPoint(x,y)
-        if(hit && el.contains(hit) && !hit.closest('a,label,button,input,select,summary,[role=button],[draggable=true],.modhub-drag-handle')){
+    const blocked='a,label,button,input,select,summary,[role=button],[draggable=true],.modhub-drag-handle'
+    const safe=(x:number,y:number)=>{
+      const hit=document.elementFromPoint(x,y)
+      return hit && el.contains(hit) && !hit.closest(blocked)
+    }
+    // Long names change the height of a row. Look on both sides of the
+    // list for a patch of plain content, clear of adjacent controls.
+    for(let y=r.bottom-20;y>=Math.max(210,r.top+r.height*.60);y-=10){
+      for(let x=r.left+16;x<=r.right-16;x+=12){
+        if(safe(x,y) && safe(x-6,y) && safe(x+6,y) && safe(x,y-6) && safe(x,y+6))
           return {x,y,offset:el.scrollTop}
-        }
       }
     }
   })
