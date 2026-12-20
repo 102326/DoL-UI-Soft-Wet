@@ -1,0 +1,79 @@
+/* Keep the mod's own guide, anchors, occurrences and highlighted terms.
+   The same window also hosts the original console and audio controls. */
+#passages[data-sw-next][data-swn-window=guide] #customOverlayContent {
+  & > #deadwood-reblooms-guide-search.searchButtons {
+    gap:4px;align-items:center;flex-wrap:wrap;box-sizing:border-box;max-width:100%;
+    & > input.macro-textbox {
+      box-sizing:border-box;flex:1 1 12em;min-width:0;min-height:44px;max-width:100%;margin:0
+    }
+    & > button.macro-button {
+      box-sizing:border-box;flex:1 1 6em;min-width:44px;min-height:44px;max-width:100%;margin:0;
+      border-radius:10px;padding:5px 12px
+    }
+  }
+  & > #modhint-content {
+    overflow-wrap:anywhere;
+    & nav.deadwood-reblooms-guide-contents .deadwood-reblooms-guide-group {
+      & > ul {gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr))}
+      & > ul > li > a[href^="#deadwood-reblooms-guide-"] {
+        display:flex;align-items:center;box-sizing:border-box;min-height:44px;
+        width:100%;padding:6px 12px;border-radius:10px;background:#ffffff09;
+        &:is(:hover,:focus-visible) {color:var(--swn-accent);background:#ffffff15}
+      }
+    }
+    & > section[id^=deadwood-reblooms-guide-] {scroll-margin-block-start:8px}
+    & .searchResult {border-radius:.2em;background:color-mix(in srgb,currentColor 12%,transparent)}
+  }
+  & > #ConsoleCheat > details.cheat-section, & > details.deadwood-reblooms-playback {
+    & > summary {min-height:44px;box-sizing:border-box}
+    & :is(button,select,input[type=text],input[type=range]) {box-sizing:border-box;min-height:44px;min-width:0;max-width:100%}
+  }
+  & #deadwood-reblooms-playback {
+    overflow-wrap:anywhere;
+    & :is(.deadwood-reblooms-playback-left,.deadwood-reblooms-playback-track,.deadwood-reblooms-playback-volume) {
+      min-width:0;max-width:100%;box-sizing:border-box;white-space:normal
+    }
+    & .deadwood-reblooms-playback-track {
+      min-height:44px;height:auto;gap:6px;
+      & > span {min-width:0}
+      & > span > a {white-space:normal;overflow-wrap:anywhere}
+    }
+  }
+}
+#passages[data-sw-next][data-swn-window=options] #customOverlayContent
+ > details:has(> .settingsGrid #lanListbox-optionsmaplebirchmodhint) {
+  & > summary.settingsHeader.options {box-sizing:border-box;min-height:44px;padding-block:10px}
+  & .settingsGrid {
+    & #lanListbox-optionsmaplebirchmodhint {min-height:44px;max-width:100%}
+    & label:not([hidden],.hidden):has(> input.macro-checkbox) {
+      box-sizing:border-box;display:inline-block;min-height:44px;min-width:44px;
+      max-width:100%;padding-block:10px;line-height:1.5;vertical-align:middle;overflow-wrap:anywhere
+    }
+  }
+}
+#passages[data-sw-next][data-swn-window=statistics] #customOverlayContent > #deadwood-reblooms-statistics {
+  & > section > .foldout {
+    & > .foldoutHeader {
+      min-height:44px;min-width:44px;box-sizing:border-box;align-items:center;
+      &:is(:hover,:focus-visible) {color:var(--swn-accent)}
+    }
+    & > .foldoutBody {overflow-wrap:anywhere}
+  }
+}
+#passages[data-sw-next][data-swn-window=cheats] #customOverlayContent #deadwood-reblooms-mod-cheats.settingsGrid {
+  overflow-wrap:anywhere;
+  & :is(button,select,input[type=number],input[type=submit]) {box-sizing:border-box;min-width:44px;min-height:44px;max-width:100%}
+  & :is(label:has(> input[type=checkbox]),a.macro-link.link-internal):not([hidden],.hidden) {
+    box-sizing:border-box;display:inline-block;min-height:44px;min-width:44px;
+    max-width:100%;padding-block:10px;line-height:1.5;vertical-align:middle;white-space:normal
+  }
+}
+#passages[data-sw-next][data-swn-window=journal] #customOverlayContent > .deadwood-reblooms-journal-group {
+  overflow-wrap:anywhere;
+  & > .deadwood-reblooms-journal-cards {grid-template-columns:repeat(auto-fit,minmax(min(16em,100%),1fr))}
+}
+#passages[data-sw-next] > .passage:not(.passage-out) > #passage-content #deadwood-reblooms-transport-school
+  a.macro-link.link-internal[data-translation-key]:not([hidden],.hidden) {
+  display:inline-block;box-sizing:border-box;min-height:44px;max-width:100%;
+  vertical-align:middle;white-space:normal;overflow-wrap:anywhere
+}

@@ -15,6 +15,7 @@ import { mapleReading, moduleState, setAvatarModule } from './review/layout/mapl
 import { readInstalled } from './review/layout/installed.mts'
 import { checkAvatars } from './review/layout/avatars.mts'
 import { checkCheats, checkPatches } from './review/layout/cheats.mts'
+import { checkDeadwood } from './review/layout/deadwood.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -30,7 +31,8 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple','--avatars','--cheats']
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves',
+  '--modhub','--modhub-after-ui','--maple','--avatars','--cheats','--deadwood']
 const selected=process.argv.filter(a=>scenarios.includes(a))
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -44,7 +46,8 @@ const hubAfterUI=scenario==='modhub-after-ui'
 const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
-const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest
+const deadwoodTest=scenario==='deadwood'
+const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -158,6 +161,8 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
+  for(const suffix of ['','-audio','-fem-goose','-mysterious'])
+    assert.ok(result.native.includes('deadwood-reblooms'+suffix+'@3.1.6'))
   bundled??=result.native
   assert.deepEqual(result.native,bundled,'Original Thalia mod versions or order changed')
   assert.deepEqual(result.order,ids)
@@ -518,6 +523,23 @@ async function reboot(ids:string[]){
   await freshTab()
   await start(ids,false)
 }
+async function deadwood(){
+  const base=[hub],all=[hub,ui]
+  await install(base)
+  await start(base)
+  await checkDeadwood(p,false,check)
+  await reboot(base)
+  await install([ui])
+  await start(all)
+  await largeText()
+  await checkDeadwood(p,true,check)
+  await reboot(all)
+  await manage()
+  await remove(ui)
+  await start(base)
+  await checkDeadwood(p,false,check)
+  check('Deadwood and ModHub retained; guide, equipment and native outcomes after removing Next')
+}
 async function cheats(){
   const base=[hub,ce],all=[...base,ui]
   await install(base)
@@ -579,6 +601,7 @@ try{
       return p
     },check)
   }
+  else if(deadwoodTest)await deadwood()
   else if(cheatTest)await cheats()
   else if(avatarTest)await avatars()
   else if(mapleTest){

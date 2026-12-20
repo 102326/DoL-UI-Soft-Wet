@@ -93,8 +93,8 @@
   & #story-caption > #mobileStats {
     max-height:calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom));
     overflow-y:auto;scrollbar-width:none;
-    &:has(> input.saveMenuButton.CE_sideBarIconBtn[type=button]) {width:44px}
-    & > input.saveMenuButton.CE_sideBarIconBtn[type=button] {box-sizing:border-box;width:44px;height:44px}
+    &:has(> input.saveMenuButton:is(.CE_sideBarIconBtn,.DeadwoodRebloomsHintMobile)[type=button]) {width:44px}
+    & > input.saveMenuButton:is(.CE_sideBarIconBtn,.DeadwoodRebloomsHintMobile)[type=button] {box-sizing:border-box;width:44px;height:44px}
   }
 }
 #ui-bar[data-sw-next] #story-title {font-size:1.2em;font-weight:600;letter-spacing:.01em}

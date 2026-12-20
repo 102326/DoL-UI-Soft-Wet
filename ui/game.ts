@@ -22,6 +22,7 @@ import roundCss from './round.css?inline'
 import overlayCss from './native-overlays.css?inline'
 import mapleCss from './maplebirch.css?inline'
 import cheatCss from './cheat.css?inline'
+import deadwoodCss from './deadwood.css?inline'
 
 declare const __NEXT_BUILD__: string
 interface PageAdapter {
@@ -54,7 +55,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     const faceRule=document.createElement('style')

@@ -6,14 +6,22 @@
 
 | 构建文件 | SHA-256 |
 | --- | --- |
-| SoftWetNext-0.0.38.mod.zip（当前候选） | `60ab6549a8ee139e5d4f6c6c54399b8de47eb0e93d9303c38e0a6df018c31ccb` |
-| SoftWetNext-0.0.37.mod.zip（上版） | `d545a88a8be62c4fbce8295712fa64139ec025e9039613f58cb3f7f858d16593` |
+| SoftWetNext-0.0.39.mod.zip（当前候选） | `640e18f63dbb8e03db178be4a2b622a2445e8410eecd8b23f0c4ed6891f7edea` |
+| SoftWetNext-0.0.38.mod.zip（上版） | `60ab6549a8ee139e5d4f6c6c54399b8de47eb0e93d9303c38e0a6df018c31ccb` |
 | SoftWetNext-0.0.27.mod.zip（平板保留） | `88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc` |
 | StoneFreeNext-0.1.7.mod.zip（可选） | `59035f2fad3544bffd93b78fe77b66187eb69e8b2f8c6c68c6369abee84adaa9` |
 
 单包先执行与独立引擎逐字节相同的引导脚本，再执行界面脚本。实际安装文件从 Loader 的 IndexedDB 读取并计算摘要，逐个对比 ZIP 脚本与加载缓存。检查 36 项预装模块的版本、顺序和新增包的执行顺序。
 
 ## Windows 单包与生态
+
+### 枯木逢春的指南、任务与装备
+
+**Windows 0.0.39**　`--deadwood` 在预装 Deadwood-Reblooms 3.1.6 的 Thalia 加入 ModHub 2.0.4，对照原生、装入 Next、撤出 Next。音频和两个图片兼容包同版，框架登记 28 个启用模块。未另装独立头像或 Cheat Extended。仅在临时开局给衣柜放入一件原生扩展物品，另设置游戏内的资金、证件和周一营业时间。在购物中心进手机店，购买后再到驾校申领临时驾照。实扣 £1,000 和 £43，余额 £157。日志显示次日 9 月 6 日领取，统计折叠项显示已持有手机，模组作弊入口可达，未执行领取。
+
+从「选项」→「模组设置」切桌面端、移动端和禁用。原始值为 `disabled`，手动禁用由上游写入 `disable`，检查两个入口消失。提示页沿用前一个窗口标记，按专属入口、双页签和内容识别。320 px 下原生指南横溢 38 px，候选检查 23 个目录链接、共 61 条链接，搜索「手机」能定位，原生「清除」只撤销高亮，保留原词。切换内容页和音乐列表再返回，不启动播放。原生成就通知在 1280、320、390 px 都盖住关窗键。现在给可见通知留出位置，分别核对两枚关闭键和通知消失后的恢复。
+
+装备、换手两次和脱下均点原生链接。核对主包的撬棍图、两倍放大的渲染缓存和实际 256 × 256 立绘。首帧缓存与源图按相同比例放大后逐像素一致，332 个不透明像素中 324 个在最终画布同位置显示原色。换手后三组都会切换持有侧并继续显示同一个右手图层，未自行镜像或增加第二件。脱下后撤去图层，衣柜剩一件。只覆盖这件装备及上述剧情。
 
 ### Cheat Extended 与收栏快捷入口
 
@@ -199,6 +207,7 @@ npm run test:loader -- --isolated-adult-test --modhub-after-ui
 npm run test:loader -- --isolated-adult-test --maple
 npm run test:loader -- --isolated-adult-test --avatars
 npm run test:loader -- --isolated-adult-test --cheats
+npm run test:loader -- --isolated-adult-test --deadwood
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round
