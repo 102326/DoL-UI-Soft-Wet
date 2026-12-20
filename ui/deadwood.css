@@ -14,11 +14,35 @@
   & > #modhint-content {
     overflow-wrap:anywhere;
     & nav.deadwood-reblooms-guide-contents .deadwood-reblooms-guide-group {
+      & > :is(h2,h3,h4) {color:var(--swn-accent);border-color:var(--swn-stroke)}
       & > ul {gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr))}
       & > ul > li > a[href^="#deadwood-reblooms-guide-"] {
         display:flex;align-items:center;box-sizing:border-box;min-height:44px;
-        width:100%;padding:6px 12px;border-radius:10px;background:#ffffff09;
-        &:is(:hover,:focus-visible) {color:var(--swn-accent);background:#ffffff15}
+        width:100%;padding:6px 12px;border-radius:var(--swn-control-radius);
+        color:var(--swn-text);background:var(--swn-control);border:1px solid var(--swn-stroke);
+        font:500 var(--swn-action)/1.4 var(--swn-control-font);
+        @media (hover:hover) {&:hover {color:var(--swn-accent);background:var(--swn-hover)}}
+        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+        &:active {background:var(--swn-pressed)}
+      }
+      /* These targets have no wrapping label beside the navigation link.
+         Keep the checkbox, accessible name and state on the source input. */
+      & > ul > li > a + input[type=checkbox][data-guide-module][aria-label] {
+        box-sizing:border-box;flex:none;width:44px;height:44px;margin:0;
+        color-scheme:dark;accent-color:var(--swn-accent);
+        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+        @media (forced-colors:none) {
+          appearance:none;display:grid;place-items:center;background:none;border:0;
+          &::before {
+            content:"";grid-area:1/1;box-sizing:border-box;width:18px;height:18px;
+            border:1px solid var(--swn-secondary);border-radius:4px;background:var(--swn-well)
+          }
+          &:checked::before {background:var(--swn-accent);border-color:var(--swn-accent)}
+          &:checked::after {
+            content:"";grid-area:1/1;width:5px;height:10px;margin-bottom:2px;
+            transform:rotate(45deg);border:solid var(--swn-primary-text);border-width:0 2px 2px 0
+          }
+        }
       }
     }
     & > section[id^=deadwood-reblooms-guide-] {scroll-margin-block-start:8px}
@@ -63,6 +87,12 @@
 #passages[data-sw-next][data-swn-window=cheats] #customOverlayContent #deadwood-reblooms-mod-cheats.settingsGrid {
   overflow-wrap:anywhere;
   & :is(button,select,input[type=number],input[type=submit]) {box-sizing:border-box;min-width:44px;min-height:44px;max-width:100%}
+  & .numberStepperContainer .numberStepperGroup > button.numberStepper {
+    background-color:var(--swn-control);color:var(--swn-text);border-color:var(--swn-stroke);
+    &:disabled {opacity:.55}
+    &:enabled:active {background-color:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+  }
   & :is(label:has(> input[type=checkbox]),a.macro-link.link-internal):not([hidden],.hidden) {
     box-sizing:border-box;display:inline-block;min-height:44px;min-width:44px;
     max-width:100%;padding-block:10px;line-height:1.5;vertical-align:middle;white-space:normal

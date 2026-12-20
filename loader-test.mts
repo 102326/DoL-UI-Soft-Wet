@@ -21,7 +21,7 @@ import { mixedProfile, mixedWithdrawal } from './review/layout/ecology.mts'
 import { checkModHubImport } from './review/layout/modhub-import.mts'
 import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkPlayAppearance } from './review/layout/visual-play.mts'
-import { checkManagementAppearance } from './review/layout/visual-management.mts'
+import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -709,7 +709,7 @@ try{
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
-    else if(partnerAppearance)await checkManagementAppearance(p,check)
+    else if(partnerAppearance)await checkPartnerAppearance(p,check,[540,640,900])
     else await checkPlayAppearance(p,check)
   }
   else if(ecologyTest)await ecology()

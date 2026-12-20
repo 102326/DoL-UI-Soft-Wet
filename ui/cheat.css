@@ -1,3 +1,45 @@
+/* MapleBirch form and native stepper. The extra arrows stay in the DOM
+   at phone widths. Leave their visibility to the game. */
+#passages[data-sw-next][data-swn-window=cheats] #customOverlayContent > #cheatsShown > .settingsGrid {
+  /* A six-field row can exceed the overlay even on a tablet with the
+     sidebar open. Let each value wrap together with its own unit. */
+  & > .settingsToggleItemWide > .maplebirch-time-travel > .maplebirch-time-travel-form:has(#maplebirch-time-travel-year) {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;min-width:0;max-width:100%;
+    & > :is(.maplebirch-time-travel-date,.maplebirch-time-travel-time) {display:contents}
+  }
+  @media (max-width:1080px) {
+    &:not([id]):has(> .settingsHeader.options ~ .settingsToggleItem > .numberStepperContainer > .numberStepperGroup.three-buttons)
+      > .settingsToggleItem,
+    &#deadwood-reblooms-mod-cheats > .settingsToggleItem:has(> .numberStepperContainer > .numberStepperGroup.three-buttons) {
+      grid-column:1/-1;min-width:0
+    }
+  }
+  & > #ConsoleCheat > details:has(> .searchButtons > .input-row > input[id^=textbox--maplebirch-]) {
+    border-color:var(--swn-stroke);border-radius:var(--swn-control-radius);background:var(--swn-well);
+    & > summary {
+      box-sizing:border-box;min-height:44px;border-radius:inherit;
+      background:var(--swn-control);font:600 var(--swn-action)/1.5 var(--swn-control-font);
+      & > span:only-child {color:var(--swn-text)}
+      @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+      &:active {background:var(--swn-pressed)}
+    }
+    &[open] > summary > span:only-child {color:var(--swn-accent)}
+  }
+  &:not([id]) > .settingsHeader.options ~ .settingsToggleItem > .numberStepperContainer >
+    .titleRow + .numberStepperGroup.three-buttons:has(> button.numberStepper + .titlePercentage + button.numberStepper) {
+    & > button.numberStepper {
+      box-sizing:border-box;min-width:44px;min-height:44px;
+      background-color:var(--swn-control);color:var(--swn-text);border-color:var(--swn-stroke);
+      &:disabled {opacity:.55}
+      @media (hover:hover) {&:enabled:hover {background-color:var(--swn-hover)}}
+      &:enabled:active {background-color:var(--swn-pressed)}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    }
+    & > .titlePercentage {min-width:0;align-self:center;color:var(--swn-accent)}
+  }
+}
+
 /* Cheat Extended owns these controls and the order of both tab rows. */
 #ui-bar[data-sw-next] #story-caption #CE_Toggle.CE-statebox-toggle-wrap > .CE-statebox-toggle-btn {
   min-height:44px
@@ -22,11 +64,18 @@
     & > :is(.CE-category-bar,.CE-subtab-bar) {
       max-width:100%;overscroll-behavior-x:contain;flex-shrink:0;
       & > button {
-        box-sizing:border-box;min-height:44px!important;border-radius:9px;
+        box-sizing:border-box;min-height:44px!important;height:auto;
+        font:500 min(16px,var(--swn-action))/1.35 var(--swn-control-font);
+        background:var(--swn-control);color:var(--swn-text);
+        border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+        padding:5px 8px;white-space:normal;overflow-wrap:anywhere;
         &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+        @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
         &:is(.CEbuttonBarSelected,.CEtabSelected) {
-          color:var(--swn-accent);background:color-mix(in srgb,var(--swn-accent) 15%,transparent)
+          color:var(--swn-accent);background:var(--swn-current);font-weight:650;
+          border-color:var(--swn-emphasis);box-shadow:inset 0 -2px var(--swn-accent)
         }
+        &:active {background:var(--swn-pressed)}
       }
     }
   }
@@ -35,6 +84,14 @@
   }
   & #CE_settingsDiv {
     overflow-wrap:anywhere;
+    & > .dol-settings > .dol-header {
+      background:var(--swn-current);color:var(--swn-accent);
+      border:1px solid var(--swn-emphasis);border-radius:var(--swn-control-radius);
+      font:650 var(--swn-action)/1.5 var(--swn-control-font)
+    }
+    & > .dol-settings > .dol-body .dol-btn:has(> button:only-child) {
+      border-radius:var(--swn-control-radius);background:none;box-shadow:none
+    }
     & :is(select,button,input[type=number],input[type=text],input[type=range],.dol-btn) {
       box-sizing:border-box;min-height:44px;max-width:100%
     }
@@ -49,7 +106,20 @@
     }
     & [id^=numberslider-body-ce-] {
       min-width:0;max-width:100%;box-sizing:border-box;
-      & input[type=range] {min-width:0}
+      & input[type=range] {min-width:0;accent-color:var(--swn-accent);color-scheme:dark}
+    }
+  }
+  /* Both bulk commands affect the entire list. Keep their native order
+     and move only the page count above the arrows at phone widths. */
+  &:has(#cheat_extended_options .CE-subtab-bar > button[data-tab-id=featUnlocker]:is(.CEbuttonBarSelected,.CEtabSelected))
+    #CE_settingsDiv .dol-section {
+    & > .dol-btn:has(> button:first-child + button:last-child) {background:none;box-shadow:none;border:0}
+    @media (max-width:560px) {
+      & > div:has(> button:first-child + span.dol-desc + button:last-child) {
+        display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+        & > .dol-desc {grid-area:1/1/2/3;text-align:center;margin:0;color:var(--swn-secondary)}
+        & > button {padding-inline:5px}
+      }
     }
   }
 }
@@ -58,15 +128,25 @@
    Its normal corner control is hidden in this build. */
 body:has(#passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]))
   #ui-dialog.open:has(> #ui-dialog-body > .CE-tab-sorter) {
+  color:var(--swn-text);
   & > #ui-dialog-titlebar {
     min-height:44px;
-    & > #ui-dialog-title {padding-right:48px;overflow-wrap:anywhere}
+    background:var(--swn-current);
+    & > #ui-dialog-title {padding-right:48px;overflow-wrap:anywhere;color:var(--swn-text)}
     & > #ui-dialog-close.ui-close:enabled:not([hidden],.hidden,[inert],[aria-hidden=true]) {
-      display:block!important;width:44px;height:44px;position:absolute;inset:0 0 auto auto;z-index:2
+      display:block!important;width:44px;height:44px;position:absolute;inset:0 0 auto auto;z-index:2;
+      color:var(--swn-text);background:transparent;border:0;
+      @media (hover:hover) {&:hover {background:var(--swn-hover);color:var(--swn-accent)}}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
     }
   }
+  & > #ui-dialog-body {background:var(--swn-raised);border-color:var(--swn-stroke)}
   & .CE-tab-sorter {
     overflow-wrap:anywhere;
+    & > div:first-child:has(+ .CE-tab-manage-add-category) {color:var(--swn-secondary)!important}
+    & > button {margin-block:3px}
+    & > .CE-tab-manage-group {background:var(--swn-well);border-color:var(--swn-stroke)}
+    & input[type=checkbox] {color-scheme:dark;accent-color:var(--swn-accent)}
     & :is(.CE-tab-manage-add-category,.CE-tab-manage-category-row,.CE-tab-manage-tab-row) {
       flex-wrap:wrap;
       & > * {min-width:0;max-width:100%;box-sizing:border-box}
