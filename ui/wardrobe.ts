@@ -170,7 +170,12 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       if(body.dataset.swnWardrobe!==next)body.dataset.swnWardrobe=next
     }
     layout()
-    const resize=new ResizeObserver(layout)
+    // Switching columns also changes this grid's height. A synchronous
+    // write inside its own resize callback can trigger a SugarCube alert.
+    let frame=0
+    const resize=new ResizeObserver(()=>{
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;layout()})
+    })
     resize.observe(body)
     const stop=followFocus(body,view)
     const restore=fitPortrait(region.rail,area,view.worn)
@@ -180,6 +185,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     mode.textContent='原始布局'
     release=()=>{
       resize.disconnect()
+      cancelAnimationFrame(frame)
       close()
       releaseZoom()
       stop()

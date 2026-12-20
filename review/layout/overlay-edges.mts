@@ -80,13 +80,19 @@ export async function checkTabbedOverlay(p:Page){
     version.onclick=()=>{version.dataset.taps=String(Number(version.dataset.taps||0)+1)}
     el.append(version)
   })
-  await p.setViewportSize({width:844,height:390})
   const version=p.locator('#gameVersionDisplay')
-  await exerciseOverlay(p,'saves','rail',async()=>{
-    await version.tap()
+  for(const [width,height] of [[844,390],[320,480]] as const){
+    await p.setViewportSize({width:844,height:390})
+    await exerciseOverlay(p,'saves','rail',async()=>{
+      await p.setViewportSize({width,height})
+      assert.ok((await close.boundingBox())!.y >= (await version.evaluate(el=>el.getBoundingClientRect().bottom)),
+        'The Loader shortcut must leave the full close target clear at '+width)
+      await version.tap()
+      assert.equal(await version.getAttribute('data-taps'),'1')
+    },async control=>control.tap({position:{x:3,y:3}}))
     assert.equal(await version.getAttribute('data-taps'),'1')
-  },async control=>control.tap({position:{x:3,y:3}}))
-  assert.equal(await version.getAttribute('data-taps'),'1')
+    await version.evaluate(el=>el.removeAttribute('data-taps'))
+  }
   await p.setViewportSize({width:1280,height:800})
   await version.evaluate(el=>el.remove())
   await save.click()

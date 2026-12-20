@@ -1,7 +1,6 @@
-/* A stowing rail normally animates the story margin. During an active
-   edit that briefly leaves a 68px column and anchors the field several
-   screens away. Resolve the margin before measuring the focused field. */
-#story:has(> #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar #textbox--shopnamefiltertextbox:focus) {
+/* Resolve the rail before measuring the focused search, item or drawer.
+   A late margin change can push the restored item above the viewport. */
+#story:has(> #passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within) {
   transition:margin-left 0s
 }
 /* Only the recognised native department. Preserve item swatches, icons, status

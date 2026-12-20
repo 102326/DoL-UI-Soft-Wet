@@ -226,12 +226,14 @@ export async function checkMapleBirch(p:Page){
 
 // Only the official ModHub package in the opt-in Thalia session. Do not
 // enter the market, install updates, or replace the native reload decision.
-export async function checkModHub(p:Page){
+export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
   const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
   const shell=p.locator('#passages[data-swn-window=modloader] #customOverlay[data-overlay=modloader]')
   const close=shell.locator('button.customOverlayClose')
-  for(const width of [390,320]){
-    if(width===320){
+  // Return to the title with the saved palette and glass setting. Do
+  // not apply them again before checking the newly created controls.
+  for(const width of visit==='first'?[390,320]:[320]){
+    if(width===320 && visit==='first'){
       await p.locator('#sw-next-settings').click()
       const panel=p.locator('dialog[open]')
       await panel.getByRole('slider',{name:'正文字号'}).fill('120')

@@ -1,8 +1,32 @@
 import assert from 'node:assert/strict'
-import type {Page} from 'playwright'
+import type {Locator,Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 
 const stress=process.argv.includes('--input-stress')
+
+// During a fling Chrome can consume the next tap to stop scrolling.
+// Observe the actual scroller before dragging and wait for it to settle.
+export async function swipeUp(area:Locator,steps:number[]){
+  const page=area.page()
+  const box=await area.boundingBox()
+  assert.ok(box)
+  const point=(dy:number)=>({x:box.x+box.width/2,y:box.y+box.height*.82-dy})
+  const scroll=await area.evaluateHandle(n=>{
+    const state={ended:false}
+    n.addEventListener('scrollend',()=>{state.ended=true},{once:true})
+    return state
+  })
+  const cdp=await page.context().newCDPSession(page)
+  try{
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]})
+    for(const dy of steps){
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(dy)]})
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    await page.waitForFunction(state=>state.ended,scroll)
+    assert.ok(await area.evaluate(n=>n.scrollTop>0))
+  }finally{await cdp.detach();await scroll.dispose()}
+}
 
 export async function checkDismissal(page:Page,url:string){
   const grip=page.locator('.grip')

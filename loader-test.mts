@@ -9,6 +9,7 @@ import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from '.
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
+import { checkSaves } from './review/layout/native-saves.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
 import { checkMapleBirch, checkModHub, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
@@ -25,14 +26,19 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const authorTest=process.argv.includes('--extensions')
-const readingTest=process.argv.includes('--reading')
-const clothingTest=process.argv.includes('--clothes')
-const roundTest=process.argv.includes('--round')
-const overlayTest=process.argv.includes('--overlays')
-const hubTest=process.argv.includes('--modhub')
-assert.ok(process.argv.filter(a=>['--layout','--extensions','--reading','--clothes','--round','--overlays','--modhub'].includes(a)).length<=1,
-  'Choose a single Loader scenario')
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui']
+const selected=process.argv.filter(a=>scenarios.includes(a))
+assert.ok(selected.length<=1,'Choose a single Loader scenario')
+const scenario=selected[0]?.slice(2)??'start'
+const authorTest=scenario==='extensions'
+const readingTest=scenario==='reading'
+const clothingTest=scenario==='clothes'
+const roundTest=scenario==='round'
+const overlayTest=scenario==='overlays'
+const saveTest=scenario==='saves'
+const hubAfterUI=scenario==='modhub-after-ui'
+const hubTest=hubAfterUI||scenario==='modhub'
+const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
 const files=new Map<string,string>()
@@ -59,7 +65,7 @@ if(hubTest){
   files.set(hub,realpathSync(mod))
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:hubTest||clothingTest||roundTest||overlayTest||process.argv.includes('--layout')})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -278,11 +284,11 @@ async function singlePackage(){
   await applied()
   assert.ok(Math.abs(await fontSize()-19.2)<.01)
   check('120% saved; left grip hit, return focus and reload')
-  if(process.argv.includes('--layout')){
+  if(layoutTest){
     await checkMapleBirch(p)
     check('MapleBirch: native disclosure, selector identity, mobile touch targets and focus')
   }
-  const inspect=process.argv.includes('--layout') ? await followPassage(p) : undefined
+  const inspect=layoutTest ? await followPassage(p) : undefined
   await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
   await p.locator('#passage-start2').waitFor()
   if(inspect) {
@@ -517,19 +523,45 @@ async function extensions(){
   assert.equal(inactive,1,'only the deliberately orphaned tool should be inactive')
   assert.equal(deps,0)
 }
+async function singleAt120(){
+  await install(names)
+  await start(names)
+  await opener.click()
+  await modal.getByRole('slider',{name:'正文字号'}).fill('120')
+  await modal.locator('.save').click()
+  await modal.waitFor({state:'hidden'})
+}
 try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(saveTest){
+    await checkSaves(p,async action=>{
+      await freshTab()
+      await start(action==='next'||action==='remove'?names:[],false)
+      if(action==='install')await singleAt120()
+      else if(action==='remove'){
+        await manage()
+        await remove(ui)
+        await start([])
+      }
+      return p
+    },check)
+  }
   else if(hubTest){
-    await install([hub,ui])
-    await start([hub,ui])
+    const initial=hubAfterUI?[ui,hub]:[hub,ui]
+    await install(initial)
+    await start(initial)
     await checkModHub(p)
     await checkMapleBirch(p)
     check('MapleBirch native controls after closing ModHub')
     check('ModHub: Start and Start2, native management, help, descriptions, close and return focus')
     await freshTab()
+    // With 2.0.4 the first run can differ from the persisted order.
+    // Check both real sequences, never sort the observation to match.
     await start([hub,ui],false)
+    await checkModHub(p,'reloaded')
+    check('ModHub first on reopen: saved appearance, three native tabs and focus return at 320 px')
     await manage()
     await remove(ui)
     await start([hub])
@@ -539,12 +571,7 @@ try{
     check('ModHub remains native after removing the single package')
   }
   else if(clothingTest || roundTest || overlayTest){
-    await install(names)
-    await start(names)
-    await opener.click()
-    await modal.getByRole('slider',{name:'正文字号'}).fill('120')
-    await modal.locator('.save').click()
-    await modal.waitFor({state:'hidden'})
+    await singleAt120()
     if(overlayTest){
       await surveyOverlays(p,check,['saves','feats'])
       await checkTitleFooter(p)
@@ -559,19 +586,25 @@ try{
       await surveyOverlays(p,check,['saves'])
       // Chromium can redirect a touch to the version link even when
       // elementFromPoint reports the top corner of the close control.
-      await p.setViewportSize({width:844,height:390})
-      if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
-      await exerciseOverlay(p,'saves','rail',async()=>{
-        await p.locator('#gameVersionDisplay').tap()
-        await manager.locator('#MyConfig_field_Close_b').click()
-        await p.locator('#MyConfig').waitFor({state:'detached'})
-        assert.equal(await p.locator('#passages').getAttribute('data-swn-window'),'saves')
-      },async close=>{
-        await close.tap({position:{x:3,y:3}})
-        await p.locator('#customOverlayContainer.hidden, #MyConfig').first().waitFor({state:'attached'})
-        assert.equal(await p.locator('#MyConfig').count(),0,'Close corner reopened the ModLoader manager')
-      })
-      check('844×390: version shortcut and top corner of the native close control have separate touch targets')
+      for(const [width,height] of [[844,390],[320,480]] as const){
+        await p.setViewportSize({width:844,height:390})
+        if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+        await exerciseOverlay(p,'saves','rail',async()=>{
+          await p.setViewportSize({width,height})
+          await p.locator('#gameVersionDisplay').tap()
+          const exit=manager.locator('#MyConfig_field_Close_b')
+          await exit.click()
+          // Loader 2.102.0 removes the form but keeps its empty container.
+          await exit.waitFor({state:'detached'})
+          await manager.waitFor({state:'hidden'})
+          assert.equal(await p.locator('#passages').getAttribute('data-swn-window'),'saves')
+        },async close=>{
+          await close.tap({position:{x:3,y:3}})
+          await p.locator('#customOverlayContainer.hidden, #MyConfig:visible').first().waitFor({state:'attached'})
+          assert.equal(await p.locator('#MyConfig:visible,#MyConfig:not(:empty)').count(),0,'Close corner reopened the ModLoader manager')
+        })
+        check(width+'×'+height+': version shortcut and top corner of the native close control have separate touch targets')
+      }
     }else if(roundTest){
       // Controlled entry only. Let the native page create the round and
       // accept its own inputs. Never restore or edit a player's save.
@@ -590,7 +623,9 @@ try{
       await freshTab()
       await start(names,false)
       const controls=await checkWardrobe(p,()=>start(names,true,ui,'#passage-wardrobe'))
-      check('Wardrobe: original tooltip and inventory hits, one shirt change, live layers and crop retained on each zoom at 1280 and 390 px')
+      check('Wardrobe: category text and center reachable during fold, list swipe revealed the shirt without shifting the portrait, category or page')
+      check('Wardrobe: one native tooltip before and after zoom and after the shirt redraw. Inventory hits, live layers and crop retained at 1280 and 390 px')
+      check('Wardrobe: folded portrait beside the part links at 1363×876 and 390×700. Fold and reopen at 764×429 without ResizeObserver errors')
       check('Wardrobe: selected category recovers focus after redraw. Reload retained worn shirt, selected category and outfit entry. '+controls+' original controls across open and return')
     }
     assert.equal(inactive+deps,0)
@@ -599,8 +634,6 @@ try{
   assert.deepEqual(failures,[])
   const report={source,bootHash,bundled,chrome:browser.version(),expected,events}
   console.log('Verified bundled modules:',bundled?.length,'Chrome',report.chrome)
-  const scenario=hubTest?'modhub':authorTest?'extensions':readingTest?'reading':clothingTest?'clothes':roundTest?'round':overlayTest?'overlays':
-    process.argv.includes('--layout')?'layout':'start'
   writeFileSync(resolve(folder,'../loader-single-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()

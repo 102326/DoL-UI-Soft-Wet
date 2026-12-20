@@ -1,0 +1,56 @@
+import type {LoaderWindow} from '../sdk/connect'
+
+interface CaptionWindow extends LoaderWindow {
+  jQuery?:{
+    (target:Element):{
+      data(key:string):unknown
+      tooltip(action:'hide'):void
+      trigger(event:{type:string;clientX?:number;clientY?:number}):void
+    }
+    _data?(target:Element,key:'events'):{mouseover?:unknown;mouseout?:unknown;mousemove?:unknown}|undefined
+    fn?:{tooltip?:unknown}
+  }
+}
+
+// CombatBody can redraw both layers after :passageend. The game still
+// owns the caption, its content and its delay. Forward only to its tooltip
+// delegate, never replay the clothing Widget or rebind the document.
+export function portraitTooltip(image:HTMLElement,signal:AbortSignal){
+  const win:CaptionWindow=window
+  if(win.modUtils?.getMod?.('CombatBody')?.version!=='1.0.0' ||
+     !win.jQuery?._data || typeof win.jQuery.fn?.tooltip!=='function')return
+  const $=win.jQuery,bindings=win.jQuery._data
+  let anchor:Element|null=null
+  let active:HTMLCanvasElement|undefined
+  function leave(){
+    if(!active)return
+    active=undefined
+    delete image.dataset.swnHint
+    // A detached or renamed anchor no longer reaches the delegate.
+    if(anchor)$(anchor).tooltip('hide')
+  }
+  function move({target,clientX,clientY}:MouseEvent){
+    if(!anchor || !(target instanceof HTMLCanvasElement) || target.parentElement!==image ||
+       !target.matches('canvas.mainCanvas') || !anchor.isConnected)return leave()
+    const events=bindings(target,'events')
+    if(events?.mouseover || events?.mouseout || events?.mousemove ||
+       !document.elementsFromPoint(clientX,clientY).includes(anchor))return leave()
+    const hint=$(anchor)
+    if(!hint.data('tooltip-settings') || hint.data('tooltip-disabled'))return leave()
+    if(!active){
+      active=target
+      image.dataset.swnHint=''
+      hint.trigger({type:'mouseenter.tooltip',clientX,clientY})
+    }
+    hint.trigger({type:'mousemove.tooltip',clientX,clientY})
+  }
+  image.addEventListener('mousemove',move,{signal})
+  image.addEventListener('mouseleave',leave,{signal})
+  signal.addEventListener('abort',leave,{once:true})
+  return (enabled:boolean)=>{
+    const sibling=image.nextElementSibling
+    const next=enabled && sibling?.matches('#characterTooltip[tooltip]')?sibling:null
+    if(next!==anchor || active && active.parentElement!==image)leave()
+    anchor=next
+  }
+}

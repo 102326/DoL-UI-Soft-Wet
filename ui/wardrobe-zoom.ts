@@ -1,4 +1,5 @@
 import type {CharacterArea,StoneFree} from '../sdk/connect'
+import {portraitTooltip} from './wardrobe-tooltip'
 
 // Lift the original aperture into the top layer. In particular, a canvas's
 // bitmap dimensions and the size of a garment are not the portrait bounds.
@@ -9,6 +10,7 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   const box=frame, present=host.presentSheet
   const events=new AbortController()
   const {signal}=events
+  const tooltip=portraitTooltip(image,signal)
   const button=document.createElement('button')
   button.type='button'
   button.setAttribute('aria-haspopup','dialog')
@@ -91,6 +93,7 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   }
   function sync(){
     const kind=source()
+    tooltip?.(kind==='button' && !box.hasAttribute('data-swn-zoomed'))
     if(!kind){
       opened?.dispose()
       button.remove()
@@ -107,7 +110,7 @@ export function portraitZoom(host:StoneFree,{image}:CharacterArea,current:()=>bo
   const changes=new MutationObserver(sync)
   changes.observe(box,{subtree:true,childList:true,attributes:true,
     attributeFilter:['id','class','role','tabindex','onclick','contenteditable','data-sf-owner','data-sw-owner',
-      'hidden','aria-hidden','aria-label','aria-labelledby','aria-modal','popover']})
+      'hidden','aria-hidden','aria-label','aria-labelledby','aria-modal','popover','tooltip','data-swn-zoomed']})
   window.addEventListener('resize',position,{signal})
   box.addEventListener('toggle',position,{signal})
   image.addEventListener('click',toggle,{signal})

@@ -1,7 +1,9 @@
 // Only called by the isolated home Loader test after the installed ZIPs,
 // script cache and execution order have been checked. Never read a real save.
-import type {Page} from 'playwright'
+import type {Locator,Page} from 'playwright'
 import assert from 'node:assert/strict'
+import {checkFittingRow,checkWardrobeResize} from './wardrobe-edges.mts'
+import {swipeUp} from './input-check.mts'
 
 type Game=Window & {SugarCube:{
   Engine:{play:(name:string)=>unknown}
@@ -23,30 +25,93 @@ export async function bedroom(page:Page){
   await page.locator('#passage-bedroom').waitFor()
 }
 
+// In the three-column layout the shirt starts below the scrollport.
+// Do not let a locator action scroll it into view for us.
+async function scrollToShirt(page:Page,shirt:Locator){
+  await page.setViewportSize({width:1363,height:876})
+  await page.locator('#wardrobeLinks').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
+  const toggle=page.locator('#ui-bar-toggle')
+  await toggle.tap()
+  await page.locator('#ui-bar.stowed[data-swn-overview=folded]').waitFor()
+  // The middle of the link can work even while the moving rail intercepts
+  // the text. Check both points through the native margin transition.
+  await page.waitForFunction(()=>{
+    const tab=document.querySelector('#wardrobeLinks a.selected')!
+    const r=tab.getBoundingClientRect()
+    for(const x of [r.left+18,r.left+r.width/2]){
+      const hit=document.elementFromPoint(x,r.top+r.height/2)
+      if(!tab.contains(hit))throw Error('Part link covered by '+(hit?.id||hit?.localName))
+    }
+    return [...document.querySelectorAll('#ui-bar,#story')].every(el=>
+      !el.getAnimations().some(a=>a instanceof CSSTransition))
+  })
+  const list=page.locator('#wardrobeList')
+  const stable=()=>page.evaluate(()=>[scrollY,...['#img','#wardrobeLinks a.selected','[data-swn-magnify]'].map(s=>{
+    const n=document.querySelector(s)!,r=n.getBoundingClientRect()
+    if(!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('Unreachable '+s)
+    return [r.x,r.y,r.width,r.height]
+  })])
+  const hit=()=>shirt.evaluate(n=>{
+    const r=n.getBoundingClientRect()
+    return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  })
+  const before=await stable()
+  assert.equal(await hit(),false)
+  await swipeUp(list,[12,48,100,160,208,232,240])
+  assert.equal(await hit(),true)
+  assert.deepEqual(await stable(),before)
+  await toggle.tap()
+  await page.locator('#ui-bar:not(.stowed)[data-swn-overview=desk]').waitFor()
+  await page.setViewportSize({width:1280,height:800})
+}
+
 export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   await bedroom(page)
+  const main=page.locator('#img > canvas.mainCanvas')
+  const previous=await main.elementHandle()
   await step(page,'Wardrobe')
+  // The old layer is briefly present and correctly bound at :passageend.
+  // Exercise the subsequent CombatBody redraw, not this transient success.
+  await page.waitForFunction(old=>!old!.isConnected,previous)
+  await previous!.dispose()
+  await main.waitFor()
   const art=page.locator('#sidebar-img-container > #img')
   const enlarge=page.getByRole('button',{name:'放大立绘',exact:true})
   const preview=page.getByRole('dialog',{name:'立绘预览',exact:true})
   const neighbors=page.locator('#characterTemperatureTooltip,#imgInv,#characterTooltip')
   const originals=await neighbors.elementHandles()
   assert.equal(originals.length,3)
-  async function sidebar(){
+  async function sidebar(changed=false){
     assert.ok(await neighbors.evaluateAll((nodes,refs)=>nodes.length===refs.length && nodes.every((node,i)=>{
       const r=node.getBoundingClientRect()
       const targets=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2)
       return node===refs[i] && (node.id==='characterTooltip'?targets.includes(node):node.contains(targets[0]!))
     }),originals),'temperature and inventory hit areas and the tooltip under the original canvas')
-    await art.hover({position:{x:80,y:90}})
-    await art.hover({position:{x:81,y:90}})
+    // Start outside the portrait and use the live tooltip area, including
+    // after zoom. An unrelated tooltip must not satisfy the popup check.
+    const region=page.locator('#characterTooltip[tooltip]')
+    await region.waitFor()
+    const box=(await region.boundingBox())!
+    const x=box.x+box.width/2,y=box.y+box.height/2
+    await page.mouse.move(500,10)
+    await page.mouse.move(x,y)
+    await page.mouse.move(x+1,y)
     await page.locator('.tooltip-popup:visible').first().waitFor()
+    const popup=page.locator('.tooltip-popup:visible')
+    assert.equal(await popup.count(),1)
+    assert.ok(await region.evaluate(n=>{
+      const instance=Reflect.get(window,'jQuery')(n).data('tooltip-instance')?.[0]
+      return instance?.matches('.tooltip-popup') && instance.isConnected &&
+        !!instance.querySelector('.tooltip-body')?.textContent.trim()
+    }),'the original character tooltip owns the displayed content')
+    assert.equal((await popup.innerText()).includes('校服衬衫'),changed,'the caption follows the worn shirt')
     await page.mouse.move(500,10)
     await page.locator('.tooltip-popup:visible').first().waitFor({state:'hidden'})
+    assert.equal(await page.locator('#img[data-swn-hint]').count(),0)
   }
   async function zoom(){
-    // Native dressing replaces lighting but retains mainCanvas. Compare the
-    // live layers for this open/close, including their native crop and offset.
+    // Compare the live layers for this open/close, including their native
+    // crop and offset. Only game actions may replace them between checks.
     const layers=await art.locator('canvas').elementHandles()
     assert.ok(layers.length>=2)
     const framing=()=>art.evaluate((node,refs)=>{
@@ -76,11 +141,12 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   await sidebar()
   await zoom()
   await sidebar()
-  const upper=page.locator('#wardrobeLinks a').filter({hasText:/^\s*Upper\s*$/i})
+  const upper=page.locator('#wardrobeLinks a').filter({hasText:/^\s*上装\s*$/})
   await upper.click()
   assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'category focus after native redraw')
-  const shirt=page.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^school shirt$/i})
-  const canvas=await page.locator('#img > canvas.mainCanvas').elementHandle()
+  const shirt=page.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^\s*校服衬衫\s*$/})
+  await scrollToShirt(page,shirt)
+  const canvas=await main.elementHandle()
   const chosen=await shirt.elementHandle()
   const wearing=()=>page.evaluate(()=>(window as unknown as Game).SugarCube.State.variables.worn.upper?.name)
   assert.notEqual(await wearing(),'school shirt')
@@ -89,11 +155,24 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'return to selected category after wear')
   assert.ok(await chosen!.evaluate(n=>!n.isConnected))
   assert.ok(await canvas!.evaluate(n=>n===document.querySelector('#img > canvas.mainCanvas')))
+  await page.waitForFunction(old=>!old!.isConnected,canvas)
+  await main.waitFor()
+  await sidebar(true)
+  assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'hover must not move category focus')
+  await page.setViewportSize({width:1363,height:876})
+  await page.locator('#ui-bar-toggle').tap()
+  await page.locator('#ui-bar.stowed[data-swn-overview=folded]').waitFor()
+  await checkFittingRow(page,'wide')
+  await zoom()
+  await page.locator('#ui-bar-toggle').tap()
+  await page.locator('#ui-bar:not(.stowed)[data-swn-overview=desk]').waitFor()
+  await checkWardrobeResize(page)
   await page.setViewportSize({width:390,height:700})
   await page.locator('#passage-wardrobe > #passage-content[data-swn-wardrobe=compact]').waitFor()
   const rail=page.locator('#ui-bar')
   if(!await rail.evaluate(n=>n.classList.contains('stowed')))await page.locator('#ui-bar-toggle').tap()
   await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+  await checkFittingRow(page,'compact')
   await enlarge.scrollIntoViewIfNeeded()
   await zoom()
   assert.equal(await wearing(),'school shirt')
@@ -200,14 +279,14 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await page.locator('#passage-shopping-centre-top').waitFor()
   await step(page,'Clothing Shop')
   const root=page.locator('#clothingShop-div')
-  await root.locator('a').filter({hasText:/View Head Accessories/i}).click()
+  await root.locator('a').filter({hasText:/查看头饰$/}).click()
   const mode=async(name:string)=>{await page.locator('#clothes-list[data-swn-shop='+name+']').waitFor()}
   await mode('browse')
   const search=root.locator('.searchBar input')
   const detail=root.locator('.clothing-details')
   const canvas=detail.locator('#mannequin canvas.canvas-mannequin')
-  const cap=root.locator('.clothing-item:visible').filter({hasText:/Baseball cap/i})
-  const feather=root.locator('.clothing-item:visible').filter({hasText:/Feathered cap/i})
+  const cap=root.locator('.clothing-item:visible').filter({hasText:/棒球帽/})
+  const feather=root.locator('.clothing-item:visible').filter({hasText:/羽毛帽/})
   const data=()=>page.evaluate(()=>{
     const v=(window as unknown as Game).SugarCube.State.variables
     return {wear:v.worn.head?.name,trial:v.tryOn.tryingOn.head?.name,money:v.money}
@@ -247,13 +326,13 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   assert.equal(await search.inputValue(),'cap')
   assert.ok(await search.evaluate(n=>document.activeElement===n))
   const wide=await widthCheck()
-  const size=await page.locator('#passage-clothing-shop').evaluate(n=>parseFloat(getComputedStyle(n).fontSize))
+  const size=await page.locator('#passage-clothing-shop > #passage-content').evaluate(n=>parseFloat(getComputedStyle(n).fontSize))
   assert.ok(Math.abs(size-19.2)<.1)
   report('Store: controlled mall entry, 120%, native cap search, replacement and focus; list '+wide.list)
   await cap.click()
   await mode('split')
   const writing=await usable()
-  assert.match(await detail.innerText(),/baseball cap/i)
+  assert.match(await detail.innerText(),/棒球帽/)
   const original=await canvas.elementHandle()
   const filter=await search.elementHandle()
   await search.focus()
@@ -268,9 +347,20 @@ export async function checkStore(page:Page,report:(s:string)=>void){
     assert.ok(await canvas.evaluate((n,c)=>n===c,original))
   }
   report('Store: focused filter wins over detail at 390×444 and after expansion; selection and mannequin retained')
-  await feather.click()
+  // A locator retry can scroll a visible card to the top before the
+  // pointer goes down. Hit the existing row without moving the viewport.
+  async function pickFeather(){
+    const point=await feather.evaluate(row=>{
+      const r=row.getBoundingClientRect()
+      const x=r.x+r.width/2,y=r.y+r.height/2
+      return row.contains(document.elementFromPoint(x,y))?{x,y}:null
+    })
+    assert.ok(point,'The feathered cap must already be in view')
+    await page.mouse.click(point.x,point.y)
+  }
+  await pickFeather()
   await mode('split')
-  assert.match(await detail.innerText(),/feathered cap/i)
+  assert.match(await detail.innerText(),/羽毛帽/)
   assert.ok(await original!.evaluate(n=>!n.isConnected))
   assert.ok(await feather.evaluate(n=>n.hasAttribute('data-swn-chosen')),'link numbering must not invalidate the item')
   const live=await canvas.elementHandle()
@@ -289,12 +379,33 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   const narrow=await widthCheck()
   const writingNarrow=await usable()
   const active=await visible()
-  assert.equal(active.name,'Feathered cap')
+  assert.equal(active.name,'羽毛帽')
   assert.ok(active.hit,JSON.stringify(active))
   report('Store: 390×700, original canvas across resize; Escape, focus and hit; search right '+narrow.right+', content '+writingNarrow)
+  // Return immediately while the rail is folding. If the margin shifts
+  // after focus returns, the anchor can end up above the top edge.
+  await page.setViewportSize({width:1280,height:800})
+  await cap.click()
+  await mode('split')
+  await feather.evaluate(row=>row.scrollIntoView({block:'start',behavior:'instant'}))
+  await pickFeather()
+  await page.setViewportSize({width:390,height:700})
+  await mode('sheet')
+  await page.keyboard.press('Escape')
+  await mode('browse')
+  await page.locator('#story').evaluate(async story=>{
+    await Promise.allSettled(story.getAnimations()
+      .filter(a=>a instanceof CSSTransition && a.transitionProperty==='margin-left')
+      .map(a=>a.finished))
+  })
+  const returned=await visible()
+  assert.equal(returned.name,'羽毛帽')
+  assert.ok(returned.hit,JSON.stringify(returned))
+  assert.deepEqual(await data(),values)
+  report('Store: top-edge result still focused and hittable after rotation, Escape and rail reflow')
   await feather.tap()
   await mode('sheet')
-  const trial=detail.locator('.try-button').filter({hasText:/Try On/i})
+  const trial=detail.locator('.try-button').filter({hasText:/试穿\s*$/})
   await trial.tap()
   await mode('sheet')
   const tried=await data()
@@ -310,15 +421,15 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await mode('sheet')
   await page.touchscreen.tap(180,20)
   await mode('browse')
-  assert.equal((await visible()).name,'Baseball cap')
+  assert.equal((await visible()).name,'棒球帽')
   assert.deepEqual(await data(),tried)
   report('Store: native try-on, explicit return and shade, trial retained without checkout')
   // A single new-game hat fits the initial balance. Use the real native buy
   // action without injecting money or clicking through a confirmation.
   assert.equal(values.money,500)
-  await root.locator('.clothing-item:visible').filter({hasText:/Newsboy cap/i}).tap()
+  await root.locator('.clothing-item:visible').filter({hasText:/报童帽/}).tap()
   await mode('sheet')
-  const purchase=detail.locator('.buy-button-inner').filter({hasText:/Buy and wear/i})
+  const purchase=detail.locator('.buy-button-inner').filter({hasText:/购买并穿戴/})
   assert.match(await purchase.innerText(),/£5\b/)
   assert.ok(await purchase.evaluate(e=>e.clientHeight>=44 && e.clientWidth>=44))
   assert.ok(await detail.evaluate(n=>n.scrollWidth<=n.clientWidth+1))
@@ -340,7 +451,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await page.locator('[data-swn-return]').tap()
   await mode('browse')
   assert.deepEqual(await data(),bought)
-  assert.equal((await visible()).name,'Newsboy cap')
+  assert.equal((await visible()).name,'报童帽')
   assert.ok((await visible()).hit)
   await root.locator('.button-back-to-shop').tap()
   await page.locator('#clothes-list').waitFor({state:'detached'})

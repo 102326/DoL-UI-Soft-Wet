@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {exerciseOverlay,surveyOverlays} from './overlay-path.mts'
 import {settings,settle} from './desk-settings.mts'
+import {swipeUp} from './input-check.mts'
 import {checkOverlayChanges,checkTabbedOverlay} from './overlay-edges.mts'
 
 const openProfile=async(p:Page)=>{
@@ -192,29 +193,9 @@ export async function checkOverlays(page:Page,shot:(name:string)=>Promise<unknow
   await shot('profile-solid')
   const bodyTop=await page.evaluate(()=>scrollY)
   const control=await page.locator('.customOverlayClose').boundingBox()
-  const cdp=await page.context().newCDPSession(page)
-  try{
-    const box=await profile.boundingBox()
-    assert.ok(box)
-    // During a fling Chrome can consume the next tap to stop scrolling
-    // without sending a click. Observe the scroller before starting the drag.
-    const scroll=await profile.evaluateHandle(section=>{
-      const state={ended:false}
-      section.addEventListener('scrollend',()=>{state.ended=true},{once:true})
-      return state
-    })
-    const point=(dy:number)=>({x:box.x+box.width/2,y:box.y+box.height*.82-dy})
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]})
-    for(const dy of [12,48,98,135,150,152]){
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(dy)]})
-    }
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
-    await page.waitForFunction(()=>document.querySelector('#customOverlay > section')!.scrollTop>0)
-    await page.waitForFunction(state=>state.ended,scroll)
-    await scroll.dispose()
-    assert.equal(await page.evaluate(()=>scrollY),bodyTop)
-    assert.deepEqual(await page.locator('.customOverlayClose').boundingBox(),control)
-  }finally{await cdp.detach()}
+  await swipeUp(profile,[12,48,98,135,150,152])
+  assert.equal(await page.evaluate(()=>scrollY),bodyTop)
+  assert.deepEqual(await page.locator('.customOverlayClose').boundingBox(),control)
   await page.locator('.customOverlayClose').tap()
   await origin.waitFor()
   assert.ok(await origin.evaluate(e=>e.matches(':focus')))

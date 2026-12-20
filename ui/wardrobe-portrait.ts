@@ -23,6 +23,9 @@ export function fitPortrait(rail:HTMLElement,{image}:CharacterArea,worn:HTMLElem
     rail.style.setProperty('--swn-x',x+'px')
     rail.style.setProperty('--swn-y',y+'px')
     rail.style.setProperty('--swn-fit',String(fit))
+    // The first folded frame still has the native sidebar coordinates.
+    // Keep its hit areas hidden until the aperture fits its new slot.
+    if(rail.dataset.swnFitting!=='ready')rail.dataset.swnFitting='ready'
   }
   const size=new ResizeObserver(measure)
   frameBox?.addEventListener('toggle',measure)

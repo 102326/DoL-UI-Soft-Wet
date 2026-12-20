@@ -3,6 +3,65 @@ import type {Page} from 'playwright'
 import {settings,settle} from './desk-settings.mts'
 import {visibleCoat} from './wardrobe-edges.mts'
 
+// A neutral delegate records only entry and release. Thalia itself is
+// needed to check the visible popup, its content and the real redraw.
+async function checkCaptionRelay(page:Page){
+  const original=page.getByRole('button',{name:'原始布局',exact:true})
+  const split=page.getByRole('button',{name:'分栏布局',exact:true})
+  await original.click()
+  const fixture=await page.evaluateHandle(()=>{
+    const canvas=document.querySelector<HTMLCanvasElement>('#img > canvas.mainCanvas')!
+    const anchor=document.querySelector<HTMLElement>('#characterTooltip')!
+    canvas.style.pointerEvents='auto'
+    anchor.setAttribute('tooltip','')
+    const loader=Reflect.get(window,'modUtils'),get=loader.getMod,jq=Reflect.get(window,'jQuery')
+    const calls:string[]=[]
+    const peer={bound:true}
+    const stub={
+      data:(key:string)=>key==='tooltip-settings',
+      trigger:({type}:{type:string})=>{if(type!=='mousemove.tooltip')calls.push(type)},
+      tooltip:(action:string)=>calls.push(action)
+    }
+    loader.getMod=(id:string)=>id==='CombatBody'?{version:'1.0.0'}:get(id)
+    Reflect.set(window,'jQuery',Object.assign((n:Element)=>n===anchor?stub:jq(n),{
+      fn:stub,_data:()=>peer.bound?{mouseover:[{}]}:undefined
+    }))
+    return {calls,peer,restore(){
+      loader.getMod=get
+      Reflect.set(window,'jQuery',jq)
+      canvas.style.removeProperty('pointer-events')
+      anchor.removeAttribute('tooltip')
+    }}
+  })
+  const calls=()=>fixture.evaluate(f=>f.calls)
+  try{
+    await split.click()
+    const anchor=page.locator('#characterTooltip')
+    const r=(await anchor.boundingBox())!
+    const x=r.x+r.width/2,y=r.y+r.height/2
+    await page.mouse.move(x,y)
+    assert.ok(await page.locator('#img > canvas.mainCanvas').evaluate(n=>n.matches(':hover')))
+    assert.deepEqual(await calls(),[],'keep existing mouse handlers')
+    await fixture.evaluate(f=>{f.peer.bound=false})
+    await page.mouse.move(x+1,y)
+    await page.mouse.move(x+2,y)
+    assert.deepEqual(await calls(),['mouseenter.tooltip'])
+    await anchor.evaluate(n=>n.setAttribute('data-sw-owner','peer'))
+    await page.mouse.move(x+3,y)
+    assert.deepEqual(await calls(),['mouseenter.tooltip','hide'])
+    await anchor.evaluate(n=>n.removeAttribute('data-sw-owner'))
+    await page.mouse.move(x+4,y)
+    await original.press('Enter')
+    await page.mouse.move(x+5,y)
+    assert.deepEqual(await calls(),['mouseenter.tooltip','hide','mouseenter.tooltip','hide'])
+    assert.equal(await page.locator('[data-swn-hint]').count(),0)
+  }finally{
+    await fixture.evaluate(f=>f.restore())
+    await fixture.dispose()
+  }
+  await split.click()
+}
+
 // Put a test-only layer over the real synthetic layers, then read four
 // distinct points from the browser screenshot. Matching DOMRects alone
 // would also pass if an ancestor clipped the picture to one quadrant.
@@ -182,6 +241,7 @@ export async function checkPortraitZoom(page:Page,url:string,shot:(name:string)=
   assert.deepEqual(await probe.evaluate(({calls,item,hint})=>[calls,item.isConnected,hint.isConnected]),
     [{item:2,temperature:2,portrait:1},true,true])
   await probe.dispose()
+  await checkCaptionRelay(page)
   // With temperature disabled the two original nodes disappear together.
   await page.locator('#characterTemperature').evaluate(n=>n.remove())
   await settle(page)

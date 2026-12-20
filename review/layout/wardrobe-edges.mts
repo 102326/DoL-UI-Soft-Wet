@@ -3,6 +3,59 @@ import type {Page} from 'playwright'
 
 const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 
+// Scope the check to the player's current part. Scrolling the preview
+// itself into view would conceal a portrait stranded above the controls.
+export async function checkFittingRow(page:Page,layout:'compact'|'wide'){
+  await page.locator('[data-swn-wardrobe='+layout+']').waitFor()
+  await page.locator('#ui-bar.stowed[data-swn-overview] div#img').waitFor()
+  await page.locator('#wardrobeLinks').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await settle(page)
+  const result=await page.evaluate(wide=>{
+    const box=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect()
+    const img=box('#img'), worn=box('#clotheson'), parts=box('#wardrobeLinks'), list=box('#wardrobeList')
+    const zoom=document.querySelector<HTMLElement>('[data-swn-magnify]')!
+    const button=zoom.getBoundingClientRect()
+    return {
+      beside:img.right<=parts.left+1 && img.top<parts.bottom && img.bottom>parts.top,
+      grouped:worn.bottom<=parts.top+1 && parts.top-worn.bottom<=12,
+      choices:wide ? list.left>=parts.right-1 && list.top<parts.bottom && list.bottom>worn.top :
+        list.top>=Math.max(img.bottom,parts.bottom)-1,
+      size:[button.width,button.height].map(n=>Math.round(n*10)/10),
+      reachable:zoom.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)),
+      overflow:document.documentElement.scrollWidth>innerWidth
+    }
+  },layout==='wide')
+  assert.deepEqual(result,{beside:true,grouped:true,choices:true,size:[44,44],reachable:true,overflow:false})
+}
+
+// Chrome reports ResizeObserver delivery failures on window, even when
+// Playwright's pageerror listener receives nothing. In Thalia this can
+// open a blocking alert as the rail changes the available column width.
+export async function checkWardrobeResize(page:Page){
+  const observed=await page.evaluateHandle(()=>{
+    const errors:string[]=[]
+    const listen=(e:ErrorEvent)=>{if(e.message?.includes('ResizeObserver'))errors.push(e.message)}
+    window.addEventListener('error',listen)
+    return ()=>{window.removeEventListener('error',listen);return errors}
+  })
+  const toggle=page.locator('#ui-bar-toggle')
+  const mode=async(name:string)=>{
+    await page.locator('[data-swn-wardrobe='+name+']').waitFor()
+    await settle(page)
+  }
+  await mode('wide')
+  await page.setViewportSize({width:764,height:429})
+  await mode('compact')
+  await toggle.tap()
+  await mode('wide')
+  await toggle.tap()
+  await mode('compact')
+  await page.setViewportSize({width:1280,height:800})
+  await mode('wide')
+  assert.deepEqual(await observed.evaluate(stop=>stop()),[])
+  await observed.dispose()
+}
+
 // Sample the composited screenshot too. Correct backing pixels alone do not
 // mean the new coat was visible through all the clipping ancestors.
 export async function visibleCoat(page:Page,marks?:{width:number;height:number}){
@@ -36,7 +89,8 @@ export async function visibleCoat(page:Page,marks?:{width:number;height:number})
   },{bytes:clip.toString('base64'),marks})
 }
 
-// Reproduce only the three Thalia passage zones, without a game save.
+// On Thalia the original actions and outfit picker separate the summary
+// from the part links. The short, adjacent desk example cannot catch this.
 export async function checkWrappedWardrobe(page:Page){
   const stage=page.locator('#passage-wardrobe')
   const original=await stage.evaluateHandle(root=>{
@@ -47,6 +101,13 @@ export async function checkWrappedWardrobe(page:Page){
       return n
     })
     zones[1]!.append(...root.childNodes)
+    const parts=zones[1]!.querySelector('#wardrobeLinks')!
+    for(const name of ['整理衣物','整理配饰','整理鞋子','整理套装']){
+      const action=document.createElement('button')
+      action.textContent=name
+      parts.before(action,' | ')
+    }
+    parts.before(list,document.createElement('hr'))
     root.append(...zones)
     return list
   })
@@ -55,6 +116,11 @@ export async function checkWrappedWardrobe(page:Page){
   assert.equal(await body.evaluate(n=>getComputedStyle(n).display),'grid','Thalia wardrobe uses only its content area')
   assert.equal(await stage.locator('[data-swn-wardrobe-tools]').count(),1)
   assert.ok(await original.evaluate(n=>n.isConnected && n.parentElement?.id==='passage-content'))
+  await checkFittingRow(page,'compact')
+  await page.setViewportSize({width:1363,height:876})
+  await checkFittingRow(page,'wide')
+  await page.setViewportSize({width:390,height:700})
+  await checkFittingRow(page,'compact')
   const footer=stage.locator(':scope > #passage-footer')
   await footer.evaluate(n=>n.id='other-footer')
   assert.equal(await stage.locator('[data-swn-wardrobe-tools]').count(),0,'unknown wrapper keeps native layout')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
-import {checkWardrobeEdges} from './wardrobe-edges.mts'
+import {checkWardrobeEdges,checkWardrobeResize} from './wardrobe-edges.mts'
 import {checkWell} from './ink-check.mts'
 
 const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
@@ -72,6 +72,8 @@ export async function checkWardrobeSource(page:Page,shot:(name:string)=>Promise<
   assert.equal(await page.locator('#passages canvas,[data-swn-shop]').count(),0)
   await layout(page,true)
   await shot('wardrobe-wide')
+  await checkWardrobeResize(page)
+  await stable()
   await page.getByRole('button',{name:'原始布局'}).click()
   await stable()
   assert.equal(await page.locator('[data-swn-wardrobe]').count(),0)

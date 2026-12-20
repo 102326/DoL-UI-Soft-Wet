@@ -4,8 +4,14 @@
   --wardrobe-edge:#dce7ff1c;
   --wardrobe-tint:color-mix(in srgb,var(--swn-accent) 11%,transparent);
   display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
-  grid-auto-flow:row dense; grid-template-rows:auto auto 1fr; gap:10px 18px; align-items:start;
+  grid-auto-flow:row; gap:10px 18px; align-items:start;
   & > * {min-width:0;grid-column:1/-1}
+  /* Thalia inserts actions and the outfit picker between the worn summary
+     and the parts. Keep the fitting rows together without moving controls
+     out of their native parents. Do not backfill gaps with later content. */
+  & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,#wardrobeList) {order:1}
+  &[data-swn-wardrobe=wide] > #wardrobeLinks {order:2}
+  & > #wardrobeList ~ * {order:3}
   & > [data-swn-fitting] {display:none}
   & > #clotheson {
     grid-column:1;margin:0;line-height:1.5;padding:12px 14px;
@@ -78,6 +84,9 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
 }
 #ui-bar[data-sw-next][data-swn-fitting][data-swn-overview].stowed {
   position:absolute;position-anchor:--swn-outfit;
+  /* The slot already moves with the story. A second slide from the
+     native left transition puts the rail over the category links. */
+  transition:left 0s;
   inset:auto;top:anchor(top);left:anchor(left);width:anchor-size(width);height:anchor-size(height);
   margin:0;border:0;background:transparent;backdrop-filter:none;isolation:auto;z-index:auto;box-shadow:none;
   & > #ui-bar-tray {position:fixed;z-index:300;background:var(--swn-raised);border:0}
@@ -98,17 +107,21 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     margin:0;overflow:visible;pointer-events:none;z-index:1;visibility:hidden;
     transform-origin:var(--swn-x) var(--swn-y);scale:var(--swn-fit,1);
   }
-  & #story-caption > #sidebar-img-container > #img {visibility:visible;pointer-events:auto}
-  & #story-caption > #sidebar-img-container:not([data-swn-zoomed]) > button[data-swn-magnify] {
+  &[data-swn-fitting=ready] #story-caption > #sidebar-img-container > #img {visibility:visible;pointer-events:auto}
+  &[data-swn-fitting=ready] #story-caption > #sidebar-img-container:not([data-swn-zoomed]) > button[data-swn-magnify] {
     visibility:visible;pointer-events:auto;scale:calc(1 / var(--swn-fit,1))
   }
 }
 
 /* The renderer owns the aperture, layers and their relative sizes. */
 #ui-bar[data-sw-next] #story-caption > #sidebar-img-container {
+  & > #img[data-swn-hint] > canvas.mainCanvas {cursor:help}
   &:has(> [data-swn-magnify=direct]:not([hidden])) > #img {cursor:zoom-in}
   & > button[data-swn-magnify]:not([hidden]) {
     position:absolute;top:var(--swn-top);left:var(--swn-right);translate:-100% 0;transform-origin:100% 0;
+    /* Counter-scale in the same frame as the portrait. Thalia's button
+       transition would briefly shrink this target when the rail folds. */
+    transition:none;
     display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0;
     color:#f0f3fa;background:transparent;border:0;box-shadow:none;cursor:zoom-in;
     &::before, &::after {content:"";grid-area:1/1;box-sizing:border-box}

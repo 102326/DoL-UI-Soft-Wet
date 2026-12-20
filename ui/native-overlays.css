@@ -15,11 +15,9 @@
   --frame:clamp(6px,2vmin,18px);
   backdrop-filter:none;
   @media (max-width:870px) {inset:0;width:auto;height:auto}
-  /* Above the mobile rail breakpoint the Loader link sits over the panel.
-     Leave its line clear so touch adjustment can't steal the close corner. */
-  @media (width > 760px) {
-    :is(.passage,#passage-footer):has(> #gameVersionDisplay) > & {--swn-version-room:1.125rem}
-  }
+  /* The fixed Loader link also overlaps the close button at 320px.
+     Leave its line clear across rail modes, including the split footer. */
+  :is(.passage,#passage-footer):has(> #gameVersionDisplay) > & {--swn-version-room:1.125rem}
   & > div#customOverlay:not(.hidden) {
     /* The shell above already spans the viewport. ModHub's own offset
        assumes the sidebar still consumes part of the shell. */
@@ -68,6 +66,13 @@
       & #npc-relations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
       & #featsList {grid-template-columns:repeat(auto-fit,minmax(min(21em,100%),1fr))}
     }
+  }
+}
+
+/* Keep the original IndexedDB buttons aligned when a slot fills. */
+#passages[data-sw-next][data-swn-window=saves] #customOverlayContent #saveList > #saves-list-container > .savesListRow {
+  & > .saveGroup > .saveButton > button, & > button.deleteButton {
+    min-width:44px;min-height:44px
   }
 }
 
