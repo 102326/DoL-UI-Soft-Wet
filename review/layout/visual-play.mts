@@ -1,0 +1,241 @@
+import assert from 'node:assert/strict'
+import type {Locator,Page} from 'playwright'
+import {enterStore} from './native-clothes.mts'
+import {swipeTabs} from './input-check.mts'
+import {action,contrast,field,one,paint} from './visual-style.mts'
+import {inspectSheet,rail,themes} from './visual-title.mts'
+
+type Report=(message:string)=>void
+type Colors={normal:string;selected:string;ink:string;well:string}
+const size=18.4
+const tap=(l:Locator)=>l.tap()
+const settle=(p:Page)=>p.waitForTimeout(430)
+async function resize(p:Page,width:1280|320){
+  await p.setViewportSize({width,height:width===1280?800:700})
+  await settle(p)
+}
+async function fits(p:Page){
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Unexpected page scroll')
+}
+async function controls(nodes:Locator,colors:Colors){
+  const items=await paint(nodes)
+  assert.ok(items.length,String(nodes))
+  for(const s of items){
+    action(s,size)
+    assert.equal(s.fill,colors.normal)
+  }
+}
+async function toggles(nodes:Locator,colors:Colors){
+  const items=await paint(nodes)
+  assert.ok(items.length,String(nodes))
+  for(const s of items){
+    assert.equal(s.accent,colors.ink)
+    assert.ok(s.width>=18&&s.height>=18&&s.label>=44,JSON.stringify(s))
+  }
+}
+
+async function shop(p:Page,c:Colors,narrow:boolean){
+  const list=p.locator('#clothes-list[data-swn-shop=browse]')
+  const strip=list.locator('#shopCategories')
+  const nav=await one(strip)
+  const active=await one(strip.locator('.category-tab.active'))
+  assert.equal(active.fill,c.selected)
+  assert.match(active.shadow,/inset/)
+  assert.ok(active.x>=nav.x-1&&active.x+active.width<=nav.x+nav.width+1)
+  const tabs=await paint(strip.locator('.category-tab'))
+  assert.equal(tabs.length,14)
+  for(const [i,t] of tabs.entries()){
+    assert.ok(t.width>=44&&t.height>=44&&Math.abs(t.y-active.y)<1)
+    if(i)assert.ok(t.x>=tabs[i-1]!.x+tabs[i-1]!.width+2)
+    assert.equal(t.fill,t.x===active.x?c.selected:c.normal)
+  }
+  const tools=list.locator(':scope > :is(.filters-button,.clothingshop-options-button,.shop-legend-button)')
+  const icons=await paint(tools)
+  assert.equal(icons.length,3)
+  for(const t of icons){
+    assert.equal(t.fill,c.normal)
+    assert.ok(t.width>=44&&t.height>=44)
+  }
+  const options=list.locator('.optionsBar')
+  for(const el of ['#textbox--shopnamefiltertextbox','#listbox-shopitemsperpage'])field(await one(options.locator(el)),c.well)
+  await controls(options.locator('.searchGroup button'),c)
+  const pages=list.locator('#shop-pagination')
+  const enabled=await one(pages.locator('.btn-pagination.next'))
+  const off=await one(pages.locator('.btn-pagination.prev.disabled'))
+  action(enabled,size)
+  assert.equal(enabled.fill,c.normal)
+  assert.ok(off.height>=44&&off.opacity<enabled.opacity)
+  await fits(p)
+  if(!narrow){
+    const dots=await paint(pages.locator('.shop-pages > .page'))
+    assert.ok(dots.length>1&&dots.every(t=>t.height>=44&&t.width>=44&&Math.abs(t.y-dots[0]!.y)<1))
+    return
+  }
+  assert.ok(nav.overflow>200)
+  await strip.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
+  for(const direction of ['right','left'] as const){
+    await swipeTabs(strip,direction)
+    assert.equal(await p.locator('#ui-bar.stowed').count(),1)
+    assert.equal(await strip.locator('.active').count(),1)
+  }
+}
+
+async function tools(p:Page,c:Colors){
+  const list=p.locator('#clothes-list[data-swn-shop=browse]')
+  const legend=list.locator('#shop-legend')
+  await tap(list.locator('.shop-legend-button'))
+  await legend.waitFor()
+  const guide=await one(legend)
+  assert.ok(guide.x>=0&&guide.x+guide.width<=320&&guide.overflow<=1)
+  assert.ok(await legend.evaluate(n=>n.scrollHeight>n.clientHeight&&getComputedStyle(n).overflowY==='auto'))
+  await tap(list.locator('.shop-legend-button'))
+  await legend.waitFor({state:'hidden'})
+  for(const [button,id,row,expected] of [
+    ['.clothingshop-options-button','#shop-options','#options-buttons',1],
+    ['.filters-button','#filters','#filter-buttons',3]
+  ] as const){
+    await tap(list.locator(button))
+    const panel=list.locator(id)
+    await panel.waitFor()
+    await settle(p)
+    const bar=panel.locator(row),box=await one(bar)
+    const actions=await paint(bar.locator(':scope > .div-link'))
+    assert.equal(actions.length,expected)
+    for(const s of actions){
+      action(s,size)
+      assert.ok(s.y>=box.y-1&&s.y+s.height<=box.y+box.height+1,'Clipped action in '+row)
+    }
+    assert.equal(actions[0]!.color,c.ink)
+    if(id==='#shop-options'){
+      const samples=await panel.locator('label > input[id^=radiobutton-shopdefaultscolor-] + span:is(.blue,.brown)').evaluateAll(nodes=>
+        nodes.map(n=>{
+          const s=getComputedStyle(n)
+          return [s.webkitTextFillColor,s.borderBottomColor,s.borderBottomWidth]
+        }))
+      assert.equal(samples.length,2)
+      assert.equal(samples[0]![0],samples[1]![0])
+      assert.notEqual(samples[0]![1],samples[1]![1])
+      assert.ok(samples.every(([text,color,w])=>w==='4px'&&text!==color))
+    }
+    for(const f of await paint(panel.locator('select,input[type=number]')))field(f,c.well)
+    await toggles(panel.locator('input[type=checkbox],input[type=radio]'),c)
+    const overflow=await panel.locator(':scope > div,:scope > div > div').evaluateAll(ns=>
+      ns.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className))
+    assert.deepEqual(overflow,[])
+    // Keep the existing settings. Use the original confirmation once.
+    await tap(bar.locator('.button-apply'))
+    await panel.waitFor({state:'hidden'})
+    await list.waitFor()
+    await settle(p)
+  }
+}
+
+async function details(p:Page,c:Colors){
+  const input=p.locator('#textbox--shopnamefiltertextbox')
+  await input.fill('zxqnotfound')
+  const rows=p.locator('#shop-list-pages .clothing-item:visible')
+  await rows.first().waitFor({state:'hidden'})
+  await settle(p)
+  assert.equal(await rows.count(),0)
+  await controls(p.locator('.optionsBar .searchGroup > button'),c)
+  await fits(p)
+  await input.fill('cap')
+  const cap=rows.filter({hasText:/棒球帽/})
+  await cap.waitFor()
+  await resize(p,1280)
+  await tap(cap)
+  const button=p.locator('#clothes-list[data-swn-shop=split] .try-button')
+  await button.waitFor()
+  await settle(p)
+  const tryOn=await one(button)
+  assert.equal(tryOn.fill,c.normal)
+  assert.ok(tryOn.height>=44&&tryOn.width>=44)
+  contrast(tryOn)
+  await resize(p,320)
+  const back=await one(p.locator('#clothes-list[data-swn-shop=sheet] [data-swn-return]'))
+  assert.equal(back.color,c.ink)
+  assert.equal(back.font,'system-ui')
+  assert.ok(back.height>=52&&back.overflow<=1)
+  contrast(back)
+  await resize(p,1280)
+}
+
+async function wardrobe(p:Page,c:Colors){
+  await controls(p.locator('[data-swn-wardrobe-tools] > button'),c)
+  await controls(p.locator('#listoutfits > .outfitContainer > button'),c)
+  await controls(p.locator('#wardrobeList > #textbox-deadwoodrebloomswardrobe-search + button'),c)
+  field(await one(p.locator('#textbox-deadwoodrebloomswardrobe-search')),c.well)
+  for(const root of ['#listoutfits','#wardrobeList']){
+    await toggles(p.locator(root+' > label > input:is([type=radio],[type=checkbox])'),c)
+  }
+  const selected=await one(p.locator('#wardrobeLinks a.selected'))
+  action(selected,size)
+  assert.equal(selected.fill,c.selected)
+  assert.equal(selected.color,c.ink)
+  assert.match(selected.shadow,/inset/)
+  await fits(p)
+}
+
+async function round(p:Page,c:Colors){
+  await controls(p.locator('[data-swn-round-summary] button'),c)
+  await toggles(p.locator('#radiobutton-leftaction-2'),c)
+  field(await one(p.locator('#askDifficulty select')),c.well)
+  const next=await one(p.locator('[data-swn-round-next]'))
+  action(next,size)
+  assert.equal(next.fill,c.selected)
+  // Preserve Thalia's highlighted link, overlaid main canvas pair and
+  // five separate square previews. Inspect geometry only.
+  assert.equal(next.color,'ffd700ff')
+  const pair=await paint(p.locator('.combat-main > canvas'))
+  assert.equal(pair.length,2)
+  for(const s of pair)assert.deepEqual([s.x,s.y,s.width,s.height],[pair[0]!.x,pair[0]!.y,256,256])
+  const previews=await paint(p.locator('.combat-close > div > canvas'))
+  assert.equal(previews.length,5)
+  assert.ok(previews.every(s=>s.width>0&&Math.abs(s.width-s.height)<1))
+  await fits(p)
+}
+
+// Run in an empty mixed profile. The larger font and controls remain
+// active through wide and narrow layouts, including the partner search.
+export async function checkPlayAppearance(p:Page,record:Report){
+  await enterStore(p,'title')
+  await tap(p.locator('#clothingShop-div a').filter({hasText:/查看头饰$/}))
+  await p.locator('#clothes-list[data-swn-shop=browse]').waitFor()
+  for(const [i,theme] of themes.entries()){
+    await resize(p,320)
+    await rail(p,true,tap)
+    const c={...theme,...await inspectSheet(p,theme,i===1,tap,true)}
+    await rail(p,false,tap)
+    await resize(p,1280)
+    await shop(p,c,false)
+    await resize(p,320)
+    await shop(p,c,true)
+    record('Store · '+theme.name+' · 14 tabs, both swipe directions, search, page size and pagination')
+    if(theme.name!=='暮砂')continue
+    await tools(p,c)
+    await details(p,c)
+    record('Store · legend, settings, filters, no results, try-on control and narrow return')
+    await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Bedroom')})
+    await tap(p.locator('#passage-bedroom a[data-passage=Wardrobe]'))
+    await tap(p.locator('#wardrobeLinks a').filter({hasText:/^\s*上装\s*$/}))
+    await p.locator('#wardrobeLinks a.selected').waitFor()
+    await settle(p)
+    await wardrobe(p,c)
+    await resize(p,320)
+    await wardrobe(p,c)
+    record('Wardrobe · live portrait tools, selected category, outfits and Deadwood search')
+    await resize(p,1280)
+    await tap(p.locator('#passage-wardrobe a[data-passage=Bedroom]:visible'))
+    await p.locator('#passage-bedroom').waitFor()
+    await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Possessed Fight Test')})
+    await tap(p.locator('#passages > .passage:not(.passage-out) a[data-passage="Possessed Fight"]').first())
+    await p.locator('[data-swn-round-summary]').waitFor()
+    await settle(p)
+    await round(p,c)
+    await resize(p,320)
+    await round(p,c)
+    record('Combat · locate, radio, difficulty, highlighted next link and canvas geometry')
+  }
+  assert.equal(await p.locator('.error').count(),0)
+  await resize(p,1280)
+}

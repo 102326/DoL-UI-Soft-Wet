@@ -101,14 +101,36 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
     flex-wrap:wrap;max-width:100%;margin:12px 0;
     margin-bottom:calc(12px + env(keyboard-inset-height,0px));
     & > .div-link.btn-pagination {
+      &:not([hidden],.hidden) {display:flex;align-items:center;justify-content:center}
       box-sizing:border-box;min-width:44px;min-height:44px;padding-inline:6px;
       border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
       background:var(--swn-control);color:var(--swn-text);
+      font:500 var(--swn-action)/1.4 var(--swn-control-font);
       & > a.link-internal {color:inherit}
       &.disabled {opacity:.58}
       @media (hover:hover) {&:not(.disabled):hover {border-color:var(--swn-accent);background:var(--swn-hover)}}
       &:not(.disabled):active {background:var(--swn-pressed)}
       &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:0}
+    }
+    /* Thalia switches to page numbers based on available width. Keep its
+       switch, and allow the dots to share the space between the arrows. */
+    & > .shop-pages:not(.hidden,[hidden]):has(> .page.div-link > a.link-internal) {
+      display:flex;flex-flow:row nowrap;justify-content:center;
+      min-width:0;align-items:center;gap:0;
+      & > .page.div-link {
+        display:grid;place-items:center;box-sizing:border-box;
+        min-width:20px;width:44px;height:44px;flex:0 1 44px;border:none;
+        margin:0;padding:0;border-radius:10px;background:none;
+        &::before {
+          content:"";width:12px;height:12px;border-radius:50%;
+          border:2px solid var(--swn-secondary);box-sizing:content-box;grid-area:1/1
+        }
+        & > a {grid-area:1/1}
+        &.active::before {background:var(--swn-accent);border-color:var(--swn-accent)}
+        @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+        &:active {background:var(--swn-pressed)}
+        &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-2px}
+      }
     }
   }
   & > .clothing-details {
@@ -151,6 +173,84 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
     }
   }
 }
+/* Retain the original settings and filter links. */
+#passages[data-sw-next] #clothingShop-div > #clothes-list[data-swn-shop]
+  > :is(#filters,#shop-options).no-click-overlay > :is(.filters-div,.options-div)
+  > :is(#filter-buttons,#options-buttons) > :is(.filter-button,.options-button).div-link:has(> a.link-internal:only-child) {
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+  margin:0;min-width:44px;max-width:100%;min-height:44px;padding:6px 10px;
+  border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+  font:500 var(--swn-action)/1.4 var(--swn-control-font);
+  background:var(--swn-control);color:var(--swn-text);
+  & > a {text-align:center;overflow-wrap:anywhere;color:inherit}
+  &.button-apply {color:var(--swn-accent);border-color:var(--swn-emphasis)}
+  @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
+  &:active {background:var(--swn-pressed)}
+  &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-2px}
+}
+
+#passages[data-sw-next] #clothingShop-div > #clothes-list[data-swn-shop] {
+  /* Match the icon toolbar as a set. Leave the game's text-only
+     toolbar intact when images are off. */
+  &:has(> .filters-button > .button-icon > img):has(> .clothingshop-options-button > .button-icon > img):has(> .shop-legend-button > .button-icon > img) {
+    & > :is(.filters-button,.clothingshop-options-button,.shop-legend-button).div-link {
+      display:grid;place-items:center;box-sizing:border-box;
+      inset:0 0 auto auto;transform:none;width:44px;height:44px;
+      margin:0;padding:0;border:1px solid var(--swn-stroke);
+      background:var(--swn-control);border-radius:var(--swn-control-radius);
+      & > .button-icon {grid-area:1/1;display:grid;place-items:center}
+      & > .button-icon > img {height:26px;width:26px;object-fit:contain}
+      & > a {grid-area:1/1}
+      &.clothingshop-options-button {right:50px}
+      &.shop-legend-button {right:100px}
+      &.active {background:var(--swn-current);border-color:var(--swn-emphasis)}
+      @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
+      &:active {background:var(--swn-pressed)}
+      &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:0}
+    }
+    & > #shop-legend.shop-legend {
+      top:50px;box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;
+      max-height:calc(100dvh - 116px);overflow:auto;
+      color:var(--swn-text);background:var(--swn-raised);
+      border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+      & > .legend-caption {color:var(--swn-accent)}
+    }
+    @media (max-width:414px) {
+      & > .button-back-to-shop {max-width:100%;margin-bottom:56px}
+      & > :is(.filters-button,.clothingshop-options-button,.shop-legend-button).div-link {top:48px}
+      & > #shop-legend.shop-legend {top:98px;max-height:calc(100dvh - 164px)}
+    }
+  }
+
+  & > :is(#filters,#shop-options).no-click-overlay > :is(.filters-div,.options-div) {
+    color:var(--swn-text);background:var(--swn-raised);padding:12px;
+    border:1px solid var(--swn-stroke);border-radius:14px;
+    & > :is(#filter-buttons,#options-buttons) {
+      gap:6px;align-items:stretch;flex-wrap:wrap;border-color:var(--swn-border-subtle);
+      flex:none;padding-bottom:8px;max-height:50%;overflow-y:auto;
+    }
+    & > :is(.filters,.options-body) {
+      min-width:0;min-height:0;overflow-wrap:anywhere;
+      & > .filter-block {
+        min-width:0;max-width:100%;box-sizing:border-box;
+        margin:6px 4px;padding:8px;border:1px solid var(--swn-border-subtle);border-radius:10px;
+        & > div {max-width:100%;flex-wrap:wrap}
+        & label {box-sizing:border-box;max-width:100%;min-width:0}
+        & > .gold {color:var(--swn-accent)}
+      }
+    }
+  }
+  /* Preserve the game's color samples on a stripe. Dark dyes are
+     otherwise unreadable when used as text on a dark surface. */
+  @supports (-webkit-text-fill-color:currentColor) {
+    & > #shop-options.no-click-overlay > .options-div > .options-body > label >
+      input.macro-radiobutton[id^=radiobutton-shopdefaults] + span[class]:last-child {
+      -webkit-text-fill-color:var(--swn-text);
+      border-bottom:4px solid currentColor;border-radius:2px
+    }
+  }
+}
+
 @media(hover:hover) {
   #passages[data-sw-next] #clothes-list[data-swn-shop] > #shop-list-pages .clothing-item:hover {
     border-color:color-mix(in srgb,var(--swn-accent) 40%,transparent)

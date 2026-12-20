@@ -96,6 +96,10 @@
 #passages[data-sw-next] :is(
   #clothes-list[data-swn-shop] > .optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox,
   #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
+  #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > .filter-block
+    label > :is(select.macro-listbox[id^=listbox-shopclothingfilter],input.macro-numberbox[id^=numberbox-shopclothingfilter]),
+  #clothes-list[data-swn-shop] > #shop-options.no-click-overlay > .options-div > .options-body >
+    label > select.macro-listbox:is([id^=listbox-shop],#listbox-mannequinbreastssize),
   #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
   :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] > #listoutfits > label > select,
   [data-swn-wardrobe] > #wardrobeList > input#textbox-deadwoodrebloomswardrobe-search.macro-textbox,
@@ -211,6 +215,14 @@
 }
 
 #passages[data-sw-next] :is(
+  #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > .filter-block
+    label:has(> input.macro-checkbox[id^=checkbox-shopclothingfilter]),
+  #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > #filter-traits.filter-block
+    .filters-trait-row > label:has(> input[type=checkbox]),
+  #clothes-list[data-swn-shop] > #shop-options.no-click-overlay > .options-div > .options-body >
+    label:has(> :is(input.macro-checkbox[id^=checkbox-shopdefaults],input.macro-radiobutton[id^=radiobutton-shopdefaults])),
+  #clothes-list[data-swn-shop] > #shop-options.no-click-overlay > .options-div > .options-body >
+    .high-contrast-example > label:has(> input#checkbox-shopdefaultshighcontrast),
   [data-swn-wardrobe] > #listoutfits > label:has(> input.macro-radiobutton[id^=radiobutton-delete-outfit-]),
   [data-swn-wardrobe] > #wardrobeList > label:has(> input.macro-radiobutton[id^=radiobutton-wardrobeoption-]),
   [data-swn-wardrobe] > #wardrobeList > label:has(> input#checkbox-wardroberepeat),

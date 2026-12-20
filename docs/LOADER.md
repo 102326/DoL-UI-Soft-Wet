@@ -226,6 +226,7 @@ npm run test:loader -- --isolated-adult-test --round
 npm run test:loader -- --isolated-adult-test --overlays
 npm run test:loader -- --isolated-adult-test --saves
 npm run test:loader -- --isolated-adult-test --visual
+npm run test:loader -- --isolated-adult-test --visual-play
 npm run test:loader -- --isolated-adult-test --stability
 ```
 

@@ -3,7 +3,7 @@ import type {Page,Locator} from 'playwright'
 import {action,checkPointer,contrast,field,one,paint} from './visual-style.mts'
 import {checkPanelAppearance} from './visual-panels.mts'
 
-const themes=[
+export const themes=[
   {name:'墨线',well:'0d0f12ff',accent:'潮蓝',ink:'8fc9fcff'},
   {name:'松影',well:'091614ff',accent:'松绿',ink:'8dd5bdff'},
   {name:'暮砂',well:'1a100dff',accent:'浅金',ink:'edc08bff'}
@@ -13,7 +13,7 @@ type RecordCheck=(event:string)=>void
 type Choose=(item:Locator)=>Promise<void>
 const wait=(page:Page)=>page.waitForTimeout(420)
 
-async function rail(page:Page,show:boolean,choose:Choose){
+export async function rail(page:Page,show:boolean,choose:Choose){
   const bar=page.locator('#ui-bar')
   if(await bar.evaluate(n=>n.classList.contains('stowed'))===show){
     await choose(page.locator('#ui-bar-toggle'))
@@ -22,7 +22,7 @@ async function rail(page:Page,show:boolean,choose:Choose){
   assert.equal(await bar.evaluate(n=>n.classList.contains('stowed')),!show)
 }
 
-async function inspectSheet(page:Page,theme:Theme,glass:boolean,choose:Choose,narrow:boolean){
+export async function inspectSheet(page:Page,theme:Theme,glass:boolean,choose:Choose,narrow:boolean){
   const dialog=page.locator('dialog.settings[open]')
   await choose(page.locator('#sw-next-settings'))
   const save=dialog.locator('.save')
