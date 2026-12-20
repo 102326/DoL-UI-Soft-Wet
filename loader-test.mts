@@ -7,11 +7,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
-import { bedroom, checkWardrobe, checkStore } from './review/layout/native-clothes.mts'
+import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves } from './review/layout/native-saves.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
-import { checkMapleBirch, checkModHub, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
+import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
 const input=process.env.DOL_NEXT_HTML
@@ -556,6 +556,9 @@ try{
     await checkMapleBirch(p)
     check('MapleBirch native controls after closing ModHub')
     check('ModHub: Start and Start2, native management, help, descriptions, close and return focus')
+    await enterStore(p,'start2')
+    await checkModHubSwipe(p)
+    check('ModHub: horizontal tab swipes at 320×480, Help tap and return to the visible drawer entry')
     await freshTab()
     // With 2.0.4 the first run can differ from the persisted order.
     // Check both real sequences, never sort the observation to match.

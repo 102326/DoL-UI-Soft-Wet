@@ -6,11 +6,12 @@ const stress=process.argv.includes('--input-stress')
 
 // During a fling Chrome can consume the next tap to stop scrolling.
 // Observe the actual scroller before dragging and wait for it to settle.
-export async function swipeUp(area:Locator,steps:number[]){
+async function swipe(area:Locator,steps:number[],direction:'up'|'left'|'right'){
   const page=area.page()
   const box=await area.boundingBox()
-  assert.ok(box)
-  const point=(dy:number)=>({x:box.x+box.width/2,y:box.y+box.height*.82-dy})
+  assert.ok(box && (direction==='up' || box.width>Math.max(...steps)+28))
+  const point=(d:number)=>direction==='up'?{x:box.x+box.width/2,y:box.y+box.height*.82-d}:
+    {x:box.x+(direction==='left'?box.width-14-d:14+d),y:box.y+box.height/2}
   const scroll=await area.evaluateHandle(n=>{
     const state={ended:false}
     n.addEventListener('scrollend',()=>{state.ended=true},{once:true})
@@ -19,13 +20,24 @@ export async function swipeUp(area:Locator,steps:number[]){
   const cdp=await page.context().newCDPSession(page)
   try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]})
-    for(const dy of steps){
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(dy)]})
+    for(const distance of steps){
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(distance)]})
     }
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await page.waitForFunction(state=>state.ended,scroll)
-    assert.ok(await area.evaluate(n=>n.scrollTop>0))
   }finally{await cdp.detach();await scroll.dispose()}
+}
+
+export async function swipeUp(area:Locator,steps:number[]){
+  await swipe(area,steps,'up')
+  assert.ok(await area.evaluate(n=>n.scrollTop>0))
+}
+
+export async function swipeTabs(area:Locator,direction:'left'|'right'){
+  const before=await area.evaluate(n=>n.scrollLeft)
+  await swipe(area,[12,28,51,82,119,152,180,195,201,204],direction)
+  const delta=await area.evaluate(n=>n.scrollLeft)-before
+  assert.ok((direction==='left'?delta:-delta)>100,'Expected the tab strip to scroll '+direction)
 }
 
 export async function checkDismissal(page:Page,url:string){

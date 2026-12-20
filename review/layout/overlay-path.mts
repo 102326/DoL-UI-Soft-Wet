@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
+import {swipeTabs} from './input-check.mts'
 
 const labels={
   characteristics:/^(CHARACTERISTICS|属性|屬性)$/i,
@@ -224,6 +225,71 @@ export async function checkMapleBirch(p:Page){
   await p.setViewportSize({width:1280,height:800})
 }
 
+async function finishModHub(p:Page,entry:Locator){
+  await p.locator('#customOverlay[data-overlay=modloader]').waitFor({state:'hidden'})
+  const prompt=p.locator('#modHubConfirmOverlay')
+  if(await prompt.count()){
+    await prompt.getByRole('button',{name:'稍后重载',exact:true}).click()
+    await prompt.waitFor({state:'detached'})
+  }
+  assert.ok(await entry.evaluate(n=>n.matches(':focus')))
+  assert.equal(await p.locator('[data-swn-window]').count(),0)
+}
+
+// In a live passage the drawer can fold behind ModHub even if no tab
+// fires. A reverse swipe can reopen it with the focused button offscreen.
+export async function checkModHubSwipe(p:Page){
+  await p.setViewportSize({width:320,height:480})
+  const rail=p.locator('#ui-bar[data-swn-overview=sheet]')
+  await rail.waitFor()
+  if(await rail.evaluate(n=>n.classList.contains('stowed')))await p.locator('#ui-bar-toggle').tap()
+  const entry=rail.locator('#overlayButtons span.modhub-sidebar-entry > button')
+  const hit=()=>entry.evaluate(n=>{
+    const r=n.getBoundingClientRect()
+    return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  })
+  await entry.tap()
+  const panel=p.locator('#passages[data-swn-window=modloader] #customOverlay')
+  await panel.locator('#modHubManagerControls').waitFor()
+  const tabs=panel.locator('#overlayTabs')
+  const trace=await tabs.evaluateHandle(node=>{
+    const rail=document.querySelector('#ui-bar')!
+    const state={folded:rail.classList.contains('stowed'),clicks:0}
+    const watch=new MutationObserver(records=>{
+      if(rail.classList.contains('stowed') || records.some(r=>r.oldValue?.split(/\s+/).includes('stowed')))state.folded=true
+    })
+    watch.observe(rail,{attributes:true,attributeFilter:['class'],attributeOldValue:true})
+    const clicked=()=>state.clicks++
+    node.addEventListener('click',clicked,true)
+    return {state,stop:()=>{watch.disconnect();node.removeEventListener('click',clicked,true)}}
+  })
+  try{
+    for(const dir of ['left','right','left'] as const){
+      await swipeTabs(tabs,dir)
+      assert.deepEqual(await trace.evaluate(t=>t.state),{folded:false,clicks:0},'Tab swipe changed the drawer or fired a click')
+    }
+    // Hit the exposed part of Help without letting a locator scroll it.
+    const help=tabs.locator('button').filter({hasText:'帮助中心'})
+    const point=await help.evaluate(n=>{
+      const tab=n.getBoundingClientRect(),strip=n.parentElement!.getBoundingClientRect()
+      const l=Math.max(tab.left,strip.left),r=Math.min(tab.right,strip.right)
+      const x=(l+r)/2,y=tab.top+tab.height/2
+      return r-l>=44 && n.contains(document.elementFromPoint(x,y))?{x,y}:null
+    })
+    assert.ok(point,'Help must be reachable after a left swipe')
+    await p.touchscreen.tap(point.x,point.y)
+    await panel.locator('#modHubHelpContainer').waitFor()
+    assert.deepEqual(await trace.evaluate(t=>t.state),{folded:false,clicks:1})
+  }finally{
+    await trace.evaluate(t=>t.stop())
+    await trace.dispose()
+  }
+  await panel.locator('button.customOverlayClose').tap()
+  await finishModHub(p,entry)
+  assert.ok(await hit(),'The focused ModHub entry is offscreen')
+  await p.setViewportSize({width:1280,height:800})
+}
+
 // Only the official ModHub package in the opt-in Thalia session. Do not
 // enter the market, install updates, or replace the native reload decision.
 export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
@@ -271,14 +337,7 @@ export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
       else assert.notEqual(box.blur,'none')
     }
     await close.click()
-    await p.locator('#customOverlay[data-overlay=modloader]').waitFor({state:'hidden'})
-    const prompt=p.locator('#modHubConfirmOverlay')
-    if(await prompt.count()){
-      await prompt.getByRole('button',{name:'稍后重载',exact:true}).click()
-      await prompt.waitFor({state:'detached'})
-    }
-    assert.ok(await entry.evaluate(n=>n.matches(':focus')))
-    assert.equal(await p.locator('[data-swn-window]').count(),0)
+    await finishModHub(p,entry)
     await p.setViewportSize({width:1280,height:800})
   }
 }

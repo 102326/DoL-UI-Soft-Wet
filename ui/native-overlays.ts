@@ -130,8 +130,37 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
 
   let shells:HTMLElement[]=[]
   let current:{source:Request;panel:HTMLElement;close:Element;closing:boolean}|undefined
+  // Thalia's document-level sidebar swipe also sees horizontal scrolling
+  // inside ModHub. Leave the strip's own handlers and browser scroll intact.
+  let tabEvents:AbortController|undefined
+  function watchTabs(){
+    const events=new AbortController()
+    const options={signal:events.signal,passive:true}
+    let drag:{strip:Element;start:Touch}|undefined
+    const clear=()=>{drag=undefined}
+    passages.addEventListener('touchstart',e=>{
+      clear()
+      const strip=current?.close.previousElementSibling
+      const start=e.touches[0]
+      if(!start || e.touches.length!==1 || passages.dataset.swnWindow!=='modloader' ||
+         !strip || !(e.target instanceof Node) || !strip.contains(e.target) ||
+         strip.scrollWidth<=strip.clientWidth || !['auto','scroll'].includes(getComputedStyle(strip).overflowX))return
+      drag={strip,start}
+    },options)
+    passages.addEventListener('touchmove',e=>{
+      const t=e.touches[0]
+      if(!drag || !t || e.touches.length!==1 || t.identifier!==drag.start.identifier ||
+         passages.dataset.swnWindow!=='modloader' || current?.close.previousElementSibling!==drag.strip)return
+      if(Math.abs(t.clientX-drag.start.clientX)>Math.abs(t.clientY-drag.start.clientY))e.stopPropagation()
+    },options)
+    passages.addEventListener('touchend',clear,options)
+    passages.addEventListener('touchcancel',clear,options)
+    return events
+  }
   function release(){
     content.disconnect()
+    tabEvents?.abort()
+    tabEvents=undefined
     current=undefined
     delete passages.dataset.swnWindow
   }
@@ -195,6 +224,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   function claim(shell:HTMLElement,source:Request){
     inspect(shell,source)
     if(!current)return
+    if(source.action==='modhub')tabEvents??=watchTabs()
     for(const root of [shell,caption])content.observe(root,{
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
       attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-sf-owner','data-sw-owner']

@@ -3,6 +3,77 @@ import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 import {exerciseOverlay,surveyOverlays,switchTabbedOverlay} from './overlay-path.mts'
 
+// The live test exercises native scrolling. This fixture also checks the
+// document's touch stream where the tab strip must yield to other handlers.
+async function checkTabGestures(p:Page){
+  const observed=await p.evaluate(async()=>{
+    const loader=Reflect.get(window,'modUtils'),get=loader.getMod
+    const holder=document.createElement('span')
+    holder.className='modhub-sidebar-entry'
+    holder.innerHTML='<button class="link-internal macro-button">ModHub</button>'
+    const entry=holder.querySelector('button')!
+    const shell=document.querySelector<HTMLElement>('#customOverlayContainer')!
+    const panel=document.querySelector<HTMLElement>('#customOverlay')!
+    const title=panel.firstElementChild!
+    const frame=()=>new Promise<void>(ok=>requestAnimationFrame(()=>ok()))
+    function gesture(target:Element,dy=0,multi=false){
+      let reached=0,local=0
+      const move=()=>reached++
+      const inside=()=>local++
+      document.addEventListener('touchmove',move)
+      target.addEventListener('touchmove',inside)
+      const send=(type:string,x:number,y:number)=>{
+        const touches=type==='touchend'?[]:(multi?[1,2]:[1]).map(identifier=>
+          new Touch({identifier,target,clientX:x,clientY:y}))
+        const e=new TouchEvent(type,{touches,bubbles:true,cancelable:true})
+        if(!target.dispatchEvent(e))throw Error('Tab gesture blocked native scrolling')
+      }
+      send('touchstart',180,20)
+      send('touchmove',40,20+dy)
+      send('touchend',40,20+dy)
+      document.removeEventListener('touchmove',move)
+      target.removeEventListener('touchmove',inside)
+      if(local!==1)throw Error('Tab gesture did not reach its original target')
+      return reached
+    }
+    try{
+      loader.getMod=(id:string)=>id==='ModHub'?{version:'2.0.4'}:get(id)
+      document.querySelector('#overlayButtons')!.append(holder)
+      entry.onclick=()=>{
+        shell.classList.remove('hidden')
+        panel.classList.remove('hidden')
+        panel.dataset.overlay='modloader'
+        title.innerHTML='<div class="modhub-overlay-nav"><div class="tab modhub-modloader-tabs" id="overlayTabs" style="width:160px;overflow-x:auto"><span style="display:block;width:420px">Tabs</span></div><button class="customOverlayClose">Close</button></div>'
+      }
+      entry.click()
+      await frame()
+      const strip=title.querySelector<HTMLElement>('#overlayTabs')!,item=strip.firstElementChild!
+      const horizontal=gesture(item),vertical=gesture(item,200),multi=gesture(item,0,true)
+      const body=gesture(panel.lastElementChild!)
+      strip.style.overflowX='hidden'
+      const clipped=gesture(item)
+      strip.style.overflowX='auto'
+      item.setAttribute('style','display:block;width:80px')
+      const fits=gesture(item)
+      item.setAttribute('style','display:block;width:420px')
+      strip.dataset.sfOwner='peer'
+      await frame()
+      const owned=gesture(item)
+      delete strip.dataset.sfOwner
+      await frame()
+      const recovered=gesture(item)
+      panel.classList.add('hidden')
+      shell.classList.add('hidden')
+      await frame()
+      return {horizontal,vertical,multi,body,clipped,fits,owned,recovered,closed:gesture(item)}
+    }finally{
+      holder.remove()
+      loader.getMod=get
+    }
+  })
+  assert.deepEqual(observed,{horizontal:0,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:0,closed:1})
+}
+
 // The game keeps a single non-modal shell in the passage. It swaps the
 // title (including the close node) and hides the inner panel first on exit.
 export async function checkTabbedOverlay(p:Page){
@@ -46,6 +117,7 @@ export async function checkTabbedOverlay(p:Page){
   await exerciseOverlay(p,'journal','tool')
   await switchTabbedOverlay(p)
   await surveyOverlays(p,()=>{},['saves'])
+  await checkTabGestures(p)
   // A title claimed by another owner must lose our layout immediately.
   await social.click()
   await p.locator('#overlayTabs').evaluate(n=>n.setAttribute('data-sf-owner','peer'))

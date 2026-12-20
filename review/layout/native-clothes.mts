@@ -17,8 +17,8 @@ async function step(page:Page,name:string){
   await page.locator('#passages > .passage:not(.passage-out) [data-passage="'+name+'"]:visible').click()
   await page.waitForFunction(dest=>(window as unknown as Game).SugarCube.State.passage===dest,name)
 }
-export async function bedroom(page:Page){
-  await page.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
+export async function bedroom(page:Page,from:'title'|'start2'='title'){
+  if(from==='title')await page.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).click()
   await page.locator('#passage-start2').waitFor()
   await step(page,'Orphanage Intro')
   await step(page,'Bedroom')
@@ -304,13 +304,18 @@ async function returnToList(page:Page,via:'tap'|'Escape'){
   assert.deepEqual(result,{calls:via==='tap'?['tap','native']:['native'],released:true,retained:true})
 }
 
-export async function checkStore(page:Page,report:(s:string)=>void){
-  await bedroom(page)
+export async function enterStore(page:Page,from:'title'|'start2'){
+  await bedroom(page,from)
   // Controlled arrival, then navigate and interact through the actual links.
   // No money, shop inventory, selection, wardrobe or story flags injected.
   await page.evaluate(()=>{(window as unknown as Game).SugarCube.Engine.play('Shopping Centre Top')})
   await page.locator('#passage-shopping-centre-top').waitFor()
   await step(page,'Clothing Shop')
+  await page.locator('#passage-clothing-shop').waitFor()
+}
+
+export async function checkStore(page:Page,report:(s:string)=>void){
+  await enterStore(page,'title')
   const root=page.locator('#clothingShop-div')
   await root.locator('a').filter({hasText:/查看头饰$/}).click()
   const mode=async(name:string)=>{await page.locator('#clothes-list[data-swn-shop='+name+']').waitFor()}
