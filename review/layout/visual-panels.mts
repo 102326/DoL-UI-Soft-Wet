@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
-import {action,field,one,paint} from './visual-style.mts'
+import {action,emptyPicker,field,one,paint} from './visual-style.mts'
 
 // The visual route ends at Start2, with the sand palette and large
 // controls. Inspect existing panels without entering notes, saves or cloud data.
@@ -65,6 +65,8 @@ export async function checkPanelAppearance(p:Page,choose:(l:Locator)=>Promise<vo
           assert.ok(checks.length>=3&&fields.length>=2)
         }else if(i===1){
           assert.equal(await body.locator('#saveDataInput:visible').count(),1)
+          const picker=body.locator('input#saveImport[type=file]:visible')
+          if(await picker.count())await emptyPicker(picker)
           assert.ok(buttons.length>=5)
         }else assert.ok(buttons.length>=8&&fields.length>=4)
       }

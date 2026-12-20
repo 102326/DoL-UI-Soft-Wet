@@ -186,6 +186,43 @@
   }
 }
 
+/* The chooser and the empty file status share one unwrappable line. Size
+   their text to the available field, keeping the 44px button above. */
+#passages[data-sw-next] #passage-start:not(.passage-out) #settingsDiv > .settings-container
+  > .settings-intro:has(> input#saveImport[type=file]):not(
+    [data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *,:has([data-sf-owner],[data-sw-owner])
+  ) {
+  container-type:inline-size;
+  & > input#saveImport[type=file] {width:100%;font-size:min(var(--swn-action),max(16px,7.2cqi))}
+}
+
+/* Thalia paints these slider parts itself. Accent-color alone leaves a
+   grey thumb even when the input reports the selected accent. */
+#passages[data-sw-next] :is(
+  #passage-start:not(.passage-out) #settingsDiv > .settings-container .settingsGrid
+    > :is(.settingsToggleItem,.settingsToggleItemWide)
+    :is(#numberslider-body--tan,#numberslider-body-settingsmalechance,#numberslider-body-genericbeastsettingsbeastmalechance),
+  [data-swn-window=options] #customOverlayContent .settingsGrid
+    > :is(.settingsToggleItem,.settingsToggleItemWide) [id^=numberslider-body-options],
+  :is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]) #customOverlay:is([data-overlay=cheats],[data-overlay=CEcheatMenu])
+    #CE_settingsDiv [id^=numberslider-body-ce-]
+).macro-numberslider > input[type=range][id^=numberslider-input-]:not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
+  &:disabled {opacity:.58;cursor:default}
+  &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  &::-webkit-slider-runnable-track {
+    height:4px;border:0;border-radius:2px;
+    background:color-mix(in srgb,var(--swn-secondary) 60%,var(--swn-raised));
+  }
+  &::-webkit-slider-thumb {
+    appearance:none;box-sizing:border-box;width:18px;height:18px;margin-top:-7px;
+    border:0;border-radius:50%;background:var(--swn-accent);box-shadow:0 1px 4px #0005;
+  }
+  @media (hover:hover) {
+    &:enabled:hover::-webkit-slider-thumb {box-shadow:0 0 0 4px var(--swn-pressed)}
+  }
+  &:enabled:active::-webkit-slider-thumb {box-shadow:0 0 0 4px var(--swn-emphasis)}
+}
+
 /* Three opening modes fit in one row even with the narrow sidebar gutter.
    The action rows below still follow the game's conditional choices. */
 #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #startOptions {

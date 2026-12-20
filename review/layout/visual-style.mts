@@ -72,6 +72,63 @@ export function field(s:Paint,well:string){
   contrast(s)
 }
 
+// The game sets appearance:none and paints a separate thumb. The input's
+// accent-color and even its computed pseudo-style can disagree with the
+// painted thumb. Ask Chromium for the style on the actual range part.
+export async function sliders(nodes:Locator,accent:string){
+  const ranges=nodes.filter({visible:true})
+  const colors=await paint(ranges)
+  assert.ok(colors.length,String(nodes))
+  for(const s of colors)assert.ok(s.height>=44&&s.accent===accent)
+  const ids=await ranges.evaluateAll(ns=>ns.map(n=>{
+    if(!n.id||document.getElementById(n.id)!==n)throw Error('Unidentified slider')
+    return '#'+CSS.escape(n.id)
+  }))
+  const p=nodes.page()
+  const c=await p.context().newCDPSession(p)
+  try{
+    await c.send('DOM.enable')
+    await c.send('CSS.enable')
+    const {root}=await c.send('DOM.getDocument',{depth:0})
+    const rgb='rgb('+accent.slice(0,6).match(/../g)!.map(n=>parseInt(n,16)).join(', ')+')'
+    for(const selector of ids){
+      const {nodeId}=await c.send('DOM.querySelector',{nodeId:root.nodeId,selector})
+      const {node}=await c.send('DOM.describeNode',{nodeId,depth:6,pierce:true})
+      const pending=[...(node.shadowRoots??[])]
+      const thumbs=[]
+      for(const part of pending){
+        if(part.attributes?.includes('thumb'))thumbs.push(part.backendNodeId)
+        pending.push(...(part.children??[]))
+      }
+      assert.equal(thumbs.length,1,selector)
+      const {nodeIds}=await c.send('DOM.pushNodesByBackendIdsToFrontend',{backendNodeIds:thumbs})
+      const {computedStyle}=await c.send('CSS.getComputedStyleForNode',{nodeId:nodeIds[0]!})
+      const style=Object.fromEntries(computedStyle.map(s=>[s.name,s.value]))
+      assert.equal(style['background-color'],rgb,selector+' thumb')
+      assert.equal(style.width,'18px',selector+' thumb width')
+      assert.equal(style.height,'18px',selector+' thumb height')
+      assert.equal(style['border-top-left-radius'],'50%',selector+' thumb shape')
+    }
+  }finally{await c.detach()}
+}
+
+// Chromium ellipsizes its localized file status inside the input without
+// reporting horizontal overflow. Reserve both labels on the Chinese target.
+export async function emptyPicker(picker:Locator){
+  assert.equal(await picker.inputValue(),'')
+  const box=await picker.evaluate(n=>{
+    const host=getComputedStyle(n),button=getComputedStyle(n,'::file-selector-button')
+    const ctx=new OffscreenCanvas(1,1).getContext('2d')!
+    const space=(s:CSSStyleDeclaration)=>parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)
+    ctx.font=button.font
+    const action=ctx.measureText('选择文件').width+space(button)+parseFloat(button.borderLeftWidth)+
+      parseFloat(button.borderRightWidth)+parseFloat(button.marginRight)
+    ctx.font=host.font
+    return {needed:action+ctx.measureText('未选择任何文件').width,available:n.clientWidth-space(host)}
+  })
+  assert.ok(box.needed<=box.available,'Empty file status '+JSON.stringify(box))
+}
+
 export async function checkPointer(p:Page,control:Locator,accent:string){
   assert.ok(await p.evaluate(()=>matchMedia('(hover:hover)').matches))
   await control.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))

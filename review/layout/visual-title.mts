@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
-import {action,checkPointer,contrast,field,one,paint} from './visual-style.mts'
+import {action,checkPointer,contrast,emptyPicker,field,one,paint,sliders} from './visual-style.mts'
 import {checkPanelAppearance} from './visual-panels.mts'
 
 export const themes=[
@@ -175,12 +175,7 @@ async function checkOptions(page:Page,choose:Choose,theme:Theme,size:number,norm
       }
     }
     if(title==='性能'||title==='高级'){
-      const ranges=await paint(content.locator('.macro-numberslider > input[type=range]'))
-      assert.ok(ranges.length)
-      for(const n of ranges){
-        assert.ok(n.height>=44)
-        assert.equal(n.accent,theme.ink)
-      }
+      await sliders(content.locator('.macro-numberslider > input[type=range]'),theme.ink)
     }
     if(title==='模组设置'){
       const maple=await paint(content.locator('.maplebirch-options-actions button'))
@@ -223,6 +218,7 @@ async function checkOpeningForms(page:Page,choose:Choose,theme:Theme){
       const items=await paint(box.locator('input[type=radio],input[type=range],input[type=checkbox]'))
       assert.ok(items.length>10)
       for(const n of items)assert.equal(n.accent,theme.ink)
+      await sliders(box.locator('.macro-numberslider > input[type=range]'),theme.ink)
     }else if(label==='成就加成')field(await one(box.locator('#listbox--upgradenameid')),theme.well)
     else{
       // Thalia's APK omits the desktop file chooser and file export.
@@ -230,7 +226,10 @@ async function checkOpeningForms(page:Page,choose:Choose,theme:Theme){
       const apk=await page.evaluate(()=>Reflect.get(window,'cordova')?.platformId==='android')
       const picker=box.locator('#saveImport')
       assert.equal(await picker.count(),apk?0:1)
-      if(!apk)field(await one(picker),theme.well)
+      if(!apk){
+        field(await one(picker),theme.well)
+        await emptyPicker(picker)
+      }
       field(await one(box.locator('#settingsDataInput')),theme.well)
       assert.equal(await box.locator('#LoadExternalExportFile').count(),1)
       const actions=await paint(box.locator('.settings-intro > input[type=button]'))

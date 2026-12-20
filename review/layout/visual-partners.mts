@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
 import {enterStore} from './native-clothes.mts'
-import {action,field,one,paint} from './visual-style.mts'
+import {action,field,one,paint,sliders} from './visual-style.mts'
 import {checkManagementAppearance} from './visual-management.mts'
 
 const narrow={width:320,height:700}
@@ -176,8 +176,9 @@ export async function checkPartnerAppearance(p:Page,report:(msg:string)=>void,in
     assert.match(current.shadow,/inset/)
   }
   await buttons(settings.locator('.dol-btn > button'),c)
-  const range=await one(settings.locator('#numberslider-input-ce-moneyinmultiplier'))
-  assert.ok(range.height>=44&&range.accent===c.ink)
+  const multipliers=settings.locator('#numberslider-input-ce-moneyinmultiplier, #numberslider-input-ce-moneyoutmultiplier')
+  assert.equal(await multipliers.filter({visible:true}).count(),2)
+  await sliders(multipliers,c.ink)
   await selectTab('system','featUnlocker')
   for(const selector of ['input[type=text]','select'])field(await one(settings.locator(selector)),c.well)
   // Read-only inspection. Do not run either batch command.
