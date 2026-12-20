@@ -93,3 +93,52 @@ retry.commit({font:130})
 assert.equal(retry.read().edgeY,.30)
 assert.deepEqual(JSON.parse(record).metadata,original.metadata)
 console.log('PASS preference ownership: no synchronous reentry, first and later exceptions, unsubscribe, recovery')
+
+// Two independently mounted pages may have taken their snapshots before
+// either one saved. Only the edited fields belong to the writer.
+let shared=JSON.stringify({future:{mode:4}})
+let reads=0,puts=0
+const common=()=>({
+  getItem(){reads++;return shared},
+  setItem(_key:string,text:string){puts++;shared=text}
+})
+const a=preferences(common),b=preferences(common)
+const observed:number[]=[]
+b.subscribe(['font'],p=>observed.push(p.font))
+a.commit({font:120})
+b.commit({edgeSide:'left'})
+assert.deepEqual(JSON.parse(shared),{future:{mode:4},font:120,edgeSide:'left'})
+assert.deepEqual(b.read(),{...defaults,font:120,edgeSide:'left'})
+assert.deepEqual(observed,[100,120])
+a.commit({controls:105})
+a.commit({controls:105})
+assert.deepEqual({reads,puts},{reads:5,puts:3})
+assert.deepEqual(preferences(common).read(),{...defaults,font:120,edgeSide:'left',controls:105})
+
+const damaged='{"font":120,'
+shared=damaged
+const recover=preferences(common)
+assert.deepEqual(recover.read(),defaults)
+recover.commit({})
+assert.equal(shared,damaged)
+assert.equal(puts,3)
+recover.commit({palette:'pine'})
+assert.deepEqual(JSON.parse(shared),{palette:'pine'})
+assert.deepEqual(preferences(common).read(),{...defaults,palette:'pine'})
+
+// Losing read access after initialization must not turn a stale copy into
+// a successful overwrite. A retry observes the intervening edit.
+let deny=false
+const lateRead=preferences(()=>({
+  ...common(),
+  getItem(){if(deny)throw Error('storage unavailable');return shared}
+}))
+deny=true
+recover.commit({font:130})
+assert.throws(()=>lateRead.commit({glass:false}),/storage unavailable/)
+assert.deepEqual(lateRead.read(),{...defaults,palette:'pine'})
+assert.deepEqual(JSON.parse(shared),{palette:'pine',font:130})
+deny=false
+lateRead.commit({glass:false})
+assert.deepEqual(lateRead.read(),{...defaults,palette:'pine',font:130,glass:false})
+console.log('PASS preference saves: two stale snapshots, corrupt JSON, late read denial and retry')

@@ -88,8 +88,8 @@ export function preferenceChanges(base: Readonly<Preferences>, draft: Readonly<P
 export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, key=reviewKey) {
   const listeners = new Set<(changed: readonly Field[]) => void>()
   let notifying = 0
-  function readRecord(): Record<string,unknown> {
-    const text = storage().getItem(key)
+  function readRecord(store:Pick<Storage,'getItem'>): Record<string,unknown> {
+    const text = store.getItem(key)
     if (text !== null) {
       try {
         const data: unknown = JSON.parse(text)
@@ -98,9 +98,8 @@ export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, ke
     }
     return {}
   }
-  let raw: Record<string,unknown> | undefined
-  try { raw = readRecord() } catch { /* Retry unavailable storage before writing. */ }
-  let saved = decode(raw)
+  let saved = {...defaults}
+  try { saved = decode(readRecord(storage())) } catch { /* Retry unavailable storage before writing. */ }
 
   return {
     read: () => ({...saved}),
@@ -129,11 +128,13 @@ export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, ke
       }
       const edits = preferenceChanges(saved, {...saved,...patch})
       if (!Object.keys(edits).length) return
-      const record = {...(raw ?? readRecord()),...edits}
+      // A different page may have saved since this view opened. Keep
+      // its unedited fields, including keys this build doesn't know.
+      const store = storage()
+      const record = {...readRecord(store),...edits}
       const next = decode(record)
       const changed = fields.filter(k => saved[k] !== next[k])
-      storage().setItem(key, JSON.stringify(record))
-      raw = record
+      store.setItem(key, JSON.stringify(record))
       saved = next
       for (const notify of [...listeners]) {
         if (!listeners.has(notify)) continue
