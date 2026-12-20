@@ -84,4 +84,4 @@ const note = host?.registerPanel({
 
 [类型与连接检查](../sdk/connect.ts) · [面板生命周期](../host/panels.ts) · [侧栏定位](../host/dol.ts) · [构建与依赖示例](../build.mts)
 
-这是同仓开发预览。暂未发布公共 SDK 或承诺正式技术名。
+本仓示例使用随源码提供的连接助手，尚无独立发布的公共 SDK。1.0.0 的主界面技术名为 `SoftWetNext`，配套独立框架为 `StoneFreeNext`。若保留独立框架，请先加载[本次配套包](LOADER.md#核对当前包)。早期 0.1.7 测试构建只接入 0.5.13.8。
