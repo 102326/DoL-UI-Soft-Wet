@@ -14,6 +14,7 @@ import { checkTypeface } from './review/layout/typeface.mts'
 import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
 import { readInstalled } from './review/layout/installed.mts'
 import { checkAvatars } from './review/layout/avatars.mts'
+import { checkCheats, checkPatches } from './review/layout/cheats.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -29,7 +30,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple','--avatars']
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple','--avatars','--cheats']
 const selected=process.argv.filter(a=>scenarios.includes(a))
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -42,7 +43,8 @@ const saveTest=scenario==='saves'
 const hubAfterUI=scenario==='modhub-after-ui'
 const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
-const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest
+const cheatTest=scenario==='cheats'
+const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -62,17 +64,20 @@ function packages(dir:string,ids:string[]){
 }
 const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
-const hub='ModHub',npc='NPC Avatars Mod'
+const hub='ModHub',npc='NPC Avatars Mod',ce='cheat extended'
 const partners=new Map([
   [hub,{file:process.env.DOL_NEXT_MODHUB,version:'2.0.4',
     zip:'870c802e637252522c0d0f4498176eb521765bacbb60ca4d78f9229e5e3e7689',
     scripts:'f6769fe3b543fb80fdda3c388db2ae4728ea04995ffd9ca4e69c8fde45ff4f54'}],
   [npc,{file:process.env.DOL_NEXT_NPC,version:'2.0.0',
     zip:'077b4ceb1f12ec8afcc6b728318d5cebfd11f67bb02a70ebabeadd95847843d2',
-    scripts:'c0d6ac1ae22cf7d69e42f4ccad8dfcd34a20ba5868b3ce4bbd908c2837fefc5d'}]
+    scripts:'c0d6ac1ae22cf7d69e42f4ccad8dfcd34a20ba5868b3ce4bbd908c2837fefc5d'}],
+  [ce,{file:process.env.DOL_NEXT_CE,version:'1.20.3.1-rebuild.30',
+    zip:'92db93acb221731334d72ef0922adf5c5f777550f621f09cc51b609236b91e89',
+    scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest?[hub]:[]),...(avatarTest?[npc]:[])]){
+for(const name of [...(hubTest?[hub]:[]),...(avatarTest?[npc]:[]),...(cheatTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
   assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
   files.set(name,realpathSync(file))
@@ -94,12 +99,15 @@ await context.route('**/*',r=>{
 })
 const events:string[]=[]
 const failures:string[]=[]
-let inactive=0, deps=0
+let inactive=0, deps=0, ceCompatible=0
 context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
-  if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub|NPC Avatars Mod)/.test(m.text()))deps++
+  if(m.text()==='DependenceChecker.checkGameVersion() satisfies [cheat extended, >=0.5.12.13, 0.5.13.8]')ceCompatible++
+  else if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub|NPC Avatars Mod|cheat extended)/.test(m.text()))deps++
+  if(/getByNameOneWithAlias\(\) cannot find name\/alias\. (cheat extended|ModHub|NPC Avatars Mod|CombatBody|deadwood-reblooms|maplebirch),/.test(m.text()))
+    failures.push('Missing optional Mod lookup: '+m.text().split('name/alias. ')[1]?.split(',')[0])
 })
 let bundled:string[]|undefined
 const check=(s:string)=>{events.push(s);console.log(s)}
@@ -129,6 +137,7 @@ async function install(ids:string[]){
 }
 async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start'){
   const previousWarnings=inactive
+  const previousCheck=ceCompatible
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
   else await p.goto(url,{waitUntil:'domcontentloaded'})
   await p.waitForSelector(at,{timeout:30000})
@@ -145,7 +154,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
@@ -166,6 +175,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   const noHost=owned.length>0 && !provider
   assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
   assert.equal(inactive-previousWarnings,Number(noHost))
+  assert.equal(ceCompatible-previousCheck,Number(ids.includes(ce)))
   assert.equal(await p.locator('#sf-dependency').count(),Number(noHost))
   assert.equal(deps,0)
   const active=primary===ui
@@ -177,6 +187,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
   assert.equal(await p.locator('#sf-choose').count(),Number(ids.includes(ui)||ids.includes(reader)))
   check('Loader '+result.loader+' / '+result.game+' · '+(ids.join(' → ')||'native'))
+  if(ids.includes(ce))await checkPatches(p,check)
 }
 async function freshTab(){
   await p.close()
@@ -507,6 +518,23 @@ async function reboot(ids:string[]){
   await freshTab()
   await start(ids,false)
 }
+async function cheats(){
+  const base=[hub,ce],all=[...base,ui]
+  await install(base)
+  await start(base)
+  await checkCheats(p,false,check)
+  await reboot(base)
+  await install([ui])
+  await start(all)
+  await largeText()
+  await checkCheats(p,true,check)
+  await reboot(all)
+  await manage()
+  await remove(ui)
+  await start(base)
+  await checkCheats(p,false,check)
+  check('CE and ModHub still active after withdrawing Next; original controls and results restored')
+}
 async function avatars(){
   const base=[hub,npc],all=[...base,ui]
   await install(base)
@@ -551,6 +579,7 @@ try{
       return p
     },check)
   }
+  else if(cheatTest)await cheats()
   else if(avatarTest)await avatars()
   else if(mapleTest){
     const installed=[hub,ui]

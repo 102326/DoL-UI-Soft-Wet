@@ -14,6 +14,7 @@ async function checkCaptionRelay(page:Page,version:string|null){
     canvas.style.pointerEvents='auto'
     anchor.setAttribute('tooltip','')
     const loader=Reflect.get(window,'modUtils'),get=loader.getMod,jq=Reflect.get(window,'jQuery')
+    const list=loader.getModListName
     const calls:string[]=[]
     const peer={binding:'',settings:true,disabled:false,moves:0}
     const stub={
@@ -21,12 +22,18 @@ async function checkCaptionRelay(page:Page,version:string|null){
       trigger:({type}:{type:string})=>{if(type==='mousemove.tooltip')peer.moves++;else calls.push(type)},
       tooltip:(action:string)=>calls.push(action)
     }
-    loader.getMod=(id:string)=>id!=='CombatBody'?get(id):version?{version}:undefined
+    loader.getModListName=()=>version?[...list(),'CombatBody']:list()
+    loader.getMod=(id:string)=>{
+      if(id!=='CombatBody')return get(id)
+      if(!version)calls.push('lookup of absent Mod')
+      return version?{version}:undefined
+    }
     Reflect.set(window,'jQuery',Object.assign((n:Element)=>n===anchor?stub:jq(n),{
       fn:stub,_data:()=>peer.binding?{[peer.binding]:[{}]}:undefined
     }))
     return {calls,peer,restore(){
       loader.getMod=get
+      loader.getModListName=list
       Reflect.set(window,'jQuery',jq)
       canvas.style.removeProperty('pointer-events')
       anchor.removeAttribute('tooltip')

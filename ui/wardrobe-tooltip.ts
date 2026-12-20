@@ -1,4 +1,5 @@
 import type {LoaderWindow} from '../sdk/connect'
+import {optionalMod} from './optional-mod'
 
 interface CaptionWindow extends LoaderWindow {
   jQuery?:{
@@ -19,7 +20,7 @@ export function portraitTooltip(image:HTMLElement,signal:AbortSignal){
   const win:CaptionWindow=window
   // Limit the workaround to CombatBody, then check the live canvas on
   // every move. A redraw or a later rebind can change who owns the hover.
-  if(!win.modUtils?.getMod?.('CombatBody') || typeof win.jQuery!=='function' ||
+  if(!optionalMod(win,'CombatBody') || typeof win.jQuery!=='function' ||
      typeof win.jQuery._data!=='function' || typeof win.jQuery.fn?.tooltip!=='function')return
   const $=win.jQuery,bindings=win.jQuery._data
   let anchor:Element|null=null

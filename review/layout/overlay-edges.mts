@@ -7,7 +7,7 @@ import {exerciseOverlay,surveyOverlays,switchTabbedOverlay} from './overlay-path
 // document's touch stream where the tab strip must yield to other handlers.
 async function checkTabGestures(p:Page){
   const observed=await p.evaluate(async()=>{
-    const loader=Reflect.get(window,'modUtils'),get=loader.getMod
+    const loader=Reflect.get(window,'modUtils'),get=loader.getMod,list=loader.getModListName
     const holder=document.createElement('span')
     holder.className='modhub-sidebar-entry'
     holder.innerHTML='<button class="link-internal macro-button">ModHub</button>'
@@ -38,6 +38,7 @@ async function checkTabGestures(p:Page){
     }
     try{
       loader.getMod=(id:string)=>id==='ModHub'?{version:'2.0.4'}:get(id)
+      loader.getModListName=()=>[...list(),'ModHub']
       document.querySelector('#overlayButtons')!.append(holder)
       entry.onclick=()=>{
         shell.classList.remove('hidden')
@@ -69,6 +70,7 @@ async function checkTabGestures(p:Page){
     }finally{
       holder.remove()
       loader.getMod=get
+      loader.getModListName=list
     }
   })
   assert.deepEqual(observed,{horizontal:0,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:0,closed:1})

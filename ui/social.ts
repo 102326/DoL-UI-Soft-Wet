@@ -1,4 +1,5 @@
 import type {LoaderWindow} from '../sdk/connect'
+import {optionalMod} from './optional-mod'
 
 const key='MoreLoveInterestsAndNPCAvatars'
 const list='#customOverlayContent > .relation-display > :is(.npc-relations,.secondary-npcs).relation-box-list'
@@ -15,7 +16,7 @@ interface ModWindow extends LoaderWindow {
 export function socialAvatars(panel:HTMLElement){
   const win:ModWindow|null=panel.ownerDocument.defaultView
   const modules=win?.maplebirch?.services?.modules
-  if(!win?.modUtils?.getMod?.('NPC Avatars Mod') || !win.modUtils.getMod('deadwood-reblooms') ||
+  if(!optionalMod(win,'NPC Avatars Mod') || !optionalMod(win,'deadwood-reblooms') ||
      !modules?.get?.(key)?.avatars || !modules.get('DeadwoodReblooms')?.overlapping?.has?.(key))return
   const marked=new Set<HTMLImageElement>()
   function sync(){

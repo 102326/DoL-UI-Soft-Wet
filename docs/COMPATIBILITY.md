@@ -16,6 +16,8 @@
 
 Thalia 中文 0.5.13.8 固定构建含 36 个预装条目，其中有 `maplebirch` 5.6.7、`deadwood-reblooms` 3.1.6、同版音频和两份兼容图片包。另装 ModHub 2.0.4 和[独立头像发行包](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod/releases/tag/2.0)，后者在包内登记为 `NPC Avatars Mod` 2.0.0。预装 `NPC Sidebar Portraits` 1.0.0 仍是另一个模块。枯木逢春的 `MoreLoveInterestsAndNPCAvatars` 可能因安装时机而保持运行，按实载结果分别测试。平台进度见[实载记录](LOADER.md)。
 
+Cheat Extended 使用[1.20.3.1-rebuild.30](https://github.com/102326/Degrees-of-Lewdity_Cheat_Extended-Modernization/releases/tag/v1.20.3.1-rebuild.30)，技术名为 `cheat extended`。同起点记录[原生补丁警告](LOADER.md#cheat-extended-与收栏快捷入口)和可验证的界面操作。补丁未命中的具体玩法保留为未验证。
+
 ## 对照与联合混装
 
 1. **固定输入。** 记录游戏构建、Loader、候选包摘要、各 Mod 的来源和版本、平台、视口与字号。用可丢弃的相同起点先跑未装 Next 的组合，再启用 Next。覆盖桌面和小窗、窄屏大字、重开、重载及撤回。在 Android 上验证系统触摸、软键盘和返回。联网、云端和日常数据不在这些场景内。

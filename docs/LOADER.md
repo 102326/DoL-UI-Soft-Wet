@@ -6,14 +6,22 @@
 
 | 构建文件 | SHA-256 |
 | --- | --- |
-| SoftWetNext-0.0.37.mod.zip（当前候选） | `d545a88a8be62c4fbce8295712fa64139ec025e9039613f58cb3f7f858d16593` |
-| SoftWetNext-0.0.36.mod.zip（上版） | `3468779b7533528d926948bd386292d560db883235cd45540f14006bfc1abf36` |
+| SoftWetNext-0.0.38.mod.zip（当前候选） | `60ab6549a8ee139e5d4f6c6c54399b8de47eb0e93d9303c38e0a6df018c31ccb` |
+| SoftWetNext-0.0.37.mod.zip（上版） | `d545a88a8be62c4fbce8295712fa64139ec025e9039613f58cb3f7f858d16593` |
 | SoftWetNext-0.0.27.mod.zip（平板保留） | `88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc` |
 | StoneFreeNext-0.1.7.mod.zip（可选） | `59035f2fad3544bffd93b78fe77b66187eb69e8b2f8c6c68c6369abee84adaa9` |
 
 单包先执行与独立引擎逐字节相同的引导脚本，再执行界面脚本。实际安装文件从 Loader 的 IndexedDB 读取并计算摘要，逐个对比 ZIP 脚本与加载缓存。检查 36 项预装模块的版本、顺序和新增包的执行顺序。
 
 ## Windows 单包与生态
+
+### Cheat Extended 与收栏快捷入口
+
+**Windows 0.0.38**　`--cheats` 使用 `DOL_NEXT_MODHUB` 和 `DOL_NEXT_CE`，后者选择 [Cheat Extended 1.20.3.1-rebuild.30](https://github.com/102326/Degrees-of-Lewdity_Cheat_Extended-Modernization/releases/tag/v1.20.3.1-rebuild.30) 原包，SHA-256 为 `92db93acb221731334d72ef0922adf5c5f777550f621f09cc51b609236b91e89`。检查安装字节及 55 份普通脚本缓存。游戏确认满足最低版本。未装 Next、加入和撤下三个阶段均有同样的上游警告。TweeReplacer 命中 18 处，Bodywriting、Market、Text 各一处，以及 Cafe 三处未命中。ReplacePatcher 未匹配 FeatsUI。保留日志，不据此认定相关玩法可用。
+
+「选项」→「模组设置」用模组自己的保存按钮开启图标和标签管理。页长填 201 被限制为 200，再还原 20。「作弊」→「模组作弊」横滑分类栏再切换子页，收支开关往返各一次，倍率 2 → 2.5 → 2，余额未变。120% 正文、320 × 700 下原搜索框随输入重建。未装 Next 时会失焦。候选在浏览器模拟组字期间保留原节点，提交「第一桶金」后十项变一项，原筛选只收到一次输入。核对光标、筛选器、清空与恢复。未切换成就、执行批量命令或联网。
+
+标签管理沿用原生窗口，触摸关闭后舍弃未添加的分类草稿，再次进入按 Escape 退出。SugarCube 的遮罩会短暂盖住已回焦的按钮，等遮罩退出后检查中心命中。原先收栏时玻璃效果会把固定状态条定位到屏外，现收栏时解除该滤镜。再从快捷图标进入，转桌面并关闭，检查回焦，恢复两个设置。未装可选模组时先查已加载列表，避免查询缺失模组触发 ModHub 日志。
 
 ### 社交头像与上游去重
 
@@ -190,6 +198,7 @@ npm run test:loader -- --isolated-adult-test --modhub
 npm run test:loader -- --isolated-adult-test --modhub-after-ui
 npm run test:loader -- --isolated-adult-test --maple
 npm run test:loader -- --isolated-adult-test --avatars
+npm run test:loader -- --isolated-adult-test --cheats
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round

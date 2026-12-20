@@ -1,6 +1,8 @@
 import type {LoaderWindow,Region} from '../sdk/connect'
 import {currentPassage} from './passage'
 import {socialAvatars} from './social'
+import {cheatPanel,underSorter} from './cheat'
+import {optionalMod} from './optional-mod'
 
 // Require agreement between a unique original action and its result.
 // Only character and journal are offered in the product's shortcut menu.
@@ -10,19 +12,23 @@ const actions={
   journal:{labels:['JOURNAL','日志','日誌'],kind:'journal'},
   feats:{labels:['FEATS','成就'],kind:'feats'},
   options:{labels:['选项'],kind:'options'},
+  cheat:{labels:['作弊'],kind:'cheats'},
+  ce:{labels:[''],kind:'CEcheatMenu'},
   modhub:{labels:['MODHUB'],kind:'modloader'},
   saves:{labels:['SAVES','存档','存檔'],kind:'saves'}
 }
 type Action=keyof typeof actions
 type Shortcut='character'|'journal'
-type Request={action:Action;button:HTMLButtonElement;origin:HTMLButtonElement}
+type Trigger=HTMLButtonElement|HTMLInputElement
+type Request={action:Action;button:Trigger;origin:Trigger}
 const foreign='[data-sf-owner],[data-sw-owner]'
 const unavailable='[inert],[hidden],[aria-hidden=true],.hidden,'+foreign
 const buttons='#overlayButtons > button.link-internal.macro-button, #overlayButtons > .sidebarButtonSplit > button.link-internal.macro-button'
 const startSave='#story-caption > #startCaption > button.link-internal.macro-button'
 const startFeats='#story-caption > #startCaption > .sidebarButtonSplit > button.link-internal.macro-button'
 const modHub=':is(#startCaption,#overlayButtons) > span.modhub-sidebar-entry > button.link-internal.macro-button'
-const triggers=[buttons,startSave,startFeats,modHub].join(',')
+const ceIcon='#story-caption > #mobileStats > input.saveMenuButton.CE_sideBarIconBtn[type=button]'
+const triggers=[buttons,startSave,startFeats,modHub,ceIcon].join(',')
 
 // Thalia keeps a tab strip and a separate scroller in the live passage.
 // Leave the other close-button preference and custom titles to their owner.
@@ -34,6 +40,11 @@ function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
      !panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child'))return false
   if(panel.dataset.overlay==='options' &&
      !panel.querySelector(':scope > #customOverlayTitle > #overlayTabs > button[data-translation-key="mods settings"]'))return false
+  if(panel.dataset.overlay==='CEcheatMenu'){
+    return close.matches('#cheat_extended_options.CEtab:first-child + button.CE-close-btn:enabled:last-child') &&
+      close.parentElement===panel.firstElementChild &&
+      !!panel.querySelector(':scope > #customOverlayContent > #CE_settingsDiv:only-child')
+  }
   if(panel.dataset.overlay==='modloader'){
     const nav=close.parentElement
     return !!nav?.matches('div#customOverlayTitle > div.modhub-overlay-nav:only-child') &&
@@ -57,38 +68,42 @@ function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
 // action or compete with the source for Escape, tab order or back handling.
 export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void){
   const doc=passages.ownerDocument
-  function find(action:Action){
+  function find(action:Action,masked?:Trigger){
     const page=currentPassage(passages)
     if(!page)return
     let selector=buttons
     const win:LoaderWindow|null=doc.defaultView
     if(action==='options'){
-      if(win?.modUtils?.getMod?.('maplebirch')?.version!=='5.6.7')return
+      if(optionalMod(win,'maplebirch')?.version!=='5.6.7')return
       if(page.id==='passage-start')selector=startSave+','+startFeats
+    }else if(action==='ce'||action==='cheat'){
+      if(page.id==='passage-start' || !optionalMod(win,'cheat extended'))return
+      if(action==='ce')selector=ceIcon
     }else if(action==='modhub'){
       // Only the verified ModHub shell. Other launchers and the log's
       // fullscreen view keep their own layout and keyboard handling.
-      if(win?.modUtils?.getMod?.('ModHub')?.version!=='2.0.4')return
+      if(optionalMod(win,'ModHub')?.version!=='2.0.4')return
       selector=modHub
     }else if(page.id==='passage-start'){
       if(action!=='saves' && action!=='feats')return
       selector=action==='saves'?startSave:startFeats
     }
-    const buttonsHere=[...caption.querySelectorAll<HTMLButtonElement>(selector)]
+    const buttonsHere=[...caption.querySelectorAll<Trigger>(selector)]
       .filter(b=>actions[action].labels.includes(b.textContent.trim().toUpperCase()))
     const button=buttonsHere[0]
     if(buttonsHere.length===1 && button?.isConnected && !button.matches(':disabled,[aria-disabled=true]') &&
-       !button.closest(unavailable))return button
+       (!button.closest(unavailable) || (masked===button && button.matches('[aria-hidden=true]') &&
+        !button.closest('[hidden],.hidden,[inert],'+foreign))))return button
   }
 
   // Resolve again at activation. A same-labelled replacement is a new
   // command, even if the menu is still open and both buttons are enabled.
-  const offered=new Map<Shortcut,HTMLButtonElement>()
+  const offered=new Map<Shortcut,Trigger>()
   let forwarded:Request|undefined
   let pending:Request|undefined
   let frame=0
   let blocked=false
-  function usable(button:HTMLButtonElement){
+  function usable(button:Trigger){
     const box=button.getClientRects()[0]
     if(!box?.width || !box.height)return false
     // A folded native bar intentionally hides the entire caption. A
@@ -116,7 +131,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     pending=undefined
   }
   function capture(e:MouseEvent){
-    const button=e.target instanceof Element && e.target.closest('button')
+    const button=e.target instanceof Element && e.target.closest<Trigger>('button,input[type=button]')
     if(!button || !button.matches(triggers))return
     forget()
     // The desktop sidebar remains usable beside a native tabbed window.
@@ -136,8 +151,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   // receive focus. Never forward the click to a new button.
   function closingOptions(e:MouseEvent){
     if(current?.source.action!=='options' || passages.dataset.swnWindow!=='options' ||
-       !(e.target instanceof Node) || !current.close.contains(e.target) ||
-       !current.panel.querySelector('#customOverlayContent > details .settingsGrid #checkbox-optionsmaplebirchpetlocked'))return
+       !(e.target instanceof Element))return
+    const save=e.target.closest('#customOverlayContent .CE-options > .settingsGrid > div > button')
+    if(save ? !/^(保存設置|保存设置)$/.test(save.textContent.trim()) :
+       !(current.close.contains(e.target) &&
+         current.panel.querySelector('#customOverlayContent > details .settingsGrid #checkbox-optionsmaplebirchpetlocked')))return
     const page=currentPassage(passages)
     const {button}=current.source
     const old=button.closest('#storyCaptionContent')
@@ -158,9 +176,10 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     })
   }
   // Thalia's document-level sidebar swipe also sees horizontal scrolling
-  // inside ModHub. Leave the strip's own handlers and browser scroll intact.
+  // in mod tabs. Leave the strip's own handlers and browser scroll intact.
   let tabEvents:AbortController|undefined
   let restoreAvatars:(()=>void)|undefined
+  let restoreCheats:(()=>void)|undefined
   function watchTabs(){
     const events=new AbortController()
     const options={signal:events.signal,passive:true}
@@ -168,17 +187,18 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const clear=()=>{drag=undefined}
     passages.addEventListener('touchstart',e=>{
       clear()
-      const strip=current?.close.previousElementSibling
+      const strip=e.target instanceof Element && e.target.closest(
+        '#overlayTabs.tab.modhub-modloader-tabs,#cheat_extended_options.CE-two-level-tabs > :is(.CE-category-bar,.CE-subtab-bar)')
       const start=e.touches[0]
-      if(!start || e.touches.length!==1 || passages.dataset.swnWindow!=='modloader' ||
-         !strip || !(e.target instanceof Node) || !strip.contains(e.target) ||
+      if(!start || e.touches.length!==1 || !passages.dataset.swnWindow ||
+         !strip || !current?.panel.contains(strip) ||
          strip.scrollWidth<=strip.clientWidth || !['auto','scroll'].includes(getComputedStyle(strip).overflowX))return
       drag={strip,start}
     },options)
     passages.addEventListener('touchmove',e=>{
       const t=e.touches[0]
       if(!drag || !t || e.touches.length!==1 || t.identifier!==drag.start.identifier ||
-         passages.dataset.swnWindow!=='modloader' || current?.close.previousElementSibling!==drag.strip)return
+         !passages.dataset.swnWindow || !current?.panel.contains(drag.strip))return
       if(Math.abs(t.clientX-drag.start.clientX)>Math.abs(t.clientY-drag.start.clientY))e.stopPropagation()
     },options)
     passages.addEventListener('touchend',clear,options)
@@ -189,23 +209,33 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     content.disconnect()
     restoreAvatars?.()
     restoreAvatars=undefined
+    restoreCheats?.()
+    restoreCheats=undefined
     tabEvents?.abort()
     tabEvents=undefined
     current=undefined
     delete passages.dataset.swnWindow
   }
+  function obscured(node:Element){
+    const mask=node.closest(unavailable)
+    return mask && !(current && underSorter(mask,current.panel))
+  }
   function inspect(shell:HTMLElement,source:Request){
     const panels=shell.querySelectorAll<HTMLElement>('#customOverlay')
     const panel=panels[0]
-    const controls=shell.querySelectorAll('.customOverlayClose')
+    const controls=shell.querySelectorAll(source.action==='ce'?'.CE-close-btn,.customOverlayClose':'.customOverlayClose')
     const close=controls[0]
     const kind=actions[source.action].kind
     const title=source.button.closest('#startCaption')
     const key=kind==='feats' && shell.matches('div.customOverlayContainer') ? (title?'startFeats':'gameFeats') : kind
+    // The external sorter temporarily sets aria-hidden on the original
+    // trigger too. It remains the owner but cannot start a new request.
+    const mask=shell.closest(unavailable)
+    const held=mask && current?.source===source && underSorter(mask,current.panel) ? source.button : undefined
     if(!panel || panels.length!==1 || panel.dataset.overlay!==key ||
-       !close || controls.length!==1 || close.closest(unavailable) || panel.closest(unavailable) ||
-       ((title || kind==='saves' || kind==='options' || kind==='modloader') && !tabbed(shell,panel,close)) ||
-       find(source.action)!==source.button || (current && (current.panel!==panel || current.close!==close))){
+       !close || controls.length!==1 || obscured(close) || obscured(panel) ||
+       ((title || kind==='saves' || kind==='options' || kind==='modloader' || kind==='cheats' || kind==='CEcheatMenu') && !tabbed(shell,panel,close)) ||
+       find(source.action,held)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
       return
     }
@@ -254,9 +284,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   function claim(shell:HTMLElement,source:Request){
     inspect(shell,source)
     if(!current)return
-    if(source.action==='modhub')tabEvents??=watchTabs()
+    if(source.action==='modhub'||source.action==='cheat'||source.action==='ce')tabEvents??=watchTabs()
     if(source.action==='social' && passages.dataset.swnWindow==='social')
       restoreAvatars??=socialAvatars(current.panel)
+    if((source.action==='cheat'||source.action==='ce') && passages.dataset.swnWindow)
+      restoreCheats??=cheatPanel(current.panel)
     for(const root of [shell,caption])content.observe(root,{
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
       attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-sf-owner','data-sw-owner']
@@ -277,7 +309,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     blocked=next
     if(shown){
       if(shell && pending)claim(shell,pending)
-      else if(shell && current && (current.closing || shell.closest(unavailable)))release()
+      else if(shell && current && (current.closing || obscured(shell)))release()
       forget()
       return
     }
@@ -294,7 +326,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     if((doc.activeElement===doc.body || panel.contains(doc.activeElement)) && !doc.querySelector(':modal') &&
        shell?.contains(panel) && !panel.closest(foreign) &&
        origin.isConnected && find(action)===button && origin.getClientRects().length &&
-       (origin!==button || !rail.classList.contains('stowed')))origin.focus({preventScroll:true})
+       (origin!==button || (action==='ce'?getComputedStyle(origin).visibility==='visible':!rail.classList.contains('stowed'))))
+      origin.focus({preventScroll:true})
   }
   const state=new MutationObserver(records=>{
     // close() and showModal() can share one task, window, button and kind.
