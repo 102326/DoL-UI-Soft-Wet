@@ -1,9 +1,10 @@
-import type {LoaderWindow,Region} from '../sdk/connect'
+import type {LoaderWindow,Region,StoneFree} from '../sdk/connect'
 import {currentPassage} from './passage'
 import {socialAvatars} from './social'
 import {cheatPanel,underSorter} from './cheat'
 import {optionalMod} from './optional-mod'
 import {noticeRoom} from './notice-room'
+import {management,reloadQuestion} from './modhub'
 
 // Require agreement between a unique original action and its result.
 // Only character and journal are offered in the product's shortcut menu.
@@ -80,9 +81,8 @@ function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
       !!panel.querySelector(':scope > .customOverlayClose:first-child + h2 + :is(section,article,div):last-child'))
 }
 
-// Observe the native result. Never create another window, dispatch a second
-// action or compete with the source for Escape, tab order or back handling.
-export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void){
+// Observe the native result and leave the original action and tab order intact.
+export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void,onBack:StoneFree['onBack']){
   const doc=passages.ownerDocument
   function find(action:Action,masked?:Trigger){
     const page=currentPassage(passages)
@@ -203,6 +203,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   let tabEvents:AbortController|undefined
   let restoreAvatars:(()=>void)|undefined
   let restoreCheats:(()=>void)|undefined
+  let manager:ReturnType<typeof management>|undefined
+  let stopQuestion:(()=>void)|undefined
   let notices:ReturnType<typeof noticeRoom>|undefined
   function watchTabs(){
     const events=new AbortController()
@@ -237,6 +239,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     restoreAvatars=undefined
     restoreCheats?.()
     restoreCheats=undefined
+    manager?.dispose()
+    manager=undefined
     tabEvents?.abort()
     tabEvents=undefined
     current=undefined
@@ -312,6 +316,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     inspect(shell,source)
     if(!current)return
     if(source.action==='modhub'||source.action==='cheat'||source.action==='ce')tabEvents??=watchTabs()
+    if(source.action==='modhub' && passages.dataset.swnWindow==='modloader'){
+      manager??=management(current.panel,onBack)
+      stopQuestion??=reloadQuestion(doc,onBack,()=>!!find('modhub') && passages.hasAttribute('data-sw-next'),
+        ()=>manager?.takeImport())
+    }
     if(source.action==='social' && passages.dataset.swnWindow==='social')
       restoreAvatars??=socialAvatars(current.panel)
     if((source.action==='ce'||(source.action==='cheat' && optionalMod(doc.defaultView,'cheat extended'))) && passages.dataset.swnWindow)
@@ -402,6 +411,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     offered.clear()
     forget()
     release()
+    stopQuestion?.()
+    stopQuestion=undefined
     shells=[]
     blocked=false
   }

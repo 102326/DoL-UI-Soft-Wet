@@ -4,16 +4,16 @@
 
 [从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
 
-## 隔离开发预览
+## 1.0.0 本地候选
 
 当前以 [Thalia 0.5.13.8 中文整合包](https://github.com/MaplebirchLeaf/DoL-Thalia/releases/tag/v0.5.13.8-20261211) 为准，内置 ModLoader 2.102.0。先解压游戏，使用独立配置。停用第一代 StoneFreeHost 和 DoLGameUI。0.5.12.x 玩家继续使用一代 Soft & Wet 5.0.0。
 
-- **使用 Soft & Wet**　只导入 `SoftWetNext-0.0.40.mod.zip`，重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[试用与退出](docs/TEST_UI.md)
+- **使用 Soft & Wet**　只导入 `SoftWetNext-1.0.0.mod.zip`，重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[试用与退出](docs/TEST_UI.md)
 - **只加工具或另一套界面**　先装 `StoneFreeNext-0.1.7.mod.zip`，再装旅行笔记或纸页阅读。已有 SoftWetNext 时，这两个示例也可以直接装在它后面。若保留独立框架，请换成配套版本，排在 UI 和工具之前。[扩展组合](docs/TEST_PAIR.md)
-- **常用 Mod**　整合包自带 MapleBirch 5.6.7，可从「选项」进入「模组设置」。另装 [ModHub 2.0.4](https://github.com/JohnLiao501/ModHub/releases/tag/v2.0.4) 时，管理、说明和帮助页使用同一套窗口外观。两者都无需额外的外观包。
+- **混装**　整合包自带 MapleBirch 5.6.7 和枯木逢春 3.1.6。另装 ModHub、独立社交头像或 Cheat Extended 时，沿用各自入口和业务逻辑。[五项兼容与限制](docs/COMPATIBILITY.md)
 - **切换主界面**　多套界面首次并存时先显示原版。从「选择主界面」保存选择，保留游戏进度后重载。
 
-这是开发预览。Windows 和 Android 分别记录结果，参见[当前限制与包摘要](docs/LOADER.md#核对当前包)。
+本地候选尚未发布。Windows 和 Android 分别记录结果，参见[当前限制与包摘要](docs/LOADER.md#核对当前包)。[English quick start](docs/TEST_UI.md#quick-start)
 
 ## 离线工作台
 

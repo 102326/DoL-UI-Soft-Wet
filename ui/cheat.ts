@@ -1,3 +1,5 @@
+import {showFirstResult} from './filter-results'
+
 const tools='#cheat_extended_options.CE-two-level-tabs'
 const selectTab='.CE-subtab-bar > button[data-tab-id=featUnlocker]:is(.CEbuttonBarSelected,.CEtabSelected)'
 const search='#CE_settingsDiv .dol-section > div > input[type=text]'
@@ -162,6 +164,10 @@ export function cheatPanel(panel:HTMLElement){
     content.style.setProperty('--swn-keyboard',cut+'px')
     const r=input.getBoundingClientRect()
     if(r.bottom>visible-8)content.scrollTop+=Math.ceil(r.bottom-visible+8)
+    if(input instanceof HTMLInputElement && input.value && input===field()?.node){
+      const first=input.closest('.dol-section')?.querySelector(':scope > .dol-settings')
+      if(first && !first.closest(foreign))showFirstResult(content,input,first)
+    }
   }
   panel.addEventListener('focusin',reveal,{signal})
   viewport?.addEventListener('resize',reveal,{signal})

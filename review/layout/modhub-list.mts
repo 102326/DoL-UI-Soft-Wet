@@ -122,6 +122,17 @@ export async function checkInstalledMods(panel:Locator){
     assert.equal(await rows.count(),1)
     assert.match((await entries())[0]!,/SoftWetNext/)
     assert.equal(await field.inputValue(),'SoftWetNext')
+    // A visible row can be entirely below the scroller's bottom edge.
+    // Check before touching Clear or letting a locator scroll the panel.
+    await page.waitForFunction(()=>{
+      const area=document.querySelector('#customOverlayContent')!.getBoundingClientRect()
+      const field=document.querySelector('#modHubManagerSearch')!
+      const row=[...document.querySelectorAll('#modHubModManageContainer .modhub-list > li.modhub-item')]
+        .find(n=>n.getClientRects().length)?.getBoundingClientRect()
+      return row && field===document.activeElement && field.getBoundingClientRect().top>=area.top-1 &&
+        row.bottom<=area.bottom+1
+    })
+    assert.ok((await point(rows.first())).hit && (await point(field)).hit,'Filtered result or field covered')
     const reset=await point(clear)
     await targets(clear)
     await page.touchscreen.tap(reset.x,reset.y)

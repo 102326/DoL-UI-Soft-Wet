@@ -102,7 +102,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const overlays=nativeOverlays(nodes,blocked=>{
       edge.setBlocked(blocked)
       view.refresh(blocked)
-    })
+    },host.onBack)
     undo.push(overlays.leave)
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,

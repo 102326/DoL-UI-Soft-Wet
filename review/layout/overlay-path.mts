@@ -226,10 +226,17 @@ export async function checkMapleBirch(p:Page){
   await p.setViewportSize({width:1280,height:800})
 }
 
-async function finishModHub(p:Page,entry:Locator){
+export async function finishModHub(p:Page,entry:Locator){
   await p.locator('#customOverlay[data-overlay=modloader]').waitFor({state:'hidden'})
   const prompt=p.locator('#modHubConfirmOverlay')
   if(await prompt.count()){
+    const controls=prompt.locator('.modhub-modal-dialog[data-swn-reload] button')
+    await controls.first().waitFor()
+    assert.equal(await controls.count(),3)
+    assert.ok(await controls.evaluateAll(items=>items.every(n=>{
+      const r=n.getBoundingClientRect()
+      return r.width>=44 && r.height>=44 && n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    })),'Reload question buttons must be reachable')
     await prompt.getByRole('button',{name:'稍后重载',exact:true}).click()
     await prompt.waitFor({state:'detached'})
   }

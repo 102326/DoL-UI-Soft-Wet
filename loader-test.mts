@@ -16,6 +16,8 @@ import { readInstalled } from './review/layout/installed.mts'
 import { checkAvatars } from './review/layout/avatars.mts'
 import { checkCheats, checkPatches } from './review/layout/cheats.mts'
 import { checkDeadwood } from './review/layout/deadwood.mts'
+import { mixedProfile, mixedWithdrawal } from './review/layout/ecology.mts'
+import { checkModHubImport } from './review/layout/modhub-import.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -32,8 +34,9 @@ const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves',
-  '--modhub','--modhub-after-ui','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
-const selected=process.argv.filter(a=>scenarios.includes(a))
+  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
+const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
+for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
 const authorTest=scenario==='extensions'
@@ -43,13 +46,14 @@ const roundTest=scenario==='round'
 const overlayTest=scenario==='overlays'
 const saveTest=scenario==='saves'
 const hubAfterUI=scenario==='modhub-after-ui'
+const importTest=scenario==='modhub-import'
 const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
 const deadwoodTest=scenario==='deadwood'
 const ecologyTest=scenario==='ecology'
 const upgradeTest=scenario==='upgrade'
-const hubTest=hubAfterUI||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||ecologyTest||upgradeTest
+const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||ecologyTest||upgradeTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -82,7 +86,7 @@ const partners=new Map([
     scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest?[hub]:[]),...(avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
+for(const name of [...(hubTest?[hub]:[]),...(importTest||avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
   assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
   files.set(name,realpathSync(file))
@@ -532,8 +536,8 @@ async function upgrade(){
   const records=[
     ['0.0.27','88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc',
       '3620ec2995d426507a57bee944824056dc9eed1cbc66f895051641a80b89f3d3'],
-    ['0.0.39','640e18f63dbb8e03db178be4a2b622a2445e8410eecd8b23f0c4ed6891f7edea',
-      '3272d5b73bbb375b1cdedd553722ce8258cec02f9172401b76afe3f8b52e59c8']
+    ['0.0.40','902793094556fa7cb5372e881d7252c4f5ad40a07a58ef4698e0cfdcb9b64c95',
+      'd6b26e61aa8782ee5670aad221c52833bb53ed564b148ae9be78e91fc27ec92e']
   ] as const
   const saved=records.find(row=>row[1]===digest)
   assert.ok(saved,'Unknown baseline ZIP')
@@ -588,35 +592,12 @@ async function ecology(){
   await reboot(base)
   await install([ui])
   await start(all)
-  await checkModHub(p)
-  await checkMapleBirch(p)
-  await enterStore(p,'start2')
-  const first=await checkModHubSwipe(p)
-  assert.equal(first.count,15)
-  await mapleReading(p)
-  await checkAvatars(p,true,true,false)
-  const after=await checkModHubSwipe(p)
-  assert.equal(after.count,first.count)
-  check('Mixed: ModHub 15 → 1 → 15, MapleBirch drawing and settings, both avatar sources, then 15 items again')
-  await reboot(all)
-  await checkCheats(p,true,check)
-  await reboot(all)
-  await checkDeadwood(p,true,check)
-  await reboot(all)
-  await moduleState(p,true)
-  await checkModHub(p,'reloaded')
-  await checkAvatars(p,true,true)
-  check('Mixed cold start: same active modules, ModHub, saved theme and one visible avatar')
+  await mixedProfile(p,async()=>{await reboot(all);return p},check)
   await reboot(all)
   await manage()
   await remove(ui)
   await start(base)
-  await checkAvatars(p,false,true)
-  await reboot(base)
-  await checkCheats(p,false,check)
-  await reboot(base)
-  await checkDeadwood(p,false,check)
-  check('Withdrew only Next: ModHub, CE inputs, both original avatars, journal, phone and equipment preserved')
+  await mixedWithdrawal(p,async()=>{await reboot(base);return p},check)
 }
 async function deadwood(){
   const base=[hub],all=[hub,ui]
@@ -697,6 +678,17 @@ try{
     },check)
   }
   else if(upgradeTest)await upgrade()
+  else if(importTest){
+    await install([hub,ui])
+    await start([hub,ui])
+    await largeText()
+    await enterStore(p,'title')
+    await checkModHubImport(p,files.get(npc)!)
+    check('ModHub imported a single ZIP, 13 → 14 items, deferred reload, focused the new title then the drawer entry')
+    await reboot([hub,ui,npc])
+    await checkAvatars(p,true,true)
+    check('Imported avatar script and images verified after cold start')
+  }
   else if(ecologyTest)await ecology()
   else if(deadwoodTest)await deadwood()
   else if(cheatTest)await cheats()

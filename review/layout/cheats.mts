@@ -259,10 +259,25 @@ export async function checkCheats(page:Page,next:boolean,check:RecordCheck){
     await fits(panel.locator('#customOverlayTitle,#customOverlayContent'))
     await choose('category','system')
     await choose('tab','featUnlocker')
+    await page.setViewportSize({width:320,height:420})
+    await search.evaluate(n=>n.scrollIntoView({block:'end',behavior:'instant'}))
     await search.tap()
     await page.keyboard.insertText(word)
     await waitFocus(search)
     assert.equal(await cards.count(),1)
+    const result=await cards.evaluate((card,word)=>{
+      const input=document.activeElement!
+      const bounds=card.closest('#customOverlayContent')!.getBoundingClientRect()
+      const label=[...card.querySelectorAll('.gold.bold')].find(n=>n.textContent?.includes(word))
+      const lines=label?[...label.getClientRects()]:[]
+      return input.matches('input[type=text]') && lines.length>0 &&
+        [input.getBoundingClientRect(),...lines].every(r=>{
+          const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+          return r.top>=bounds.top-1 && r.bottom<=bounds.bottom+1 && (input===hit || label?.contains(hit))
+        })
+    },word)
+    assert.ok(result,'The query and the matching title must be visible together')
+    check('CE: short viewport retained both the focused query and all lines of the matching title')
     await search.fill('')
     await page.setViewportSize(desktop)
     await fits(panel.locator('#customOverlayTitle,#customOverlayContent'))

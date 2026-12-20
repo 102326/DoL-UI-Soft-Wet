@@ -143,6 +143,16 @@
   }
 }
 
+@media (max-width:870px), (any-pointer:coarse) {
+  /* The reload dialog starts at scale(.92). Keep 44 px during entry. */
+  body > #modHubConfirmOverlay > .modhub-modal-dialog[data-swn-reload] {
+    & > .modhub-modal-header > button.modhub-modal-close,
+    & > .modhub-modal-footer > button {
+      box-sizing:border-box;min-width:48px!important;min-height:48px!important
+    }
+  }
+}
+
 /* ModHub measures a hidden popup in body, reveals it, then immediately
    focuses the first or last command. A visibility transition loses focus. */
 body:has(#passages[data-sw-next][data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu])

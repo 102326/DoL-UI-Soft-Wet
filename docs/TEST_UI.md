@@ -1,8 +1,8 @@
-# Soft & Wet Next 0.0.40 · 隔离开发预览
+# Soft & Wet Next 1.0.0 · 本地候选
 
 目标为 Thalia 中文整合包 0.5.13.8（20261211）与内置 ModLoader 2.102.0。请使用独立测试配置，保留日常配置和存档。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-0.0.40.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-1.0.0.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 在「选项」→「模组设置」里展开或收起「秋枫白桦框架」。如另装了 ModHub 2.0.4，可从侧栏打开「模组管理」。窄屏时在页签上左右滑动，找到「模组说明」和「帮助中心」。关闭按钮留在右边，背后的角色栏保持展开。若提示重载，选「稍后重载」可回到原入口。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -21,4 +21,14 @@
 
 **已有独立框架或工具**　可以保留 StoneFreeNext 0.1.7，放在 SoftWetNext 和扩展之前。主界面会沿用已加载的框架。独立框架 0.1.6 及更早版本请先移除或换成配套版本。使用本批旅行笔记 0.0.3 时，只需将它放在提供框架的包之后。仍声明依赖 StoneFreeNext 的老扩展要保留独立框架。
 
-**退出预览**　保留进度后，选择原版并重载，或从管理器移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。
+## 升级与回退
+
+保留进度，备份测试配置和上一个单包。用原生管理器移除旧 SoftWetNext 并导入新版，确认列表里只有一份，再重载。无需移除 ModHub 或清空站点数据。核对字号和工具柄位置。此路径适用于二代单包，不会导入一代偏好。
+
+要回退，按相同步骤换回保留的单包。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
+
+## Quick start
+
+Use a separate profile with Thalia Chinese 0.5.13.8 (20261211). Disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-1.0.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+
+Back up your progress and keep your previous ZIP. To upgrade or roll back, replace only SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. Tools that require a separate StoneFreeNext need that package loaded first. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
