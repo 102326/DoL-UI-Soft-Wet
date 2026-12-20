@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
 import {action,checkPointer,contrast,field,one,paint} from './visual-style.mts'
+import {checkPanelAppearance} from './visual-panels.mts'
 
 const themes=[
   {name:'墨线',well:'0d0f12ff',accent:'潮蓝',ink:'8fc9fcff'},
@@ -224,9 +225,16 @@ async function checkOpeningForms(page:Page,choose:Choose,theme:Theme){
       for(const n of items)assert.equal(n.accent,theme.ink)
     }else if(label==='成就加成')field(await one(box.locator('#listbox--upgradenameid')),theme.well)
     else{
-      for(const id of ['saveImport','settingsDataInput'])field(await one(box.locator('#'+id)),theme.well)
+      // Thalia's APK omits the desktop file chooser and file export.
+      // Both variants still have the code textarea and external import.
+      const apk=await page.evaluate(()=>Reflect.get(window,'cordova')?.platformId==='android')
+      const picker=box.locator('#saveImport')
+      assert.equal(await picker.count(),apk?0:1)
+      if(!apk)field(await one(picker),theme.well)
+      field(await one(box.locator('#settingsDataInput')),theme.well)
+      assert.equal(await box.locator('#LoadExternalExportFile').count(),1)
       const actions=await paint(box.locator('.settings-intro > input[type=button]'))
-      assert.ok(actions.length>=8)
+      assert.equal(actions.length,apk?7:8)
       for(const n of actions)action(n,22.4)
     }
   }
@@ -276,6 +284,7 @@ export async function checkTitleAppearance(page:Page,check:RecordCheck){
   await rail(page,true,choose)
   await checkRestart(page,18.4,choose)
   check('Start2 · restart visible and distinct, left untouched')
+  await checkPanelAppearance(page,choose,themes[2],check)
 }
 
 // Restart exists only after entering the game. Inspect the control without

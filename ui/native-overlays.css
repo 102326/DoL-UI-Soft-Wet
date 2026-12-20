@@ -86,11 +86,93 @@
   }
 }
 
-/* Keep the original IndexedDB buttons aligned when a slot fills. */
-#passages[data-sw-next][data-swn-window=saves] #customOverlayContent #saveList > #saves-list-container > .savesListRow {
-  & > .saveGroup > .saveButton > button, & > button.deleteButton {
-    min-width:44px;min-height:44px
+/* Only touch the built-in IndexedDB list. Keep the slot id, timestamp,
+   labels and original disabled states in their native order. */
+#passages[data-sw-next][data-swn-window=saves] #customOverlayContent {
+  & > #saveList > .saveBorder:has(> .saveMenuConfirm) {
+    box-sizing:border-box;max-width:100%;padding:12px;
+    border:1px solid var(--swn-stroke);border-radius:12px;background:var(--swn-raised);
+    overflow-wrap:anywhere;
+    & > :is(button,input[type=button]).saveMenuConfirm {
+      margin:8px 4px 0 0;min-width:0;width:min(9rem,calc(50% - 10px));vertical-align:middle
+    }
   }
+  & > #saveList:has(> #saves-list-container) {
+    & > #saves-list-container > .savesListRow {
+      box-sizing:border-box;height:auto;min-height:54px;column-gap:6px;
+      border-color:var(--swn-border-subtle);padding-block:5px;
+      & > .saveGroup {
+        min-width:0;
+        & > .saveButton {width:max(110px,6.6em);max-width:100%;gap:6px;padding-inline:0;margin-inline:0}
+        & > :is(.saveName,.saveDetails) {overflow-wrap:anywhere;min-width:0}
+      }
+      @media (max-width:550px) {
+        & > button.deleteButton {align-self:flex-start}
+        & > .saveGroup:has(> .saveButton):not(:has(> .saveButton > button)) {
+          display:grid;grid-template-columns:36px 1.5fr 1fr .75fr;gap:4px;
+          font:500 .875rem/1.45 var(--swn-control-font);color:var(--swn-secondary);
+          & > div {width:auto;padding:0;margin:0;min-width:0;min-height:0}
+          & > .deleteButton:empty {display:none}
+        }
+        & > .saveGroup:has(.saveButton > button) {
+          display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px;
+          & > .saveId {margin:0}
+          & > .saveButton {justify-content:flex-start;width:auto}
+          & > :is(.saveDetails,.saveName) {grid-column:1/-1;width:auto;min-height:0;padding-inline:4px}
+          & > .saveName:empty {display:none}
+        }
+        /* The empty slot uses two non-breaking spaces as placeholders.
+           Disabled load AND delete distinguish it from an unnamed save. */
+        &:has(> button.deleteButton:disabled) > .saveGroup:has(> .saveName:empty):has(> .saveButton > button:disabled) {
+          & > .saveDetails:has(> span:first-child + .datestamp:last-child) {display:none}
+        }
+      }
+    }
+    & > ul.buttons:has(> li > :is(#saves-export,#pageLen,#saves-idb-toggle,label > input[type=checkbox])) {
+      display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+      padding-block:6px;max-width:100%;border-color:var(--swn-border-subtle);
+      & > li {min-width:0;max-width:100%;padding:0;overflow-wrap:anywhere}
+      & > li:has(> .saves-clear) {margin-inline-start:auto}
+    }
+  }
+  & > #maplebirch-cloud-save.maplebirch-cloud-save {
+    & > .settingsToggleItemWide {
+      border:1px solid var(--swn-border-subtle);border-radius:var(--swn-control-radius);
+      background:var(--swn-raised);padding:10px;
+    }
+    & .maplebirch-cloud-save-actions {min-width:0;gap:6px;flex-wrap:wrap}
+    & .maplebirch-cloud-save-auth label:has(> input[type=checkbox]) {
+      flex:none;
+      /* Inline width:auto would otherwise restore the browser's 13px box. */
+      & > input[type=checkbox] {flex:none;min-width:18px;height:18px}
+    }
+    /* Cloud actions have a provider-supplied solid blue background.
+       Keep its connection state and handlers, resolving only the surface. */
+    & .maplebirch-cloud-save-actions > button.saveMenuButton {
+      background-color:var(--swn-control)!important;
+      @media (hover:hover) {&:enabled:hover {background-color:var(--swn-hover)!important}}
+      &:enabled:active {background-color:var(--swn-pressed)!important}
+    }
+    @media (max-width:600px) {
+      & > .maplebirch-cloud-save-transfer {display:flex;flex-wrap:wrap;gap:8px}
+      & > .maplebirch-cloud-save-auth > label:has(input[type=password]) > div {
+        flex-wrap:wrap;min-width:0;
+        & > input[type=password] {flex-basis:100%}
+      }
+      & .maplebirch-cloud-save-actions {flex-basis:100%;width:100%}
+    }
+  }
+}
+
+#passages[data-sw-next][data-swn-window=journal] #customOverlayContent > details.journal > summary.journal {
+  box-sizing:border-box;min-height:44px;cursor:pointer;
+  padding:10px 12px;color:var(--swn-text);background:var(--swn-control);
+  font:500 var(--swn-action)/1.45 var(--swn-control-font);overflow-wrap:anywhere;
+  border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+  &:is(details[open] > *) {background:var(--swn-current);color:var(--swn-accent);border-color:var(--swn-emphasis)}
+  @media (hover:hover) {&:hover {border-color:var(--swn-accent);background:var(--swn-hover)}}
+  &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  &:active {background:var(--swn-pressed)}
 }
 
 /* ModHub owns its tab strip, drag gestures, list, help and dialogs.

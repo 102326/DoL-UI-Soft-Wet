@@ -10,8 +10,18 @@
     :is(.buttonSettings,.buttonSettingsSelected) > button.link-internal.macro-button,
   #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #settingsExit > div > button.link-internal.macro-button,
   #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsDiv > .settings-container >
-    .settings-intro:has(> #settingsDataInput):has(> #saveImport) > input[type=button],
+    .settings-intro:has(> #settingsDataInput):has(> #LoadExternalExportFile) > input[type=button],
   #passages[data-sw-next][data-swn-window] #customOverlay > #customOverlayTitle > #overlayTabs.tab > button.link-internal.macro-button,
+  #passages[data-sw-next][data-swn-window=journal] #customOverlayContent > #journalNotesTextarea > button.link-internal.macro-button,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > #saves-list-container >
+    .savesListRow > button.deleteButton,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > #saves-list-container >
+    .savesListRow > .saveGroup > .saveButton > button,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList:has(> #saves-list-container) > ul.buttons > li > button,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent:has(> #saveDataInput) > input[type=button],
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > .saveBorder >
+    :is(input[type=button],button).saveMenuButton.saveMenuConfirm,
+  #passages[data-sw-next][data-swn-window=saves] #maplebirch-cloud-save .maplebirch-cloud-save-actions > button.saveMenuButton,
   #passages[data-sw-next][data-swn-window=options] #customOverlayContent > button.link-internal.macro-button,
   #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .settingsGrid > div:only-child > button.link-internal.macro-button,
   #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .settingsGrid > .settingsToggleItemWide:has(#numberslider-input-optionszoom) > input[type=button],
@@ -26,12 +36,15 @@
   /* The standalone Host supplies its own inline radius. */
   &:is(#sw-next-settings,#sf-choose) {color:var(--swn-accent);border-radius:var(--swn-control-radius)!important}
   &:is(#overlayTabs > *) {padding-inline:9px}
-  &:is(.settings-intro > input[type=button]) {margin-block:4px}
+  &:is(.settings-intro > input[type=button],#customOverlayContent > input[type=button]) {margin-block:4px}
+  &:is(#saveList button) {min-width:44px;padding-inline:7px}
+  &:is(.saveButton > button,button.deleteButton) {width:auto;flex:none;white-space:nowrap}
+  &:is(.maplebirch-cloud-save-actions > button) {min-width:0;flex:1 1 7em;white-space:normal;padding-inline:6px}
   &:is(.buttonStartSelected > *,.buttonSettingsSelected > *,.tab-selected) {
     color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis);
     font-weight:650;box-shadow:inset 0 -2px var(--swn-accent)
   }
-  &:is(#customOverlayContent > button) {
+  &:is(#customOverlayContent > button,.saves-clear,button.deleteButton,.saveBorder > input.saveMenuConfirm) {
     color:var(--swn-danger);border-color:color-mix(in srgb,var(--swn-danger) 55%,var(--swn-raised));
   }
   &:is(:disabled,[aria-disabled=true]) {cursor:default;opacity:.58}
@@ -42,6 +55,19 @@
       &:hover {background-color:var(--swn-hover);border-color:var(--swn-accent)}
     }
     &:active {background-color:var(--swn-pressed);border-color:var(--swn-accent)}
+  }
+  /* The game colors enabled slot controls with an important declaration.
+     Keep disabled and destructive actions distinct. */
+  &:is(#saveList .saveMenuButton,#customOverlayContent > input.saveMenuButton):enabled {
+    background-color:var(--swn-control)!important;
+    @media (hover:hover) {&:hover {background-color:var(--swn-hover)!important}}
+    &:active {background-color:var(--swn-pressed)!important}
+    &:is(.saves-clear,.deleteButton,.saveBorder > input) {
+      color:var(--swn-danger);
+      background-color:color-mix(in srgb,var(--swn-danger) 11%,var(--swn-raised))!important;
+      @media (hover:hover) {&:hover {border-color:var(--swn-danger)}}
+      &:active {background-color:color-mix(in srgb,var(--swn-danger) 21%,var(--swn-raised))!important}
+    }
   }
   &:is(#settingsExit > div > button):enabled:not([aria-disabled=true]) {
     background:var(--swn-accent);color:var(--swn-primary-text);border-color:transparent;font-weight:650;
@@ -64,6 +90,12 @@
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox,
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > #featsPointsMenu > select#listbox--upgradenameid,
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settings-intro > :is(textarea#settingsDataInput,input#saveImport[type=file]),
+  [data-swn-window=journal] #customOverlayContent > #journalNotesTextarea > textarea#textarea--displayedtextarea,
+  [data-swn-window=feats] #customOverlayContent > select:is(#featTypes,#featSort),
+  [data-swn-window=saves] #customOverlayContent > #saveList > ul.buttons input[type=number]:is(#pageNum,#pageLen),
+  [data-swn-window=saves] #customOverlayContent > :is(textarea#saveDataInput,input#saveImport[type=file]),
+  [data-swn-window=saves] #customOverlayContent > #maplebirch-cloud-save.maplebirch-cloud-save >
+    .settingsToggleItemWide :is(input[type=text],input[type=password],select,textarea),
   [data-swn-window=options] #customOverlayContent > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox[id^=listbox-options],
   [data-swn-window=options] #customOverlayContent > details > .settingsGrid select.macro-lanListbox[id^=lanListbox-optionsmaplebirch],
   [data-swn-window=options] #customOverlayContent > details > .settingsGrid input.macro-numberbox[id^=numberbox-optionsmaplebirch][type=number]
@@ -77,7 +109,8 @@
   &:focus {border-color:var(--swn-accent);outline:2px solid var(--swn-accent);outline-offset:0}
   &:disabled {opacity:.58}
   &:is(#textbox-savename) {width:min(260px,100%)}
-  &:is(#settingsDataInput) {display:block;width:100%;resize:vertical;overflow-wrap:anywhere}
+  &:is(textarea) {display:block;width:100%;resize:vertical;overflow-wrap:anywhere}
+  &:is(#pageNum,#pageLen) {width:4.6em;padding-inline:6px}
   &:is(#saveImport) {
     padding:3px;min-height:52px;
     &::file-selector-button {
@@ -163,10 +196,19 @@
 }
 
 #passages[data-sw-next] :is(
+  [data-swn-window=journal] #customOverlayContent > #journalNotesTextarea > label:has(> #checkbox-optionsnotesautosave),
+  [data-swn-window=statistics] #customOverlayContent > #spoilerWarning > label:has(> #checkbox-optionsskipstatisticsconfirmation),
+  [data-swn-window=feats] #customOverlayContent:has(> #featTypes):has(> #featSort) > label:has(> input[type=checkbox]),
+  [data-swn-window=saves] #customOverlayContent > #saveList > ul.buttons > li > label:has(> input[type=checkbox]),
+  [data-swn-window=saves] #customOverlayContent > #maplebirch-cloud-save .maplebirch-cloud-save-auth label:has(> input[type=checkbox]),
+  [data-swn-window=saves] #customOverlayContent > label:has(> input#checkbox-disableautoselect),
+  [data-swn-window=saves] #customOverlayContent > div > label:has(> input[id^=radiobutton-savedetailsexportedfrequency-]),
+  [data-swn-window=saves] #customOverlayContent > label:has(> input[id^=radiobutton-savedetailsexportedfrequency-]),
   [data-swn-window=options] #customOverlayContent > div > div > label:has(> #checkbox-optionscharacterlightenabled),
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settings-intro > label:has(> #checkbox-disableautoselect)
 ):not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner],[hidden],.hidden) *) {
-  display:inline-block;box-sizing:border-box;min-height:44px;line-height:1.5;padding-block:10px;cursor:pointer;
+  display:inline-block;box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;
+  line-height:1.5;padding-block:10px;vertical-align:middle;overflow-wrap:anywhere;cursor:pointer;
   & > input {width:18px;height:18px;margin:0 6px 0 0;vertical-align:-.16em;color-scheme:dark;accent-color:var(--swn-accent)}
   & > input:focus-visible {outline:2px solid var(--swn-accent);outline-offset:2px}
 }

@@ -18,7 +18,7 @@ export async function paint(nodes:Locator){
       return {
         width:b.width,height:b.height,x:b.x,y:b.y,overflow:n.scrollWidth-n.clientWidth,
         font:s.fontFamily.split(',')[0],size:parseFloat(s.fontSize),weight:s.fontWeight,line:s.lineHeight,
-        radius:s.borderRadius,border:s.borderTopWidth,stroke:rgb(s.borderTopColor),
+        radius:s.borderRadius,border:parseFloat(s.borderTopWidth),dpr:devicePixelRatio,stroke:rgb(s.borderTopColor),
         color:rgb(s.color),fill:rgb(s.backgroundColor),opacity:Number(s.opacity),
         outline:parseFloat(s.outlineWidth),ring:rgb(s.outlineColor),accent:rgb(s.accentColor),
         shadow:s.boxShadow,disabled:n.matches(':disabled,[aria-disabled=true]'),
@@ -55,7 +55,9 @@ export function action(s:Paint,size:number){
   assert.equal(s.font,'system-ui')
   assert.ok(Math.abs(s.size-size)<.05,'Button size '+s.size+' vs '+size)
   assert.equal(s.radius,'10px')
-  assert.equal(s.border,'1px')
+  // Chromium snaps a 1 CSS px border down to a whole number of device
+  // pixels. A 2.5× Android WebView therefore reports exactly 0.8 CSS px.
+  assert.ok(Math.abs(s.border*s.dpr-Math.max(1,Math.floor(s.dpr)))<.01,'Border '+s.border+' at '+s.dpr+'×')
   assert.ok(s.width>=44&&s.height>=44&&s.overflow<=1,JSON.stringify(s))
   if(s.disabled)assert.ok(s.opacity<1)
   else contrast(s)

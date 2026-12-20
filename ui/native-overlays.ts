@@ -11,6 +11,7 @@ import {management,reloadQuestion} from './modhub'
 const actions={
   character:{labels:['CHARACTERISTICS','属性','屬性'],kind:'characteristics'},
   social:{labels:['SOCIAL','社交'],kind:'social'},
+  traits:{labels:['特质'],kind:'traits'},
   journal:{labels:['JOURNAL','日志','日誌'],kind:'journal'},
   feats:{labels:['FEATS','成就'],kind:'feats'},
   options:{labels:['选项'],kind:'options'},
@@ -53,6 +54,7 @@ function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
      !panel.matches('div.customOverlay') ||
      !panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child'))return false
   const kind=guide(panel)?'guide':panel.dataset.overlay
+  if(kind==='traits' && !panel.querySelector(':scope > #customOverlayContent > #traitListsSearch ~ #traitLists'))return false
   if(kind==='options'||kind==='statistics'||kind==='cheats'){
     const tab=kind==='options'?'settings':kind
     if(panel.querySelectorAll(':scope > #customOverlayTitle > #overlayTabs > button[data-translation-key="mods '+tab+'"]').length!==1)return false
@@ -267,7 +269,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const held=mask && current?.source===source && underSorter(mask,current.panel) ? source.button : undefined
     if(!panel || panels.length!==1 || (guide(panel)?'guide':panel.dataset.overlay)!==key ||
        !close || controls.length!==1 || obscured(close) || obscured(panel) ||
-       ((title || ['saves','options','modloader','cheats','CEcheatMenu','statistics','guide'].includes(kind)) &&
+       ((title || ['saves','options','modloader','cheats','CEcheatMenu','statistics','guide','traits'].includes(kind)) &&
         !tabbed(shell,panel,close)) ||
        find(source.action,held)!==source.button || (current && (current.panel!==panel || current.close!==close))){
       release()
