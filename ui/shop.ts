@@ -92,12 +92,41 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   function bottomEdge(){
     return rail.matches('[data-swn-overview="sheet"].stowed') ? Math.min(innerHeight,rail.getBoundingClientRect().top) : innerHeight
   }
+  const nav:Navigator & {virtualKeyboard?:EventTarget & {boundingRect:DOMRectReadOnly}}=navigator
+  const keyboard=nav.virtualKeyboard
   function revealFilter(){
-    if(!view || document.activeElement!==view.input)return
-    const r=view.input.getBoundingClientRect()
-    if(r.top<0 || r.bottom>bottomEdge())view.input.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+    if(!view || document.activeElement!==view.input || !ownsPage())return
+    // Some keyboards change only the visual viewport, others report a
+    // docked rectangle without resizing anything. Never opt into overlay.
+    const v=window.visualViewport
+    if(v && v.scale!==1)return
+    const top=v?.offsetTop??0
+    const visibleBottom=top+(v?.height??innerHeight)
+    let bottom=Math.min(bottomEdge(),visibleBottom)
+    const field=view.input.getBoundingClientRect()
+    const clear=view.input.closest('.searchGroup')?.querySelector(':scope > button')?.getBoundingClientRect()
+    const k=keyboard?.boundingRect
+    if(k && k.height>0 && k.bottom>=visibleBottom-1 && k.right>field.left && k.left<(clear?.right??field.right)){
+      bottom=Math.min(bottom,k.top)
+    }
+    const space=bottom-top
+    if(!field.height || space<field.height)return
+    let start=field.top,end=field.bottom
+    if(clear?.height && Math.max(end,clear.bottom)-Math.min(start,clear.top)<=space){
+      start=Math.min(start,clear.top)
+      end=Math.max(end,clear.bottom)
+    }
+    // Only include the first result if it fits together with the controls.
+    const first=view.pages.querySelector(':scope > .clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link')
+    const row=first?.getBoundingClientRect()
+    if(row && row.bottom-start<=space)end=Math.max(end,row.bottom)
+    const margin=Math.min(8,(space-(end-start))/2)
+    const dy=start<top ? start-top-margin : end>bottom ? end-bottom+margin : 0
+    if(dy)window.scrollBy({top:dy,behavior:'instant'})
   }
   window.addEventListener('resize',revealFilter,{signal})
+  window.visualViewport?.addEventListener('resize',revealFilter,{signal})
+  keyboard?.addEventListener?.('geometrychange',revealFilter,{signal})
 
   function item(v:View){
     if(!choice || v.input.value!==choice.search)return

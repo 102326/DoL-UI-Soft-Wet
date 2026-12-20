@@ -4,6 +4,7 @@ import type {Locator,Page} from 'playwright'
 import assert from 'node:assert/strict'
 import {checkFittingRow,checkWardrobeResize} from './wardrobe-edges.mts'
 import {checkFilterResize,filterWidth,swipeUp} from './input-check.mts'
+import {checkFilterBand,checkFilterViewport} from './filter-viewport.mts'
 
 type Game=Window & {SugarCube:{
   Engine:{play:(name:string)=>unknown}
@@ -434,6 +435,31 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await checkFilterResize(page,search)
   const writingSmall=await filterWidth(search)
   await widthCheck()
+  await checkFilterViewport(page,search)
+  // Reproduce the tablet's window resize and one-result redraw separately.
+  // Start at the top. The old row centre then hit the folded rail, not the item.
+  await search.focus()
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+  await page.setViewportSize({width:320,height:419})
+  await search.fill('羽毛')
+  await cap.waitFor({state:'detached'})
+  await mode('browse')
+  const bar=await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').boundingBox()
+  assert.ok(bar)
+  await checkFilterBand(search,0,bar.y)
+  assert.ok(await search.evaluate(n=>n instanceof HTMLInputElement && n.selectionStart===2 && n.selectionEnd===2))
+  const result=await feather.boundingBox()
+  assert.ok(result)
+  await page.touchscreen.tap(result.x+result.width/2,result.y+result.height/2)
+  await mode('sheet')
+  await returnToList(page,'tap')
+  assert.equal(await search.inputValue(),'羽毛')
+  assert.ok((await visible()).hit)
+  assert.deepEqual(await data(),values)
+  await search.fill('cap')
+  await cap.waitFor()
+  await page.setViewportSize({width:320,height:480})
+  report('Store: docked IME geometry, modeled visual resize, and direct 320×419 result tap with preserved search and return')
   await feather.tap()
   await mode('sheet')
   await page.setViewportSize({width:320,height:250})

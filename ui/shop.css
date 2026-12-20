@@ -76,7 +76,12 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
     outline:2px solid var(--swn-accent);outline-offset:-2px
   }
   & > #shop-list-pages .clothing-name a:focus-visible {outline:none}
-  & > #shop-pagination {flex-wrap:wrap;max-width:100%;margin:12px 0}
+  /* A single result may not fill the page. Keep room to scroll until the
+     keyboard actually hides, including between a touch and its click. */
+  & > #shop-pagination {
+    flex-wrap:wrap;max-width:100%;margin:12px 0;
+    margin-bottom:calc(12px + env(keyboard-inset-height,0px))
+  }
   & > .clothing-details {
     box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;
     color:inherit;line-height:inherit;font-size:inherit;

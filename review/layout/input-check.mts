@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkFilterViewport,checkShortResults} from './filter-viewport.mts'
 
 const stress=process.argv.includes('--input-stress')
 
@@ -150,9 +151,12 @@ export async function checkShopTaps(page:Page,url:string){
     },label)
     await page.addStyleTag({content:'#ui-bar {transition:left .2s}'})
     await checkFilterResize(page,search)
+    if(font===120)await checkFilterViewport(page,search)
     await page.locator('.searchGroup > button').tap()
     assert.equal(await search.inputValue(),'')
+    if(font===120)await checkShortResults(page,search)
   }
+  console.log('PASS shop keyboard: overlay, visual viewport, zoom, selection, zero and one result, direct tap and release')
   console.log('PASS shop filter: short viewport, selection, numbered clear button and 140% controls')
   await checkDenseShop(page,url)
 }
