@@ -1,6 +1,12 @@
-# Soft & Wet Next 1.0.0 · 本地候选
+# Soft & Wet Next 1.0.0
 
-目标为 Thalia 中文整合包 0.5.13.8（20261211）与内置 ModLoader 2.102.0。请使用独立测试配置，保留日常配置和存档。
+**以 Thalia 0.5.13.8 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 请继续使用一代 Soft & Wet 5.0.0。**
+
+实测使用中文整合包（20261211）和内置 ModLoader 2.102.0。侧栏或正文结构不匹配时保留原版界面。Android 上若无法确认原来的返回处理器，系统返回仍由游戏处理，可用窗口内的关闭按钮。
+
+## 安装与首次使用
+
+先备份配置和存档。建议在独立配置里试用。
 
 1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-1.0.0.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
@@ -9,7 +15,7 @@
 5. 在服装店往下翻，点「查看头饰」。从列表开头搜「羽毛」。键盘弹出后，页面会按浏览器报告的可见范围露出搜索框和清空按钮。空间够时，第一件商品也会露出来。点开「羽毛帽」再返回，搜索词会保留。再点「返回到商店」，回到原分类入口。若浏览器没有报告键盘遮挡，可先收起键盘。
 6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「原始布局」可在本次衣柜访问中撤回分栏和立绘增强。
 
-请用测试进度。购买、换装和存取仍由游戏执行，关闭窗口不会撤销已经完成的操作。
+购买、换装和存取仍由游戏执行，关闭窗口不会撤销已经完成的操作。
 
 ## 混装时从哪里进入
 
@@ -19,11 +25,11 @@
 
 **换正文字体**　打开「阅读排版」→「正文字体」，选择本地 TTF 文件（最多 32 MB）。窄屏能看到正文时直接在原文试读，宽屏用样文。点「保存」后，字体留在当前浏览器的本地站点数据中。换设备或清除站点数据后需重新选择。点「使用系统字体」再保存即可移除，不影响字号、配色或排版。
 
-**已有独立框架或工具**　可以保留 StoneFreeNext 0.1.7，放在 SoftWetNext 和扩展之前。主界面会沿用已加载的框架。独立框架 0.1.6 及更早版本请先移除或换成配套版本。使用本批旅行笔记 0.0.3 时，只需将它放在提供框架的包之后。仍声明依赖 StoneFreeNext 的老扩展要保留独立框架。
+**已有独立框架或工具**　老扩展若声明依赖 StoneFreeNext，请保留独立框架，放在 SoftWetNext 和扩展之前。主界面会沿用先加载的框架。早期测试包也使用过 0.1.7 版号，升级时请同步换成本次配套的 `StoneFreeNext-0.1.7.mod.zip`。使用旅行笔记 0.0.3 时，只需将它放在提供框架的包之后。
 
 ## 升级、回退和卸载
 
-保留进度，备份测试配置和上一个单包。用原生管理器移除旧 SoftWetNext 并导入新版，确认列表里只有一份，再重载。无需移除 ModHub 或清空站点数据。核对字号和工具柄位置。此路径适用于二代单包，不会导入一代偏好。
+先保存游戏，备份配置和上一个单包。用原生管理器移除旧 SoftWetNext 并导入新版，确认列表里只有一份，再重载。无需移除 ModHub 或清空站点数据。核对字号和工具柄位置。此路径适用于二代单包，不会导入一代偏好。
 
 要回退，按相同步骤换回保留的单包。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
@@ -31,7 +37,7 @@
 
 - 工具柄消失时，点侧栏的展开按钮，进入「界面设置」→「快捷工具」。打开「显示贴边工具柄」再保存，可保留原来的位置。只想把它挪回右侧时，点「恢复位置」再保存。
 - 「恢复本页默认」只重置当前分区。阅读排版重置字号、行距、段距和按钮大小，已选的本地字体会保留。界面外观重置配色和玻璃。快捷工具重置显示、轻扫和停靠位置。点「保存」会一起保存这次打开设置后各页的改动，点「放弃更改」可取消本次预览。
-- 反馈问题时，请附标题页显示的游戏版本、平台、UI 版本和复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。多个同版本候选可用单包的 SHA-256 区分。请勿附上日常存档和私人字体。
+- 反馈问题时，请附标题页显示的游戏版本、平台、UI 版本和复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。可用 `SHA256SUMS.txt` 核对同版本号的不同构建。请勿附上日常存档和私人字体。
 
 ## 安卓约三分钟手测
 
@@ -45,8 +51,10 @@
 
 ## Quick start
 
-Use a separate profile with Thalia Chinese 0.5.13.8 (20261211). Disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-1.0.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+**Tested on Thalia Chinese 0.5.13.8 (20261211). Other 0.5.13.x patches are supported when the sidebar and passage structure match. For 0.5.12.x, keep using the original Soft & Wet 5.0.0.**
 
-Back up your progress and keep your previous ZIP. To upgrade or roll back, replace only SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. Tools that require a separate StoneFreeNext need that package loaded first. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-1.0.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+
+Keep your previous ZIP. To upgrade or roll back, replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
 
 To restore a hidden handle, open the sidebar and go to 界面设置 → 快捷工具. Turn on 显示贴边工具柄 and press 保存. 恢复本页默认 resets only the current section. When reporting a problem, include the game version on the title screen, the UI version shown by searching for SoftWetNext in ModHub, your platform and steps to reproduce.

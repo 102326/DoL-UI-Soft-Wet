@@ -1,6 +1,8 @@
-# Stone Free 0.1.7 与独立扩展 · 隔离开发预览
+# Stone Free 0.1.7 与独立扩展
 
-仅用于独立测试配置，目标为 Thalia 中文整合包 0.5.13.8（20261211）与内置 ModLoader 2.102.0。请保留日常配置。预览包有独立技术名，不能与 StoneFreeHost、DoLGameUI 同时启用。
+**以 Thalia 0.5.13.8 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 请继续使用一代 Soft & Wet 5.0.0。**
+
+实测使用中文整合包（20261211）和内置 ModLoader 2.102.0。先备份配置和存档，停用 StoneFreeHost 和 DoLGameUI。早期测试包也使用过 0.1.7 版号，保留独立框架时请同步换成与 SoftWetNext 1.0.0 配套的版本。
 
 在原生 Mod 管理器里按需安装，每个技术名只启用一份。
 
@@ -12,6 +14,8 @@
 
 ## Quick start
 
-Use a separate profile with Thalia Chinese 0.5.13.8 (20261211). Disable StoneFreeHost and DoLGameUI first. For the original interface, load StoneFreeNext 0.1.7 before SFTravelNotes. Reload and open 旅行笔记 from the sidebar. SFPlainReader provides the paper-style reading interface.
+Tested on Thalia Chinese 0.5.13.8 (20261211). Other 0.5.13.x patches are supported when the sidebar and passage structure match. For 0.5.12.x, keep using the original Soft & Wet 5.0.0.
+
+Disable StoneFreeHost and DoLGameUI first. Replace earlier 0.1.7 test builds with the matching standalone ZIP if you use one. For the original interface, load StoneFreeNext 0.1.7 before SFTravelNotes. Reload and open 旅行笔记 from the sidebar. SFPlainReader provides the paper-style reading interface.
 
 If SoftWetNext already includes Stone Free 0.1.7, you can load both examples after SoftWetNext. Keep a matching standalone StoneFreeNext first if another tool explicitly requires it. When several interfaces are installed, save your choice in 选择主界面 and reload after saving your progress.
