@@ -22,6 +22,8 @@
 
 ## 1.0 兼容范围
 
+**全局视觉一致性**纳入 1.0 验收。由主菜单、开局与两套设置开始，逐页核对同类控件、状态和层级，覆盖三套主题、玻璃开关、窄屏大字及 Windows 和 Android。按[逐页清单](VISUAL.md)留存真实入口的修前与修后样本。操作通过后仍需单独检查实际呈现。
+
 **五项重点适配**依次为 ModHub、MapleBirch、[DOL-NPC-Avatars-Mod](https://github.com/Eudemonism00/DOL-NPC-Avatars-Mod)、Cheat Extended、[Deadwood-Reblooms](https://github.com/MaplebirchLeaf/Deadwood-Reblooms)。五项都在 Windows 和 Android 长期回归。先分别验证，再做五项联合混装。每次区分包中预装、最终启用的模块和实际验证过的操作，详见[验收计划](COMPATIBILITY.md)。
 
 **通用兼容**覆盖原版优化、ReOverfits、Lyra Mouth 等其他 Mod。优先确保正常加载、样式隔离、控件可达、图层完整。保留原生操作与业务结果，每次操作只触发一次。识别不清时回到原布局。无需逐个制作专属外观。
