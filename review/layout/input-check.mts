@@ -85,11 +85,12 @@ export async function checkDismissal(page:Page,url:string){
   assert.ok(await page.locator('#sw-next-settings').evaluate(n=>n===document.activeElement))
 }
 
-async function fontSize(page:Page,font:number){
+async function fontSize(page:Page,font:number,controls?:number){
   await page.locator('.grip').tap()
   await page.locator('#shortcuts button').filter({hasText:'界面设置'}).tap()
   const dialog=page.getByRole('dialog',{name:'界面设置'})
   await dialog.getByRole('slider',{name:'正文字号'}).fill(String(font))
+  if(controls)await dialog.getByRole('slider',{name:'按钮大小'}).fill(String(controls))
   const save=dialog.getByRole('button',{name:'保存',exact:true})
   if(await save.isEnabled())await save.click()
   else await page.keyboard.press('Escape')
@@ -123,7 +124,62 @@ export async function checkShopTaps(page:Page,url:string){
     assert.ok(await row.locator('a').evaluate(a=>a===document.activeElement))
   }
   if(stress)console.log('PASS input: 10 immediate next taps per motion preference and four original item points')
+  // Include a longer label and a numbered clear button. At reduced height
+  // the bottom sheet gives way to a side rail with a native left transition.
+  for(const [font,controls,label] of [[120,100,'(2) 清空'],[150,140,'(Shift + 8) 清空']] as const){
+    await page.setViewportSize({width:390,height:700})
+    await page.goto(url+'?shop')
+    await fontSize(page,font,controls)
+    const search=page.locator('.searchBar input')
+    await search.fill('夹克')
+    await search.evaluate((input,label)=>{
+      input.parentElement!.firstChild!.nodeValue='搜衣物'
+      input.closest('.searchGroup')!.querySelector('button')!.textContent=label
+    },label)
+    await page.addStyleTag({content:'#ui-bar {transition:left .2s}'})
+    await checkFilterResize(page,search)
+    await page.locator('.searchGroup > button').tap()
+    assert.equal(await search.inputValue(),'')
+  }
+  console.log('PASS shop filter: short viewport, selection, numbered clear button and 140% controls')
   await checkDenseShop(page,url)
+}
+
+export function filterWidth(search:Locator){
+  return search.evaluate(n=>{
+    const r=n.getBoundingClientRect(),css=getComputedStyle(n)
+    // This Chrome already excludes text input padding from clientWidth.
+    // Use the visible box and keep the previous 48 + 2 × 12 px threshold.
+    const width=r.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-
+      parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth)
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+    if(!(width>72) || hit!==n)throw Error('Unusable search field '+JSON.stringify({
+      width,x:r.x,y:r.y,hit:hit?.id||hit?.localName,viewport:[innerWidth,innerHeight]
+    }))
+    return Math.round(width)
+  })
+}
+
+export async function checkFilterResize(page:Page,search:Locator){
+  await search.tap()
+  const field=await search.elementHandle()
+  const text=await search.inputValue()
+  await search.evaluate(n=>{if(n instanceof HTMLInputElement)n.setSelectionRange(1,n.value.length)})
+  try{
+    for(const [width,height] of [[390,348],[390,700],[320,480],[320,250],[320,480]] as const){
+      await page.setViewportSize({width,height})
+      await settle(page)
+      await filterWidth(search)
+      assert.ok(await search.evaluate((n,old)=>n===old && n instanceof HTMLInputElement &&
+        n===document.activeElement && n.selectionStart===1 && n.selectionEnd===n.value.length,field))
+      assert.equal(await search.inputValue(),text)
+      assert.ok(await page.locator('.searchGroup > button').evaluate(n=>{
+        const r=n.getBoundingClientRect()
+        return r.height>=44 && r.width>=44 && r.right<=innerWidth+1 && n.scrollWidth<=n.clientWidth+1 &&
+          n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }),'clear button reachable while editing')
+    }
+  }finally{await field?.dispose()}
 }
 
 async function checkDenseShop(page:Page,url:string){
@@ -134,7 +190,7 @@ async function checkDenseShop(page:Page,url:string){
   // Two 21em tracks just fit. Reserving the edge on the grid instead of
   // the rows would switch to a single column when the header scrolls away.
   await page.setViewportSize({width:728,height:390})
-  await fontSize(page,100)
+  await fontSize(page,100,100)
   const columns=()=>items.evaluateAll(rows=>{
     const first=rows[0]!.getBoundingClientRect().top
     return rows.filter(n=>n.getBoundingClientRect().top===first).length

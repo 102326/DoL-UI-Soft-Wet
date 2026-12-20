@@ -3,7 +3,7 @@
 import type {Locator,Page} from 'playwright'
 import assert from 'node:assert/strict'
 import {checkFittingRow,checkWardrobeResize} from './wardrobe-edges.mts'
-import {swipeUp} from './input-check.mts'
+import {checkFilterResize,filterWidth,swipeUp} from './input-check.mts'
 
 type Game=Window & {SugarCube:{
   Engine:{play:(name:string)=>unknown}
@@ -307,15 +307,6 @@ export async function checkStore(page:Page,report:(s:string)=>void){
     assert.ok(facts.doc<=facts.width+1 && facts.right<=facts.width+1,JSON.stringify(facts))
     return facts
   }
-  const usable=async()=>search.evaluate(n=>{
-    const r=n.getBoundingClientRect()
-    const css=getComputedStyle(n)
-    const width=n.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)
-    if(width<=48 || document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==n){
-      throw Error('Unusable search field '+JSON.stringify([width,r.x,r.y]))
-    }
-    return width
-  })
   const values=await data()
   await composing(page)
   report('Desktop IME simulation: cancel, adjacent commits, original node retained until commit, one refresh, 6 peer inputs')
@@ -331,7 +322,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   report('Store: controlled mall entry, 120%, native cap search, replacement and focus; list '+wide.list)
   await cap.click()
   await mode('split')
-  const writing=await usable()
+  const writing=await filterWidth(search)
   assert.match(await detail.innerText(),/棒球帽/)
   const original=await canvas.elementHandle()
   const filter=await search.elementHandle()
@@ -340,7 +331,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   for(const [width,height,layout] of [[390,444,'browse'],[390,700,'browse'],[1280,800,'split']] as const){
     await page.setViewportSize({width,height})
     await mode(layout)
-    await usable()
+    await filterWidth(search)
     assert.ok(await search.evaluate((n,prior)=>n===prior && document.activeElement===n &&
       n instanceof HTMLInputElement && n.selectionStart===1 && n.selectionEnd===3,filter))
     assert.equal(await search.inputValue(),'cap')
@@ -377,7 +368,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await page.keyboard.press('Escape')
   await mode('browse')
   const narrow=await widthCheck()
-  const writingNarrow=await usable()
+  const writingNarrow=await filterWidth(search)
   const active=await visible()
   assert.equal(active.name,'羽毛帽')
   assert.ok(active.hit,JSON.stringify(active))
@@ -403,6 +394,24 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   assert.ok(returned.hit,JSON.stringify(returned))
   assert.deepEqual(await data(),values)
   report('Store: top-edge result still focused and hittable after rotation, Escape and rail reflow')
+  await checkFilterResize(page,search)
+  const writingSmall=await filterWidth(search)
+  await widthCheck()
+  await feather.tap()
+  await mode('sheet')
+  await page.setViewportSize({width:320,height:250})
+  await page.locator('[data-swn-return]').tap()
+  await mode('browse')
+  for(const height of [250,480]){
+    await page.setViewportSize({width:320,height})
+    const focus=await visible()
+    assert.equal(focus.name,'羽毛帽')
+    assert.ok(focus.hit,JSON.stringify(focus))
+    assert.equal(await search.inputValue(),'cap')
+  }
+  assert.deepEqual(await data(),values)
+  report('Store: filter and clear button reachable at 390×348 and 320×250, 320 px input content '+writingSmall+'; detail return and expansion retained selection')
+  await page.setViewportSize({width:390,height:700})
   await feather.tap()
   await mode('sheet')
   const trial=detail.locator('.try-button').filter({hasText:/试穿\s*$/})

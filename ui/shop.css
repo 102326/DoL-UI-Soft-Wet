@@ -3,6 +3,12 @@
 #story:has(> #passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within) {
   transition:margin-left 0s
 }
+/* A short viewport moves the folded bar from the bottom to the left.
+   It is already closed. Sliding it over the active filter blocks taps. */
+body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
+  > #ui-bar[data-sw-next].stowed:not([data-swn-overview]) {
+  transition:left 0s
+}
 /* Only the recognised native department. Preserve item swatches, icons, status
    colours, disabled actions and the game's own aperture around the canvas. */
 #passages[data-sw-next] #clothes-list[data-swn-shop] {
@@ -26,15 +32,19 @@
     width:100%;min-width:0;padding:0;margin:0 0 12px;
   }
   & > .optionsBar .searchGroup {
-    display:flex;align-items:center;gap:8px;flex:1 1 17rem;
+    display:flex;align-items:flex-end;gap:8px;flex:1 1 17rem;
     max-width:100%;min-width:0;width:auto;box-sizing:border-box;
   }
   & > .optionsBar .searchBar {
-    display:flex;align-items:center;gap:8px;flex:1;
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1;
     min-width:0;max-width:100%;box-sizing:border-box;white-space:nowrap;
   }
-  & > .optionsBar .searchBar input {width:auto;min-width:3em;flex:1 1 0}
-  & > .optionsBar .searchGroup > button {width:auto;min-width:44px;flex:none}
+  /* Let the label move above the input when shortcut numbers take space. */
+  & > .optionsBar .searchBar input {width:auto;min-width:3em;flex:1 1 7em}
+  & > .optionsBar .searchGroup > button {
+    width:auto;min-width:44px;max-width:50%;flex:none;
+    white-space:normal;overflow-wrap:anywhere
+  }
   & > .optionsBar .itemsPerPageLabel {
     display:flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%;white-space:normal
   }
