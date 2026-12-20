@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {swipeTabs} from './input-check.mts'
+import {checkInstalledMods} from './modhub-list.mts'
 
 const labels={
   characteristics:/^(CHARACTERISTICS|属性|屬性)$/i,
@@ -287,7 +288,13 @@ export async function checkModHubSwipe(p:Page){
   await panel.locator('button.customOverlayClose').tap()
   await finishModHub(p,entry)
   assert.ok(await hit(),'The focused ModHub entry is offscreen')
+  await entry.tap()
+  const management=await checkInstalledMods(panel)
+  await panel.locator('button.customOverlayClose').tap()
+  await finishModHub(p,entry)
+  assert.ok(await hit(),'The manager did not return to a visible entry')
   await p.setViewportSize({width:1280,height:800})
+  return management
 }
 
 // Only the official ModHub package in the opt-in Thalia session. Do not

@@ -557,8 +557,9 @@ try{
     check('MapleBirch native controls after closing ModHub')
     check('ModHub: Start and Start2, native management, help, descriptions, close and return focus')
     await enterStore(p,'start2')
-    await checkModHubSwipe(p)
+    const management=await checkModHubSwipe(p)
     check('ModHub: horizontal tab swipes at 320×480, Help tap and return to the visible drawer entry')
+    check('ModHub: installed mods '+management.count+' to one and back, '+management.swipes+' vertical swipes, last row visible, same order and no extra clicks')
     await freshTab()
     // With 2.0.4 the first run can differ from the persisted order.
     // Check both real sequences, never sort the observation to match.
