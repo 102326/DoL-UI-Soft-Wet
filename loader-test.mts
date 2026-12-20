@@ -18,6 +18,7 @@ import { checkCheats, checkPatches } from './review/layout/cheats.mts'
 import { checkDeadwood } from './review/layout/deadwood.mts'
 import { mixedProfile, mixedWithdrawal } from './review/layout/ecology.mts'
 import { checkModHubImport } from './review/layout/modhub-import.mts'
+import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -33,7 +34,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--visual',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -52,6 +53,7 @@ const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
 const deadwoodTest=scenario==='deadwood'
 const ecologyTest=scenario==='ecology'
+const visualTest=scenario==='visual'
 const upgradeTest=scenario==='upgrade'
 const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||ecologyTest||upgradeTest
 const layoutTest=scenario==='layout'
@@ -86,7 +88,7 @@ const partners=new Map([
     scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest?[hub]:[]),...(importTest||avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
+for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
   assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
   files.set(name,realpathSync(file))
@@ -678,6 +680,11 @@ try{
     },check)
   }
   else if(upgradeTest)await upgrade()
+  else if(visualTest){
+    await install([hub,ui])
+    await start([hub,ui])
+    await checkTitleAppearance(p,check)
+  }
   else if(importTest){
     await install([hub,ui])
     await start([hub,ui])

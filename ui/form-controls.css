@@ -12,7 +12,7 @@
     }
     & small {font-size:13px;color:var(--swn-muted);letter-spacing:0;margin-left:4px}
     &:focus-within output,&:active output {color:var(--swn-accent)}
-    & .step {padding:0;color:#cdd1d5;touch-action:manipulation}
+    & .step {padding:0;color:var(--swn-ink);touch-action:manipulation}
     & .step:disabled {opacity:.3}
     & .step svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round}
     &:has(input:disabled) :is(label,output,.track) {opacity:.46;cursor:default}
@@ -48,15 +48,15 @@
     font-size:15px;min-height:68px;gap:12px;border-top:1px solid var(--swn-rule);
     & input {
       flex:none;appearance:none;cursor:inherit;margin:0;width:47px;height:24px;border-radius:3px;
-      border:1px solid #ffffff66;padding:3px;background:#12151999;
+      border:1px solid var(--swn-stroke);padding:3px;background:var(--swn-well);
     }
-    & input::before {content:'';display:block;width:13px;height:16px;border-radius:1px;background:#c3c7cb}
+    & input::before {content:'';display:block;width:13px;height:16px;border-radius:1px;background:var(--swn-secondary)}
     & input:checked {border-color:var(--swn-accent);background:var(--swn-tint)}
     & input:checked::before {margin-inline-start:auto;background:var(--swn-accent)}
   }
   & .segments {
     display:flex;min-width:0;gap:2px;padding:2px;
-    border:1px solid #ffffff26;border-radius:6px;background:#07090b63;box-shadow:inset 0 1px 4px #0003;
+    border:1px solid var(--swn-stroke);border-radius:6px;background:var(--swn-well);box-shadow:inset 0 1px 4px #0003;
     & label {
       position:relative;flex:1;display:grid;place-items:center;min-width:44px;min-height:44px;
       padding-inline:12px;cursor:pointer;border-radius:4px;white-space:nowrap;

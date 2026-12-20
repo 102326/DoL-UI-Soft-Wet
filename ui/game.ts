@@ -23,6 +23,7 @@ import overlayCss from './native-overlays.css?inline'
 import mapleCss from './maplebirch.css?inline'
 import cheatCss from './cheat.css?inline'
 import deadwoodCss from './deadwood.css?inline'
+import nativeControls from './native-controls.css?inline'
 
 declare const __NEXT_BUILD__: string
 interface PageAdapter {
@@ -55,7 +56,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss+nativeControls
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     const faceRule=document.createElement('style')
@@ -66,7 +67,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
       const tokens=Object.entries(material(p)).map(([name,value])=>name+':'+value).join(';')
       railVars.textContent=`#ui-bar[data-sw-next],#passages[data-sw-next]{
-        ${tokens}; --swn-button:${p.controls}%; --swn-ink:var(--swn-text);
+        ${tokens}; --swn-action:${p.controls/100}rem; --swn-ink:var(--swn-text);
       }`
     }))
     undo.push(store.subscribe(['palette','accent'],p=>{

@@ -1,25 +1,4 @@
 /* Scope every rule to verified native roots or the one button we own. */
-/* Ink wells for known text and single-choice inputs. Honour native menus,
-   colour overrides and other participants' controls. */
-#passages[data-sw-next] :is(
-  #clothes-list[data-swn-shop] > .optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox,
-  #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
-  #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
-  :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] > #listoutfits > label > select
-):not([multiple],[size],[data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
-  box-sizing:border-box;min-height:44px;max-width:100%;margin:0;padding:6px 12px;
-  font-size:var(--swn-action);border:1px solid #ffffff26;border-radius:6px;color-scheme:dark;
-  color:#ececea;background-color:#07090b63;box-shadow:inset 0 1px 4px #0003;
-  &::placeholder {color:#b4b7bc}
-  &:focus {border-color:var(--swn-accent);outline:1px solid var(--swn-accent);outline-offset:0}
-}
-/* The native 15em minimum plus padding can exceed the title column. */
-@media (max-width:870px) {
-  #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #settingsExit >
-  input#textbox-savename.macro-textbox[type="text"]:not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
-    box-sizing:border-box;min-width:0;max-width:100%;
-  }
-}
 /* Only scale the middle zone when MapleBirch splits the passage. Never
    apply the percentage to both the parent and the text inside it. */
 #story > #passages[data-sw-next] > .passage:where(:not(:has(> #passage-content))),
@@ -98,16 +77,33 @@
   }
 }
 #ui-bar[data-sw-next] #story-title {font-size:1.2em;font-weight:600;letter-spacing:.01em}
-#ui-bar[data-sw-next] #overlayButtons :is(button.link-internal.macro-button),
-#ui-bar[data-sw-next] #startCaption button.link-internal.macro-button,
-#ui-bar #sw-next-settings {
-  min-height:44px;font-size:var(--swn-button);border-radius:12px;
-  background-color:#ffffff07;border:1px solid #e1ebff1b;
+/* The Host also supplies entries while playing. Use their native inset
+   for both the full row and split rows; don't resize extension entries. */
+#ui-bar[data-sw-next] {
+  & #sw-next-settings {
+    display:block;box-sizing:border-box;width:calc(100% - 16px);margin:6px auto;
+  }
+  & :is(#startCaption,#overlayButtons):not([data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner])) {
+    & > button.link-internal.macro-button:not([data-sf-owner],[data-sw-owner]),
+    & > .sidebarButtonSplit:has(> button.link-internal.macro-button):not(:has([data-sf-owner],[data-sw-owner])),
+    & > .modhub-sidebar-entry > button.link-internal.macro-button {
+      box-sizing:border-box;width:calc(100% - 16px);margin-inline:auto;
+    }
+    & > .sidebarButtonSplit:has(> button.link-internal.macro-button):not(:has([data-sf-owner],[data-sw-owner])) {
+      gap:6px;
+      & > button.link-internal.macro-button {flex:1;min-width:0}
+    }
+    & > br:has(+ br + .modhub-sidebar-entry),& > br + br:has(+ .modhub-sidebar-entry) {display:none}
+    & > .modhub-sidebar-entry {display:block;width:100%}
+  }
+  & #startCaption:not(:has([data-sf-owner],[data-sw-owner])) > .sidebarButtonSplit {margin-block:6px}
+  /* Grid gap already separates the rows. Double margins force the
+     settings entry off screen and displace a handle docked on the left. */
+  & #overlayButtons:has(> .sidebarButtonSplit > button.link-internal.macro-button):has(> br,> .modhub-sidebar-entry):not(
+    [hidden],.hidden,[data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner]),
+    :has(> :not(button.link-internal.macro-button,.sidebarButtonSplit,br,.modhub-sidebar-entry))
+  ) {
+    display:grid;gap:6px;
+    & > .sidebarButtonSplit:empty,& > br {display:none}
+  }
 }
-#ui-bar #sw-next-settings {
-  display:block;box-sizing:border-box;width:calc(100% - 16px);margin:6px auto;
-  font-family:system-ui,sans-serif;cursor:pointer;letter-spacing:.025em;
-  color:var(--swn-accent);background:color-mix(in srgb,var(--swn-accent) 11%, transparent);
-}
-#ui-bar #sw-next-settings:hover {border-color:var(--swn-accent)}
-#ui-bar #sw-next-settings:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}

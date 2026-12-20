@@ -18,6 +18,16 @@ export function material(p: Readonly<Pick<Preferences,typeof materialFields[numb
     '--swn-text':colors.ink,
     '--swn-secondary':colors.muted,
     '--swn-accent': accents[p.accent][1],
+    '--swn-control-font':'system-ui,"Microsoft YaHei",sans-serif',
+    '--swn-control-radius':'10px',
+    '--swn-control':'color-mix(in srgb,var(--swn-raised) 94%,var(--swn-text))',
+    '--swn-stroke':'color-mix(in srgb,var(--swn-secondary) 35%,var(--swn-raised))',
+    '--swn-current':'color-mix(in srgb,var(--swn-accent) 14%,var(--swn-raised))',
+    '--swn-emphasis':'color-mix(in srgb,var(--swn-accent) 68%,var(--swn-raised))',
+    '--swn-hover':'color-mix(in srgb,var(--swn-raised) 87%,var(--swn-text))',
+    '--swn-pressed':'color-mix(in srgb,var(--swn-accent) 23%,var(--swn-raised))',
+    '--swn-danger':'#ffb0a8',
+    '--swn-primary-text':'#16181a',
     '--swn-density': String(p.glass ? .97 - p.clarity * .006 : 1),
     '--swn-blur': p.glass ? 'blur(26px) saturate(.86)' : 'none'
   }
