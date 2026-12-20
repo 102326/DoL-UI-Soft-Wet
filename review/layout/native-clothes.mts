@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {checkFittingRow,checkWardrobeResize} from './wardrobe-edges.mts'
 import {checkFilterResize,filterWidth,swipeUp} from './input-check.mts'
 import {checkFilterBand,checkFilterViewport} from './filter-viewport.mts'
+import {checkDepartmentNavigation} from './shop-navigation.mts'
 
 type Game=Window & {SugarCube:{
   Engine:{play:(name:string)=>unknown}
@@ -529,4 +530,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   assert.equal(await page.locator('[data-swn-return],:popover-open,[data-swn-shop],.error').count(),0)
   assert.equal(await page.locator('#ui-bar').evaluate(el=>el.hasAttribute('inert')),false)
   report('Store: one new-game buy-and-wear, balance 500 to 0, original item hit after shortcut renumbering, department exit')
+  await checkDepartmentNavigation(page,root)
+  assert.deepEqual(await data(),bought)
+  report('Store: department entry at 390 and 320 px, first result visible, tap, Enter and numbered shortcuts return to the original link, including the last department after numbering')
 }

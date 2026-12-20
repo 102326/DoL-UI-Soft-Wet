@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 import {checkFilterViewport,checkShortResults} from './filter-viewport.mts'
+import {checkDepartmentGuards} from './shop-navigation.mts'
 
 const stress=process.argv.includes('--input-stress')
 
@@ -159,6 +160,7 @@ export async function checkShopTaps(page:Page,url:string){
   console.log('PASS shop keyboard: overlay, visual viewport, zoom, selection, zero and one result, direct tap and release')
   console.log('PASS shop filter: short viewport, selection, numbered clear button and 140% controls')
   await checkDenseShop(page,url)
+  await checkDepartmentGuards(page,url)
 }
 
 export function filterWidth(search:Locator){

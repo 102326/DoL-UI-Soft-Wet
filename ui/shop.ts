@@ -18,11 +18,12 @@ function returnsToList(){
 }
 
 const link='.clothing-name > a.link-internal.macro-link[role=link]'
+const shortcut=/^\((?:(?:Shift|Ctrl|Alt) \+ )?\d\)\s+/
 // The first numbering pass prepends a text node. Renumbering can merge
 // the shortcut with the name. Only compare plain native item labels.
 function label(el:HTMLElement){
   const text=el.textContent.trim()
-  return el.childElementCount ? text : text.replace(/^\((?:(?:Shift|Ctrl|Alt) \+ )?\d\)\s+/,'')
+  return el.childElementCount ? text : text.replace(shortcut,'')
 }
 function locationOf(row:HTMLElement,search:string){
   const page=row.parentElement
@@ -30,6 +31,25 @@ function locationOf(row:HTMLElement,search:string){
   if(!name || !page?.matches('#shop-list-pages > .clothing-shop-page:not(.hidden)'))return
   return {search,name:label(name),page:page.className,index:[...page.children].indexOf(row),
     top:row.getBoundingClientRect().top,scroll:window.scrollY}
+}
+
+// A native department link replaces the contents of the current shop.
+// Numbering can change, so retain the order and plain labels, not the nodes.
+const departments=':scope > a.link-internal.macro-link[role=link]:not([data-passage])'
+function departmentAt(root:HTMLElement,target:Element){
+  const links=[...root.querySelectorAll<HTMLAnchorElement>(departments)]
+  const index=links.findIndex(a=>a===target)
+  const link=links[index]
+  if(!link || link.childElementCount || link.matches('[aria-disabled=true]') || !link.getClientRects().length)return
+  const names=links.map(label)
+  if(!names[index] || names.filter(name=>name===names[index]).length!==1)return
+  return {index,names,top:link.getBoundingClientRect().top,numbered:shortcut.test(link.textContent.trim())}
+}
+type Department=NonNullable<ReturnType<typeof departmentAt>>
+function departmentLink(root:HTMLElement,spot:Department){
+  const links=[...root.querySelectorAll<HTMLAnchorElement>(departments)]
+  if(links.length!==spot.names.length || links[spot.index]?.childElementCount || links.some((a,i)=>label(a)!==spot.names[i]))return
+  return links[spot.index]
 }
 
 function match(root:HTMLElement){
@@ -71,6 +91,8 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   let view:View|undefined
   let lane:GripLane|undefined
   let choice:ReturnType<typeof locationOf>
+  let opening:Department|undefined, origin:Department|undefined
+  let retryReturn:(()=>void)|undefined
   let current:HTMLElement|undefined
   let closeSheet:(()=>void)|undefined
   let yielded:HTMLElement|undefined
@@ -91,6 +113,52 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }
   function bottomEdge(){
     return rail.matches('[data-swn-overview="sheet"].stowed') ? Math.min(innerHeight,rail.getBoundingClientRect().top) : innerHeight
+  }
+  function available(link:HTMLElement){
+    return ownsPage() && root.contains(link) && !link.closest('[hidden],[inert],[aria-disabled=true]') &&
+      link.getClientRects().length>0 && getComputedStyle(link).visibility==='visible'
+  }
+  function focusShopLink(link:HTMLElement,box:HTMLElement,previousTop?:number){
+    if(document.activeElement!==document.body || !available(link))return
+    const r=box.getBoundingClientRect()
+    const limit=bottomEdge()-r.height-8
+    const top=Math.max(8,Math.min(previousTop??8,limit))
+    // A department can inherit the old menu's scroll offset. Only move
+    // its header if clipped. A return targets the original link position.
+    if(r.top<0 || r.top>limit || previousTop!==undefined){
+      window.scrollBy({top:r.top-top,behavior:'instant'})
+    }
+    link.focus({preventScroll:true})
+    if(document.activeElement===link && !signal.aborted)return top
+  }
+  function stopRetry(){
+    if(!retryReturn)return
+    retryReturn=undefined
+    resize.unobserve(root)
+  }
+  function restoreDepartment(spot:Department){
+    const link=departmentLink(root,spot)
+    if(!link)return
+    const top=focusShopLink(link,link,spot.top)
+    if(top===undefined || !spot.numbered)return
+    // Shortcuts can wrap earlier lines. On Android they may already be
+    // present while the menu is still too short to scroll to the last link.
+    if(shortcut.test(link.textContent.trim())){
+      if(Math.abs(link.getBoundingClientRect().top-top)<1)return
+      resize.observe(root)
+    }else observer.observe(link,{childList:true,characterData:true,subtree:true})
+    const scroll=window.scrollY,width=innerWidth,height=innerHeight
+    retryReturn=()=>{
+      if(document.activeElement!==link || scroll!==window.scrollY || width!==innerWidth || height!==innerHeight ||
+        !shortcut.test(link.textContent.trim()) || !available(link) || departmentLink(root,spot)!==link)return stopRetry()
+      const delta=link.getBoundingClientRect().top-top
+      if(delta>document.documentElement.scrollHeight-height-scroll+1){
+        resize.observe(root)
+        return
+      }
+      stopRetry()
+      if(Math.abs(delta)>=1)window.scrollBy({top:delta,behavior:'instant'})
+    }
   }
   const nav:Navigator & {virtualKeyboard?:EventTarget & {boundingRect:DOMRectReadOnly}}=navigator
   const keyboard=nav.virtualKeyboard
@@ -215,13 +283,14 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     revealFilter()
   }
 
-  const resize=new ResizeObserver(()=>layout())
+  const resize=new ResizeObserver(()=>{if(view)layout();else retryReturn?.()})
   const observer=new MutationObserver(sync)
   function sync(){
     if(signal.aborted)return
     observer.disconnect()
     observer.observe(root,{childList:true})
     const next=match(root)
+    if(next)stopRetry()
     const changed=view?.pages!==next?.pages
     if(changed){
       lane?.clear()
@@ -240,8 +309,20 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       reset()
       if(next){resize.observe(next.list);resize.observe(rail)}
     }
+    const entered=!view && next && opening
+    if(entered){origin=entered;opening=undefined}
     view=next
-    if(!next){motion.stop();choice=undefined;pending=returning=false;if(changed)layoutChanged();return}
+    if(!next){
+      const spot=returning && origin
+      motion.stop()
+      choice=undefined
+      origin=undefined
+      pending=returning=false
+      if(changed)layoutChanged()
+      if(spot)restoreDepartment(spot)
+      else retryReturn?.()
+      return
+    }
     const {list,detail}=next
     const target=item(next)
     if(!target)choice=undefined
@@ -267,13 +348,24 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     pending=returning=false
     observer.observe(list,{childList:true})
     observer.observe(detail,{childList:true})
+    if(entered && list.dataset.swnShop==='browse' && next.back.parentElement){
+      focusShopLink(next.back,next.back.parentElement)
+    }
   }
 
-  root.addEventListener('click',e=>{
-    if(!view || !(e.target instanceof Element))return
-    if(view.back.parentElement?.contains(e.target)){
+  function activate(e:MouseEvent|KeyboardEvent){
+    if(!(e.target instanceof Element))return
+    // Enter can replace the menu directly on keydown. A numbered shortcut
+    // calls the native anchor's click(), so its click is not trusted.
+    if(e instanceof KeyboardEvent && (e.isComposing || e.repeat || (e.key!=='Enter' && e.key!==' ')))return
+    if(!view){
+      if(root.querySelector(':scope > #clothes-list'))return
+      opening=departmentAt(root,e.target)
+      if(!opening)return
+    }else if(view.back.parentElement?.contains(e.target)){
       returning=true
     }else{
+      if(e instanceof KeyboardEvent)return
       const row=e.target.closest<HTMLElement>('.clothing-item.div-link')
       if(!row || !view.pages.contains(row))return
       choice=locationOf(row,view.input.value)
@@ -281,8 +373,11 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     }
     // A cancelled action must not turn a later redraw into a return.
     cancelAnimationFrame(expire)
-    expire=requestAnimationFrame(()=>{pending=returning=false})
-  },{capture:true,signal})
+    expire=requestAnimationFrame(()=>{opening=undefined;pending=returning=false})
+  }
+  root.addEventListener('click',activate,{capture:true,signal})
+  root.addEventListener('keydown',activate,{capture:true,signal})
+  root.addEventListener('focusout',stopRetry,{capture:true,signal})
   return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
     events.abort()
     cancelAnimationFrame(expire)
