@@ -8,8 +8,43 @@ async function point(item:Locator){
   return item.evaluate(el=>{
     const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
     const hit=el.contains(document.elementFromPoint(x,y))
-    return {x,y,hit,top:r.top,bottom:r.bottom}
+    return {x,y,hit,top:r.top,bottom:r.bottom,width:r.width,height:r.height}
   })
+}
+
+// Check the original buttons only. Never exercise a destructive row action.
+async function targets(items:Locator){
+  const boxes=await items.evaluateAll(ns=>ns.map(n=>{
+    const r=n.getBoundingClientRect()
+    const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+    return {name:n.id||n.className,width:r.width,height:r.height,
+      hit:n.contains(hit)||n.matches(':disabled'),spill:n.scrollWidth-n.clientWidth}
+  }))
+  assert.ok(boxes.length)
+  for(const b of boxes)assert.ok(b.width>=44 && b.height>=44 && b.hit && b.spill<=1,JSON.stringify(b))
+}
+
+async function tools(panel:Locator){
+  const page=panel.page()
+  const button=panel.locator('#modHubManagerToolsBtn')
+  const menu=page.locator('body > #modHubManagerToolsMenu')
+  await targets(button)
+  await button.tap()
+  await menu.waitFor()
+  await targets(menu.locator('button:visible'))
+  assert.ok(await menu.locator('.modhub-manager-tool-action').first().evaluate(n=>n.matches(':focus')))
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await menu.locator('button.modhub-manager-tool-pin:focus').count(),1)
+  await page.keyboard.press('Escape')
+  await menu.waitFor({state:'hidden'})
+  assert.ok(await button.evaluate(n=>n.matches(':focus')))
+  await page.keyboard.press('ArrowUp')
+  await menu.waitFor()
+  assert.ok(await menu.locator('.modhub-manager-tool-action').last().evaluate(n=>n.matches(':focus')))
+  await page.keyboard.press('Escape')
+  await menu.waitFor({state:'hidden'})
+  assert.ok(await button.evaluate(n=>n.matches(':focus')))
+  assert.ok((await point(button)).hit)
 }
 
 async function advance(area:Locator){
@@ -42,6 +77,13 @@ export async function checkInstalledMods(panel:Locator){
   await rows.filter({hasText:'SoftWetNext'}).waitFor()
   const original=await entries()
   assert.ok(original.length>1)
+  await tools(panel)
+  assert.equal(await rows.locator('.modhub-item-title').count(),original.length)
+  assert.ok(await rows.evaluateAll(ns=>ns.every(n=>{
+    const text=n.querySelectorAll('.modhub-item-title,.modhub-item-desc')
+    return text.length===2 && [...text].every(t=>t.textContent?.trim() &&
+      t.clientHeight && t.scrollHeight<=t.clientHeight+1 && t.scrollWidth<=t.clientWidth+1)
+  })),'A mod name or its status is clipped')
   const scroll=await page.evaluate(()=>scrollY)
   const clicks=await panel.evaluateHandle(n=>{
     const log:string[]=[]
@@ -67,6 +109,8 @@ export async function checkInstalledMods(panel:Locator){
       }
     }
     const input=await reveal(field)
+    assert.ok(input.height>=44 && input.width>=44)
+    await targets(area.locator('#modHubBatchToggleBtn'))
     await page.touchscreen.tap(input.x,input.y)
     assert.ok(await field.evaluate(n=>document.activeElement===n))
     await page.keyboard.insertText('SoftWetNext')
@@ -75,11 +119,15 @@ export async function checkInstalledMods(panel:Locator){
     assert.match((await entries())[0]!,/SoftWetNext/)
     assert.equal(await field.inputValue(),'SoftWetNext')
     const reset=await point(clear)
-    assert.ok(reset.hit,'Search clear control is covered')
+    await targets(clear)
     await page.touchscreen.tap(reset.x,reset.y)
     await rows.nth(original.length-1).waitFor()
     assert.equal(await field.inputValue(),'')
     await reveal(rows.last())
+    const actions=rows.last().locator('.modhub-btn-group > button:visible')
+    assert.ok(await actions.count()>=4)
+    await targets(actions)
+    await targets(rows.last().locator('.modhub-drag-handle'))
     assert.ok(swipes>1)
     assert.deepEqual(await entries(),original)
     assert.deepEqual(await clicks.evaluate(c=>c.log),['modHubManagerSearch','modHubManagerSearchClear'])

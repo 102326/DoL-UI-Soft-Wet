@@ -91,7 +91,7 @@
     & > #overlayTabs.tab.modhub-modloader-tabs {
       background:transparent!important;
       & > button.modhub-core-tab {
-        min-height:44px;border-radius:10px;
+        min-height:44px!important;border-radius:10px;
         &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
         &.tab-selected {background:color-mix(in srgb,var(--swn-accent) 13%,transparent)!important;color:var(--swn-accent)!important}
       }
@@ -99,6 +99,46 @@
     & > button.customOverlayClose {
       flex-basis:44px!important;min-width:44px!important;width:44px!important;min-height:44px!important
     }
+  }
+}
+
+/* In the mobile manager the two reorder buttons share a line with
+   disable and delete. Grow the actual buttons, never their hit regions.
+   Leave the file picker, busy states and drag gestures under ModHub's control. */
+@media (max-width:870px), (any-pointer:coarse) {
+  #passages[data-sw-next][data-swn-window=modloader] #customOverlay[data-overlay=modloader]
+  > #customOverlayContent #modHubModManageContainer > #modHubManagerControls.modhub-manager-controls {
+    & .modhub-manager-preferences :is(.modhub-language-toggle,.modhub-safemode-label,.modhub-language-option),
+    & .modhub-sticky-toolbar button,
+    & .modhub-section-summary,
+    & .modhub-manager-search-row :is(#modHubManagerSearch,#modHubManagerSearchClear,#modHubBatchToggleBtn),
+    & .modhub-batch-actions button,
+    & .modhub-list > li.modhub-item > .modhub-btn-group > button {
+      box-sizing:border-box;min-width:44px!important;min-height:44px!important
+    }
+    & .modhub-manager-search-field > #modHubManagerSearch {padding-inline-end:48px}
+    & .modhub-list > li.modhub-item {
+      & > .modhub-item-info .modhub-item-main {min-width:0;overflow-wrap:anywhere}
+      & > .modhub-item-info > .modhub-drag-handle {
+        box-sizing:border-box;min-width:44px;min-height:44px;line-height:44px;text-align:center;padding:0
+      }
+      & > .modhub-btn-group {
+        flex-wrap:wrap;
+        & > button {height:auto!important;white-space:normal!important;overflow-wrap:anywhere}
+      }
+    }
+  }
+}
+
+/* ModHub measures a hidden popup in body, reveals it, then immediately
+   focuses the first or last command. A visibility transition loses focus. */
+body:has(#passages[data-sw-next][data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu])
+> #modHubManagerToolsMenu.modhub-manager-tools-menu[role=menu]:not([hidden]) {
+  &, & > .modhub-manager-tool-row, & > .modhub-manager-tool-row > button {
+    transition-property:background-color,color,border-color
+  }
+  @media (max-width:870px), (any-pointer:coarse) {
+    & > .modhub-manager-tool-row > button {box-sizing:border-box;min-width:44px;min-height:44px}
   }
 }
 

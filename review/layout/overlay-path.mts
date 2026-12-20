@@ -275,7 +275,7 @@ export async function checkModHubSwipe(p:Page){
       const tab=n.getBoundingClientRect(),strip=n.parentElement!.getBoundingClientRect()
       const l=Math.max(tab.left,strip.left),r=Math.min(tab.right,strip.right)
       const x=(l+r)/2,y=tab.top+tab.height/2
-      return r-l>=44 && n.contains(document.elementFromPoint(x,y))?{x,y}:null
+        return r-l>=44 && tab.height>=44 && n.contains(document.elementFromPoint(x,y))?{x,y}:null
     })
     assert.ok(point,'Help must be reachable after a left swipe')
     await p.touchscreen.tap(point.x,point.y)
