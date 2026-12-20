@@ -4,6 +4,14 @@
   #ui-bar[data-sw-next] button:is(#sw-next-settings,#sf-choose),
   #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > button.link-internal.macro-button,
   #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > :is(.sidebarButtonSplit,.modhub-sidebar-entry) > button.link-internal.macro-button,
+  #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar > .searchGroup > button.link-internal.macro-button,
+  #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button,
+  #passages[data-sw-next] [data-swn-wardrobe] > #listoutfits > .outfitContainer > button.link-internal.macro-button,
+  #passages[data-sw-next] [data-swn-wardrobe] > #wardrobeList >
+    #textbox-deadwoodrebloomswardrobe-search + button.link-internal.macro-button,
+  #passages[data-sw-next] [data-swn-round-summary] > button,
+  #passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > #passage-content >
+    div.justify-content-end > button.btn.btn-info.btn-icon:only-child,
   #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #startOptions > .containerStart >
     :is(#startSelectionDefault,#startSelectionCustom,#startSelectionRandom) > :is(.buttonStart,.buttonStartSelected) > button.link-internal.macro-button,
   #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #startOptions > .containerStart >
@@ -35,6 +43,10 @@
   transition:background-color 100ms,border-color 100ms,color 100ms;
   /* The standalone Host supplies its own inline radius. */
   &:is(#sw-next-settings,#sf-choose) {color:var(--swn-accent);border-radius:var(--swn-control-radius)!important}
+  &:is([data-swn-wardrobe-tools] > button:first-child,[data-swn-round-summary] > button) {color:var(--swn-accent)}
+  &:is(.btn.btn-info.btn-icon) {min-width:44px;padding:8px}
+  &:is(#wardrobeList > button) {min-width:44px;margin:4px 0}
+  &:is(.outfitContainer > button) {min-width:0;padding-inline:6px}
   &:is(#overlayTabs > *) {padding-inline:9px}
   &:is(.settings-intro > input[type=button],#customOverlayContent > input[type=button]) {margin-block:4px}
   &:is(#saveList button) {min-width:44px;padding-inline:7px}
@@ -86,6 +98,8 @@
   #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
   #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
   :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] > #listoutfits > label > select,
+  [data-swn-wardrobe] > #wardrobeList > input#textbox-deadwoodrebloomswardrobe-search.macro-textbox,
+  #passage-possessed-fight:has([data-swn-round-summary]) #askDifficulty > select#listbox-askaction.macro-listbox,
   #passage-start:not(.passage-out) #settingsStart > #settingsExit > input#textbox-savename.macro-textbox[type=text],
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox,
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > #featsPointsMenu > select#listbox--upgradenameid,
@@ -109,6 +123,7 @@
   &:focus {border-color:var(--swn-accent);outline:2px solid var(--swn-accent);outline-offset:0}
   &:disabled {opacity:.58}
   &:is(#textbox-savename) {width:min(260px,100%)}
+  &:is(#textbox-deadwoodrebloomswardrobe-search) {width:100%}
   &:is(textarea) {display:block;width:100%;resize:vertical;overflow-wrap:anywhere}
   &:is(#pageNum,#pageLen) {width:4.6em;padding-inline:6px}
   &:is(#saveImport) {
@@ -196,6 +211,9 @@
 }
 
 #passages[data-sw-next] :is(
+  [data-swn-wardrobe] > #listoutfits > label:has(> input.macro-radiobutton[id^=radiobutton-delete-outfit-]),
+  [data-swn-wardrobe] > #wardrobeList > label:has(> input.macro-radiobutton[id^=radiobutton-wardrobeoption-]),
+  [data-swn-wardrobe] > #wardrobeList > label:has(> input#checkbox-wardroberepeat),
   [data-swn-window=journal] #customOverlayContent > #journalNotesTextarea > label:has(> #checkbox-optionsnotesautosave),
   [data-swn-window=statistics] #customOverlayContent > #spoilerWarning > label:has(> #checkbox-optionsskipstatisticsconfirmation),
   [data-swn-window=feats] #customOverlayContent:has(> #featTypes):has(> #featSort) > label:has(> input[type=checkbox]),

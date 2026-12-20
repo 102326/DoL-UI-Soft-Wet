@@ -11,14 +11,20 @@
     min-height:44px;min-width:44px;max-width:100%;box-sizing:border-box;
     margin-block:5px;padding:max(6px,calc(21px - .75em)) 12px;
     font-size:var(--swn-action);line-height:1.5;overflow-wrap:anywhere;
-    border:1px solid #dce7ff1c;border-radius:12px;background-color:#ffffff05
+    border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+    background-color:var(--swn-control);
+    @media (hover:hover) {&:hover {border-color:var(--swn-accent);background-color:var(--swn-hover)}}
+    &:active {background-color:var(--swn-pressed)}
   }
   & label[data-swn-round-option] {
     cursor:pointer;
-    & input[type=radio] {margin:0 .75em 0 0;accent-color:var(--swn-accent);vertical-align:middle}
+    & input[type=radio] {
+      width:18px;height:18px;margin:0 .6em 0 0;vertical-align:middle;
+      color-scheme:dark;accent-color:var(--swn-accent)
+    }
     &:has(:checked) {
-      border-color:color-mix(in srgb,var(--swn-accent) 56%,transparent);
-      background-color:color-mix(in srgb,var(--swn-accent) 11%,transparent)
+      border-color:var(--swn-emphasis);background-color:var(--swn-current);
+      box-shadow:inset 3px 0 var(--swn-accent)
     }
     &:has(:disabled,[aria-disabled=true]),&[aria-disabled=true] {
       border-style:dashed;background-color:transparent;cursor:default
@@ -27,20 +33,35 @@
   }
   & a[data-swn-round-next] {
     text-align:center;text-decoration:none;
-    &:not([aria-disabled=true]) {background-color:color-mix(in srgb,var(--swn-accent) 17%,transparent);font-weight:600}
+    font-family:var(--swn-control-font);
+    /* Keep special round signals such as the original highlighted link. */
+    &:not([aria-disabled=true]) {background-color:var(--swn-current);border-color:var(--swn-emphasis);font-weight:600}
+    @media (hover:hover) {&:not([aria-disabled=true]):hover {border-color:var(--swn-accent)}}
+    &:not([aria-disabled=true]):active {background-color:var(--swn-pressed)}
     &[aria-disabled=true] {border-style:dashed}
   }
   & [data-swn-round-summary] {
     display:flex;align-items:center;gap:10px;justify-content:space-between;
     margin-block:10px 6px;padding-inline-start:2px;font-size:var(--swn-action);line-height:1.5;
     & span {min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
-    & button {
-      flex:none;color:var(--swn-accent);font:inherit;cursor:pointer;min-height:44px;
-      border-radius:12px;border:1px solid #dce7ff1c;padding:5px 12px;background:#ffffff05
-    }
-    & button:disabled {opacity:.5;cursor:default}
+    & button {flex:none}
   }
   & :is([data-swn-round-summary] button,a[data-swn-round-next]):focus-visible {
     outline:2px solid var(--swn-accent);outline-offset:-3px
+  }
+}
+
+/* The five preview cells in the single-column combat grid otherwise
+   demand 325px, even when only 256px remain beside the folded rail.
+   Scale only the square thumbnails. Keep the main canvas pair intact. */
+#passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > #passage-content
+  .combat-grid.d-grid:has(> .combat-centre:only-child > .combat-close:first-child > div:nth-child(5):last-child > canvas:only-child):has(> .combat-centre > .combat-main:last-child > canvas) {
+  max-width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));
+  & > .combat-centre {
+    min-width:0;
+    & > .combat-close:first-child > div {
+      flex:0 1 65px;min-width:0;
+      & > canvas:only-child {max-width:100%;height:auto}
+    }
   }
 }

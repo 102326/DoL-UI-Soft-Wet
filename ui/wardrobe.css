@@ -1,8 +1,7 @@
 /* All four source regions stay direct children. Only a folded character
    bar needs an in-page space for its live image. */
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] {
-  --wardrobe-edge:#dce7ff1c;
-  --wardrobe-tint:color-mix(in srgb,var(--swn-accent) 11%,transparent);
+  --wardrobe-edge:var(--swn-border-subtle);
   display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
   grid-auto-flow:row; gap:10px 18px; align-items:start;
   & > * {min-width:0;grid-column:1/-1}
@@ -33,12 +32,15 @@
     font-size:var(--swn-action);line-height:1.4;
   }
   & > #wardrobeLinks a {
-    flex:none;padding:7px 12px;border:1px solid var(--wardrobe-edge);
-    color:inherit;border-radius:12px;background-color:#ffffff05;
+    flex:none;padding:7px 12px;border:1px solid var(--swn-stroke);
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);
+    color:var(--swn-text);border-radius:var(--swn-control-radius);background-color:var(--swn-control);
+    @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
     &:is([aria-current=true],[aria-selected=true],.selected){
-      color:var(--swn-accent);background-color:var(--wardrobe-tint);
-      border-color:color-mix(in srgb,var(--swn-accent) 45%,transparent);
+      color:var(--swn-accent);background-color:var(--swn-current);font-weight:650;
+      border-color:var(--swn-emphasis);box-shadow:inset 3px 0 var(--swn-accent);
     }
+    &:active {background:var(--swn-pressed)}
   }
   & > #wardrobeList .wardrobeItem {
     border:1px solid var(--wardrobe-edge);border-radius:12px;
@@ -54,11 +56,7 @@
 }
 #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] {
   display:flex;flex-wrap:wrap;gap:8px;align-items:center;
-  & > button {
-    min-height:44px;font-size:var(--swn-action);color:var(--swn-accent);cursor:pointer;
-    border:1px solid #dce7ff1c;background:#ffffff06;border-radius:12px;padding:6px 13px;
-    &:last-child {margin-inline-start:auto;color:inherit}
-  }
+  & > button:last-child {margin-inline-start:auto}
 }
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe=compact] {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:8px 12px;

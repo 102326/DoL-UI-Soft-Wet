@@ -4,6 +4,7 @@ import {socialAvatars} from './social'
 import {cheatPanel,underSorter} from './cheat'
 import {optionalMod} from './optional-mod'
 import {noticeRoom} from './notice-room'
+import {tabSwipe} from './tab-swipe'
 import {management,reloadQuestion} from './modhub'
 
 // Require agreement between a unique original action and its result.
@@ -213,27 +214,9 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   let notices:ReturnType<typeof noticeRoom>|undefined
   function watchTabs(){
     const events=new AbortController()
-    const options={signal:events.signal,passive:true}
-    let drag:{strip:Element;start:Touch}|undefined
-    const clear=()=>{drag=undefined}
-    passages.addEventListener('touchstart',e=>{
-      clear()
-      const strip=e.target instanceof Element && e.target.closest(
-        '#overlayTabs.tab.modhub-modloader-tabs,#cheat_extended_options.CE-two-level-tabs > :is(.CE-category-bar,.CE-subtab-bar)')
-      const start=e.touches[0]
-      if(!start || e.touches.length!==1 || !passages.dataset.swnWindow ||
-         !strip || !current?.panel.contains(strip) ||
-         strip.scrollWidth<=strip.clientWidth || !['auto','scroll'].includes(getComputedStyle(strip).overflowX))return
-      drag={strip,start}
-    },options)
-    passages.addEventListener('touchmove',e=>{
-      const t=e.touches[0]
-      if(!drag || !t || e.touches.length!==1 || t.identifier!==drag.start.identifier ||
-         !passages.dataset.swnWindow || !current?.panel.contains(drag.strip))return
-      if(Math.abs(t.clientX-drag.start.clientX)>Math.abs(t.clientY-drag.start.clientY))e.stopPropagation()
-    },options)
-    passages.addEventListener('touchend',clear,options)
-    passages.addEventListener('touchcancel',clear,options)
+    tabSwipe(passages,
+      '#overlayTabs.tab.modhub-modloader-tabs,#cheat_extended_options.CE-two-level-tabs > :is(.CE-category-bar,.CE-subtab-bar)',
+      strip=>!!passages.dataset.swnWindow && !!current?.panel.contains(strip),events.signal)
     return events
   }
   function release(){

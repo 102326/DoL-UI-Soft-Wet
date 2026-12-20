@@ -1,6 +1,8 @@
 import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
+import {shopHints} from './shop-hints'
+import {tabSwipe} from './tab-swipe'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
 
@@ -64,8 +66,9 @@ function match(root:HTMLElement){
   const back=unique<HTMLAnchorElement>('.button-back-to-shop.div-link > a.link-internal.macro-link[role=link]')
   const input=unique<HTMLInputElement>('.optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox')
   const pages=unique('#shop-list-pages.shop-list-pages')
-  if(!detail || !back || !input || !pages || !unique('#shopCategories.shop-category-tabs'))return
-  return {list,detail,back,input,pages}
+  const categories=unique('#shopCategories.shop-category-tabs')
+  if(!detail || !back || !input || !pages || !categories)return
+  return {list,detail,back,input,pages,categories}
 }
 
 // Keep item text at a stable width. Only the strip next to the handle
@@ -101,6 +104,21 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   let expire=0
   const events=new AbortController()
   const {signal}=events
+  shopHints(root,()=>view?.pages,signal)
+  tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
+  let activeTab:Element|undefined
+  let tabWidth=0
+  function revealCategory({categories}:View){
+    const tab=categories.querySelector(':scope > .category-group > .category-tab.active')
+    if(!tab||!categories.clientWidth)return
+    if(tab===activeTab&&categories.clientWidth===tabWidth)return
+    activeTab=tab
+    tabWidth=categories.clientWidth
+    if(categories.scrollWidth<=tabWidth||getComputedStyle(categories).overflowX!=='auto')return
+    const r=tab.getBoundingClientRect(),box=categories.getBoundingClientRect()
+    if(r.left<box.left||r.right>box.right)
+      categories.scrollLeft+=(r.left+r.right-box.left-box.right)/2
+  }
   function avoid(targets:AvoidTargets){
     if(!view || !lane || !view.pages.isConnected || !view.list.contains(view.pages))return
     const {pages,back,detail}=view
@@ -266,13 +284,17 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(wide)yielded=undefined
     else if(selected && active===view.input)yielded=detail
     const mode=selected && detail!==yielded ? wide?'split':'sheet' : 'browse'
-    if(list.dataset.swnShop===mode && (!closeSheet || detail.querySelector('[data-swn-return]')))return
+    if(list.dataset.swnShop===mode && (!closeSheet || detail.querySelector('[data-swn-return]'))){
+      revealCategory(view)
+      return
+    }
     const header=active?.hasAttribute('data-swn-return')
     const keep=active instanceof HTMLElement && detail.contains(active) && !header
     const offset=detail.scrollTop
     closeSheet?.()
     closeSheet=undefined
     list.dataset.swnShop=mode
+    revealCategory(view)
     if(mode==='sheet' && !open(view,animate)){
       if(!signal.aborted)list.dataset.swnShop='browse'
       return
@@ -313,6 +335,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(entered){origin=entered;opening=undefined}
     view=next
     if(!next){
+      activeTab=undefined
       const spot=returning && origin
       motion.stop()
       choice=undefined
