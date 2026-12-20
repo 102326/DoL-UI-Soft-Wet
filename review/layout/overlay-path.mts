@@ -284,7 +284,14 @@ export async function checkModHubSwipe(p:Page){
       const x=(l+r)/2,y=tab.top+tab.height/2
         return r-l>=44 && tab.height>=44 && n.contains(document.elementFromPoint(x,y))?{x,y}:null
     })
-    assert.ok(point,'Help must be reachable after a left swipe')
+    if(!point){
+      const geometry=await help.evaluate(n=>{
+        const bar=n.parentElement!,b=n.getBoundingClientRect(),r=bar.getBoundingClientRect()
+        return {offset:bar.scrollLeft,limit:bar.scrollWidth-bar.clientWidth,
+          visible:Math.min(b.right,r.right)-Math.max(b.left,r.left),height:b.height}
+      })
+      assert.fail('Help must be reachable after a left swipe '+JSON.stringify(geometry))
+    }
     await p.touchscreen.tap(point.x,point.y)
     await panel.locator('#modHubHelpContainer').waitFor()
     assert.deepEqual(await trace.evaluate(t=>t.state),{folded:false,clicks:1})

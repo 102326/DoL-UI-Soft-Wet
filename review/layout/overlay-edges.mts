@@ -16,6 +16,55 @@ async function checkTabGestures(p:Page){
     const panel=document.querySelector<HTMLElement>('#customOverlay')!
     const title=panel.firstElementChild!
     const frame=()=>new Promise<void>(ok=>requestAnimationFrame(()=>ok()))
+    // ModHub replaces its toolbar during some imports. Only the unique,
+    // newly highlighted name can receive focus after a reload question.
+    async function importReturn(mode:string){
+      const area=panel.querySelector<HTMLElement>('#customOverlayContent')!
+      area.innerHTML='<button id="modHubImportModBtn">Import</button><input hidden type="file" multiple id="modHubImportFileInput">'+
+        '<div id="modHubModManageContainer"><ul class="modhub-list"></ul></div>'
+      const trigger=area.querySelector('button')!
+      const input=area.querySelector('input')!
+      const list=area.querySelector('ul')!
+      const item='<li class="modhub-item modhub-item-highlight" data-mod-name="Notes"><div class="modhub-item-info">'+
+        '<div class="modhub-item-main"><div class="modhub-item-title">Notes</div></div></div></li>'
+      if(mode==='existing')list.innerHTML=item
+      const files=new DataTransfer()
+      files.items.add(new File([],'notes.zip'))
+      if(mode==='batch')files.items.add(new File([],'guide.zip'))
+      input.files=files.files
+      trigger.focus()
+      input.dispatchEvent(new Event('change',{bubbles:true}))
+      if(mode!=='retained')trigger.replaceWith(trigger.cloneNode(true))
+      const mask=document.createElement('div')
+      mask.id='modHubConfirmOverlay'
+      mask.className='modhub-modal-backdrop'
+      mask.innerHTML='<div class="modhub-modal-dialog" role="dialog" aria-modal="true">'+
+        '<div class="modhub-modal-header"><div class="modhub-modal-title" data-modhub-i18n-key="重新载入游戏"></div>'+
+        '<button class="modhub-modal-close">Close</button></div><p class="modhub-modal-message">Added Notes</p>'+
+        '<div class="modhub-modal-footer"><button>Reload</button><button class="modhub-modal-btn-cancel">Later</button></div></div>'
+      const dialog=mask.firstElementChild!
+      if(mode==='other')dialog.querySelector('.modhub-modal-title')!.setAttribute('data-modhub-i18n-key','其他问题')
+      if(mode==='foreign')dialog.setAttribute('data-sf-owner','peer')
+      if(mode==='different')dialog.querySelector('p')!.textContent='Added Guide'
+      document.body.append(mask)
+      try{
+        mask.querySelector('button')!.focus()
+        const recognized=dialog.hasAttribute('data-swn-reload')
+        list.innerHTML=mode==='ambiguous'?item+item:item
+        const name=list.querySelector<HTMLElement>('.modhub-item-title')!
+        if(mode==='interactive')name.innerHTML='<button>Remove</button>'
+        const caller=area.querySelector('button')!
+        mask.remove()
+        if(mode==='moved')caller.focus()
+        await frame()
+        const focus=document.activeElement===name?'name':document.activeElement===caller?'caller':
+          document.activeElement===document.body?'body':'unexpected'
+        const marked=name.getAttribute('tabindex')
+        caller.focus()
+        if(name.hasAttribute('tabindex') || dialog.hasAttribute('data-swn-reload'))throw Error('Temporary import state retained')
+        return {recognized,focus,marked}
+      }finally{mask.remove();area.replaceChildren()}
+    }
     function gesture(target:Element,dy=0,multi=false){
       let reached=0,local=0
       const move=()=>reached++
@@ -63,17 +112,26 @@ async function checkTabGestures(p:Page){
       delete strip.dataset.sfOwner
       await frame()
       const recovered=gesture(item)
+      const imports=[]
+      for(const mode of ['single','batch','existing','retained','ambiguous','different','interactive','moved','other','foreign'])
+        imports.push({mode,...await importReturn(mode)})
       panel.classList.add('hidden')
       shell.classList.add('hidden')
       await frame()
-      return {horizontal,vertical,multi,body,clipped,fits,owned,recovered,closed:gesture(item)}
+      return {horizontal,vertical,multi,body,clipped,fits,owned,recovered,closed:gesture(item),imports}
     }finally{
       holder.remove()
       loader.getMod=get
       loader.getModListName=list
     }
   })
-  assert.deepEqual(observed,{horizontal:0,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:0,closed:1})
+  const {imports,...moves}=observed
+  assert.deepEqual(moves,{horizontal:0,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:0,closed:1})
+  for(const {mode,recognized,focus,marked} of imports){
+    assert.equal(recognized,!['other','foreign'].includes(mode),mode)
+    assert.equal(focus,mode==='single'?'name':mode==='moved'?'caller':'body',mode)
+    assert.equal(marked,mode==='single'?'-1':null,mode)
+  }
 }
 
 // The game keeps a single non-modal shell in the passage. It swaps the

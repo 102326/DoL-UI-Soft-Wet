@@ -15,6 +15,9 @@ async function swipe(area:Locator,steps:number[],direction:'up'|'left'|'right',d
   const from=drag??{x:box.x+box.width/2,y:box.y+box.height*.82}
   const point=(d:number)=>direction==='up'?{x:from.x,y:from.y-d}:
     {x:box.x+(direction==='left'?box.width-14-d:14+d),y:box.y+box.height/2}
+  // Fast bursts can produce partial movement or a fling in a WebView.
+  // Keep the tab drag and the manager list drag at a controlled pace.
+  const controlled=!!drag || direction!=='up'
   const scroll=await area.evaluateHandle(n=>{
     const state={ended:false}
     n.addEventListener('scrollend',()=>{state.ended=true},{once:true})
@@ -24,12 +27,10 @@ async function swipe(area:Locator,steps:number[],direction:'up'|'left'|'right',d
   try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(0)]})
     for(const distance of steps){
-      // A controlled drag must release at rest. Sending a burst of moves
-      // can fling the search field well past the top of the overlay.
-      if(drag)await page.waitForTimeout(32)
+      if(controlled)await page.waitForTimeout(32)
       await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(distance)]})
     }
-    if(drag)await page.waitForTimeout(120)
+    if(controlled)await page.waitForTimeout(120)
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await page.waitForFunction(state=>state.ended,scroll)
   }finally{await cdp.detach();await scroll.dispose()}
@@ -48,7 +49,8 @@ export async function swipeTabs(area:Locator,direction:'left'|'right'){
   const before=await area.evaluate(n=>n.scrollLeft)
   await swipe(area,[12,28,51,82,119,152,180,195,201,204],direction)
   const delta=await area.evaluate(n=>n.scrollLeft)-before
-  assert.ok((direction==='left'?delta:-delta)>100,'Expected the tab strip to scroll '+direction)
+  assert.ok((direction==='left'?delta:-delta)>100,
+    'Expected the tab strip to scroll '+direction+' from '+before+', moved '+delta)
 }
 
 export async function checkDismissal(page:Page,url:string){
