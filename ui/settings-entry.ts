@@ -23,7 +23,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   surface.panel.classList.add('settings')
   const initial = shallowRef(store.read())
   const preview = shallowRef<ReadingPreview>()
-  function leave(){
+  function endPreview(){
     preview.value?.()
     preview.value=undefined
   }
@@ -34,7 +34,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     const old = app
     const origin = from
     app = undefined
-    leave()
+    endPreview()
     old?.unmount()
     // The shortcut can disappear when settings are saved or while the window is open.
     if (origin!==trigger) nextTick(()=>{
@@ -53,7 +53,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     from = origin
     initial.value = store.read()
     try {
-      leave()
+      endPreview()
       preview.value=reading?.(surface.panel)
       if (!app) {
         app = createApp({
@@ -81,5 +81,10 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   }
   bindings.set(trigger, dispose)
   trigger.addEventListener('click', open)
-  return Object.assign(dispose, {openFrom,leave})
+  // Loading a save can replace the passage without replacing the rail.
+  // Discard the old preview and release the shadow-root modal as well.
+  return Object.assign(dispose, {openFrom,leave(){
+    endPreview()
+    close()
+  }})
 }

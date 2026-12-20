@@ -172,10 +172,12 @@ export async function checkReading(page:Page, out:string) {
   assert.ok(held)
   await page.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
   assert.equal(await held.evaluate(e=>e.hasAttribute('data-swn-trial')),false)
+  await held.dispose()
   await clear()
   assert.equal((await geometry()).size,8)
-  await page.keyboard.press('Escape')
   await close()
+  assert.equal(await page.locator('dialog.settings[open]').count(),0)
+  assert.equal(JSON.parse((await stored())!).font,50)
   // Visit the wrapped second stop via the same link a reader uses. Include
   // a direct text run and two probes with the exact native link signatures.
   await page.locator('a[href="#next"]').tap()
