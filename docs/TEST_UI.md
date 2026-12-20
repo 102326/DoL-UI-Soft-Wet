@@ -21,14 +21,32 @@
 
 **已有独立框架或工具**　可以保留 StoneFreeNext 0.1.7，放在 SoftWetNext 和扩展之前。主界面会沿用已加载的框架。独立框架 0.1.6 及更早版本请先移除或换成配套版本。使用本批旅行笔记 0.0.3 时，只需将它放在提供框架的包之后。仍声明依赖 StoneFreeNext 的老扩展要保留独立框架。
 
-## 升级与回退
+## 升级、回退和卸载
 
 保留进度，备份测试配置和上一个单包。用原生管理器移除旧 SoftWetNext 并导入新版，确认列表里只有一份，再重载。无需移除 ModHub 或清空站点数据。核对字号和工具柄位置。此路径适用于二代单包，不会导入一代偏好。
 
 要回退，按相同步骤换回保留的单包。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
+
+## 找回工具柄与恢复默认
+
+- 工具柄消失时，点侧栏的展开按钮，进入「界面设置」→「快捷工具」。打开「显示贴边工具柄」再保存，可保留原来的位置。只想把它挪回右侧时，点「恢复位置」再保存。
+- 「恢复本页默认」只重置当前分区。阅读排版重置字号、行距、段距和按钮大小，已选的本地字体会保留。界面外观重置配色和玻璃。快捷工具重置显示、轻扫和停靠位置。点「保存」会一起保存这次打开设置后各页的改动，点「放弃更改」可取消本次预览。
+- 反馈问题时，请附标题页显示的游戏版本、平台、UI 版本和复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。多个同版本候选可用单包的 SHA-256 区分。请勿附上日常存档和私人字体。
+
+## 安卓约三分钟手测
+
+仅用独立测试副本和可丢弃进度。开始前确认游戏版本和模组版本。每步约一分钟。
+
+1. 打开「界面设置」，调一个字号先不保存。切到后台，再回到游戏。观察预览与按钮是否正常，点「放弃更改」后检查字号和正文滚动。
+2. 打开「日志」，锁屏再解锁。横放、竖放各一次，检查标题、关闭按钮和长列表末尾。关闭后检查正文能否滚动。
+3. 在服装店「查看头饰」里点搜索框，输入「羽毛」。键盘弹出后，逐次按系统返回，观察键盘、列表和原分类如何变化。每次只应退出一层，回到商店就停。检查有无意外退出、重复跳转、残留遮罩或无法滚动。
+
+若系统重新载入游戏，请记录发生的步骤和恢复到的页面。无需覆盖已有存档。
 
 ## Quick start
 
 Use a separate profile with Thalia Chinese 0.5.13.8 (20261211). Disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-1.0.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 Back up your progress and keep your previous ZIP. To upgrade or roll back, replace only SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. Tools that require a separate StoneFreeNext need that package loaded first. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
+
+To restore a hidden handle, open the sidebar and go to 界面设置 → 快捷工具. Turn on 显示贴边工具柄 and press 保存. 恢复本页默认 resets only the current section. When reporting a problem, include the game version on the title screen, the UI version shown by searching for SoftWetNext in ModHub, your platform and steps to reproduce.
