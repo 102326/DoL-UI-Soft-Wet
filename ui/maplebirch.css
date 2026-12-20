@@ -1,0 +1,63 @@
+/* Use the actual label as the target. Keep native checkboxes, radio groups,
+   ranges, numeric limits and help anchors, including conditional options. */
+#passages[data-sw-next][data-swn-window=options] #customOverlayContent
+ > details:has(> .settingsGrid #checkbox-optionsmaplebirchpetlocked) {
+  & > summary.settingsHeader.options {box-sizing:border-box;min-height:44px;padding-block:10px}
+  & > .settingsGrid {
+    & .maplebirch-options-actions > button, & input:is([type=number],[type=range]), & select.macro-lanListbox {
+      box-sizing:border-box;min-height:44px;max-width:100%
+    }
+    & label:not([hidden],.hidden):has(> input.macro-checkbox),
+    & label.radiobuttonsfrom-label:not([hidden],.hidden):has(> input.macro-radiobutton) {
+      display:inline-block;box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;
+      padding-block:10px;line-height:1.5;vertical-align:middle;overflow-wrap:anywhere
+    }
+  }
+}
+
+/* The Loader stores the initial window position in pixels. Don't strand
+   an open manager offscreen after the player narrows or rotates a window. */
+body:has(> #story > #passages[data-sw-next]) > #MyConfig:has(> #MyConfig_wrapper
+  maplebirch-control-component > #maplebirch > .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly]) {
+  @media (max-width:870px) {
+    inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+      max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+    width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;
+    /* Wide native textareas can make horizontal scrolling of the entire
+       manager possible even while the player is over the modules list. */
+    & > #MyConfig_wrapper > .section_header_holder > .config_var {
+      box-sizing:border-box;max-width:100%;overflow-wrap:anywhere;
+      & > :is(textarea,input,select)[id^=MyConfig_field_] {
+        box-sizing:border-box;min-width:0;max-width:100%
+      }
+      & > input[type=button][id^=MyConfig_field_] {min-width:44px;min-height:44px;white-space:normal}
+    }
+  }
+  & maplebirch-control-component > #maplebirch > .content-container {
+    & > div:has(> select[ng-model="$ctrl.data.Language"]) {flex-wrap:wrap;align-items:center;gap:4px}
+    & > div > select[ng-model="$ctrl.data.Language"] {min-height:44px}
+    & > div:has(> select[ng-model="$ctrl.data.Language"]) > .gui-button-group {
+      gap:6px;flex-wrap:wrap;max-width:100%;
+      & > .theme-button {min-height:44px}
+    }
+    & > .gui-button-group {max-width:100%;flex-wrap:wrap;gap:5px;margin-block:6px}
+    & > .gui-button-group > .theme-button {box-sizing:border-box;max-width:100%;min-height:44px;flex:1 1 auto}
+    & > input[type=text][readonly], & > textarea[ng-model="$ctrl.data.moduleText"][readonly] {
+      box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere
+    }
+    & > textarea[ng-model="$ctrl.data.moduleText"][readonly] {
+      height:clamp(8rem,31dvh,19rem);white-space:pre-wrap;overscroll-behavior:contain
+    }
+    & > .module-settings-container > .settings-panel {
+      min-width:0;
+      & > :is(.module-list-enabled,.module-list-disabled) {
+        min-width:0;max-height:clamp(9rem,42dvh,30rem);overflow:auto;
+        & > div[ng-click] {
+          box-sizing:border-box;min-height:44px;flex-shrink:0;white-space:normal;
+          overflow-wrap:anywhere;align-content:center
+        }
+      }
+      & > input.theme-button[type=button] {box-sizing:border-box;min-height:44px;max-width:100%}
+    }
+  }
+}

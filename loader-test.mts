@@ -11,6 +11,7 @@ import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves } from './review/layout/native-saves.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
+import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -26,7 +27,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui']
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--modhub','--modhub-after-ui','--maple']
 const selected=process.argv.filter(a=>scenarios.includes(a))
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -37,7 +38,8 @@ const roundTest=scenario==='round'
 const overlayTest=scenario==='overlays'
 const saveTest=scenario==='saves'
 const hubAfterUI=scenario==='modhub-after-ui'
-const hubTest=hubAfterUI||scenario==='modhub'
+const mapleTest=scenario==='maple'
+const hubTest=hubAfterUI||scenario==='modhub'||mapleTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -547,6 +549,32 @@ try{
       }
       return p
     },check)
+  }
+  else if(mapleTest){
+    const installed=[hub,ui]
+    await install(installed)
+    await start(installed)
+    for(const enable of [false,true]){
+      await setAvatarModule(p,enable)
+      await freshTab()
+      await start(installed,false)
+      await moduleState(p,enable)
+      check('MapleBirch module management at 320 px: 7 protected, '+(enable?'21 active':'20 active and one off')+' on next boot')
+    }
+    await opener.click()
+    await modal.getByRole('slider',{name:'正文字号'}).fill('120')
+    await modal.locator('.save').click()
+    await modal.waitFor({state:'hidden'})
+    await enterStore(p,'title')
+    await mapleReading(p)
+    check('MapleBirch: one change per label, real floating canvas across pages, 120% middle zone, restored preferences')
+    await freshTab()
+    await start(installed,false)
+    await manage()
+    await remove(ui)
+    await start([hub])
+    await moduleState(p,true)
+    check('After UI removal: ModHub and all 28 MapleBirch modules retained')
   }
   else if(hubTest){
     const initial=hubAfterUI?[ui,hub]:[hub,ui]

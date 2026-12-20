@@ -130,6 +130,32 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
 
   let shells:HTMLElement[]=[]
   let current:{source:Request;panel:HTMLElement;close:Element;closing:boolean}|undefined
+  // Applying framework settings can rebuild this same passage and the
+  // entire caption during the close click. Only then can a replacement
+  // receive focus. Never forward the click to a new button.
+  function closingOptions(e:MouseEvent){
+    if(current?.source.action!=='options' || passages.dataset.swnWindow!=='options' ||
+       !(e.target instanceof Node) || !current.close.contains(e.target) ||
+       !current.panel.querySelector('#customOverlayContent > details .settingsGrid #checkbox-optionsmaplebirchpetlocked'))return
+    const page=currentPassage(passages)
+    const {button}=current.source
+    const old=button.closest('#storyCaptionContent')
+    if(!old || !page?.id || find('options')!==button)return
+    requestAnimationFrame(()=>{
+      if(old.isConnected || button.isConnected || page.isConnected || !caption.isConnected ||
+         !passages.hasAttribute('data-sw-next') || currentPassage(passages)?.id!==page.id ||
+         doc.activeElement!==doc.body || doc.querySelector(':modal,#ui-overlay.open') ||
+         doc.getElementById('MyConfig')?.getClientRects().length || rail.matches('.stowed,.gateBlur,[inert]') ||
+         passages.querySelector('#customOverlayContainer')?.getClientRects().length)return
+      const fresh=find('options')
+      const area=fresh?.closest<HTMLElement>('#storyCaptionContent')
+      if(!fresh || !area || !usable(fresh))return
+      const item=fresh.getBoundingClientRect(),box=area.getBoundingClientRect()
+      if(item.top<box.top)area.scrollTop-=Math.ceil(box.top-item.top)
+      else if(item.bottom>box.bottom)area.scrollTop+=Math.ceil(item.bottom-box.bottom)
+      fresh.focus({preventScroll:true})
+    })
+  }
   // Thalia's document-level sidebar swipe also sees horizontal scrolling
   // inside ModHub. Leave the strip's own handlers and browser scroll intact.
   let tabEvents:AbortController|undefined
@@ -286,6 +312,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   function watch(){
     state.disconnect()
     caption.addEventListener('click',capture,true)
+    passages.addEventListener('click',closingOptions,true)
     passages.addEventListener('toggle',reveal,true)
     const next=[...passages.querySelectorAll<HTMLElement>('#customOverlayContainer')]
     if(next.length!==1 || next[0]!==shells[0])release()
@@ -300,6 +327,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   function leave(){
     state.disconnect()
     caption.removeEventListener('click',capture,true)
+    passages.removeEventListener('click',closingOptions,true)
     passages.removeEventListener('toggle',reveal,true)
     offered.clear()
     forget()

@@ -6,14 +6,22 @@
 
 | 构建文件 | SHA-256 |
 | --- | --- |
-| SoftWetNext-0.0.35.mod.zip（当前候选） | `cb9ea263969a4be7fc07750e55bb8c454f54e99e5aabe7f193c7334bf48b761b` |
-| SoftWetNext-0.0.34.mod.zip（上版） | `aac5271978ed5d8d7c9f9f7015c096d94eeaeeb667018d3a2cc0ecad23e975c9` |
+| SoftWetNext-0.0.36.mod.zip（当前候选） | `3468779b7533528d926948bd386292d560db883235cd45540f14006bfc1abf36` |
+| SoftWetNext-0.0.35.mod.zip（上版） | `cb9ea263969a4be7fc07750e55bb8c454f54e99e5aabe7f193c7334bf48b761b` |
 | SoftWetNext-0.0.27.mod.zip（平板保留） | `88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc` |
 | StoneFreeNext-0.1.7.mod.zip（可选） | `59035f2fad3544bffd93b78fe77b66187eb69e8b2f8c6c68c6369abee84adaa9` |
 
 单包先执行与独立引擎逐字节相同的引导脚本，再执行界面脚本。实际安装文件从 Loader 的 IndexedDB 读取并计算摘要，逐个对比 ZIP 脚本与加载缓存。检查 36 项预装模块的版本、顺序和新增包的执行顺序。
 
-## Windows 单包与生态（0.0.34）
+## Windows 单包与生态
+
+### MapleBirch 的设置与模块管理
+
+**Windows 0.0.36**　[专项](../review/layout/maple.mts)使用 5.6.7 的原生面板。1280 px 打开后收窄到 320 px，修正前 Loader 会保留过宽的清单和过时的窗口坐标。现在窗口与清单均可容纳，长名换行。仅在临时配置开启框架调试模式，选择枯木逢春的 `MoreLoveInterestsAndNPCAvatars`，禁用后重开，再启用并重开。7 个受保护模块保持原样，其余 21 → 20 → 21，按运行实例核对。每次关闭调试，未调用修复助手。
+
+服装店 120% 字号只放大中间正文。切换锁定与显示开关各收到一次原生变更。切到头饰、换页、回店，浮动立绘与主画布的 256 × 256 位图都有实际绘制，非透明像素数相同，旧画布脱离。重开设置可读回原状态并撤回，浮动层清除。此前选项关窗会重建整页并丢焦，现已验证同页新入口的焦点和命中。撤下 UI 后，ModHub 和 28 个框架模块仍在。未测试云端、清空数据库或持久存档。
+
+### 0.0.34 单包对照
 
 使用隔离 Chrome 159.0.8154.59 和整包解压后的 HTML。启动前校验 HTML 与同级 19 份脚本、样式及配置，禁止外部请求。全程从原生管理器导入和移除。下文的点击、触摸与组字由桌面自动化驱动。两次独立构建的单包和框架摘要相同。
 
@@ -172,6 +180,7 @@ npm run test:loader -- --isolated-adult-test --layout
 npm run test:loader -- --isolated-adult-test --reading
 npm run test:loader -- --isolated-adult-test --modhub
 npm run test:loader -- --isolated-adult-test --modhub-after-ui
+npm run test:loader -- --isolated-adult-test --maple
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round

@@ -76,12 +76,6 @@
   }
 }
 
-/* The MapleBirch disclosure is one of several siblings in Mod settings.
-   Keep its marker and form native, including all labels, lists and bindings. */
-#passages[data-sw-next][data-swn-window=options] #customOverlayContent
- > details:has(> .settingsGrid #checkbox-optionsmaplebirchpetlocked)
- > summary.settingsHeader.options {box-sizing:border-box;min-height:44px;padding-block:10px}
-
 /* ModHub owns its tab strip, drag gestures, list, help and dialogs.
    Keep one horizontal scroller and the original close button beside it. */
 #passages[data-sw-next][data-swn-window=modloader] #customOverlay[data-overlay=modloader] > #customOverlayTitle {
