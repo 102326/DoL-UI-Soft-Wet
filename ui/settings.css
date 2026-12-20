@@ -67,8 +67,8 @@ dialog.settings {
   }
   & .font-actions {display:flex;gap:8px;flex-wrap:wrap}
   & .font-actions button {border-color:var(--swn-stroke);background:var(--swn-control);font-size:14px;padding-inline:11px}
-  & .font-actions button:first-of-type {color:var(--swn-accent)}
-  & .typeface [role=alert] {color:#ffbf9b;font-size:14px;margin-top:10px}
+  & .font-actions button:first-of-type {color:var(--swn-accent);min-inline-size:calc(6em + 24px)}
+  & .typeface [role=alert] {color:var(--swn-danger);font-size:14px;margin-top:10px}
   & .step svg:not(.coast) {width:18px}
   & aside {display:flex;flex-direction:column;min-width:0;border-left:1px solid #ffffff18;background:color-mix(in srgb,var(--swn-well) 65%,transparent)}
   & .coast {width:100%;height:175px;flex:none;filter:saturate(.68)}
@@ -122,6 +122,8 @@ dialog.settings {
     grid-column:1/-1;padding:13px 27px 13px 34px;gap:10px;border-top:1px solid var(--swn-rule);background:#0c0d0f36;
     & span {margin-inline-end:auto;font-size:13px;color:var(--swn-muted)}
     &:has(.save:enabled) span::before {content:"";display:inline-block;vertical-align:2px;margin-right:10px;width:6px;height:6px;transform:rotate(45deg);background:var(--swn-accent)}
+    & .failure {color:var(--swn-danger)}
+    &:has(.save:enabled) .failure::before {background:currentColor}
     & button {min-width:96px;border-color:var(--swn-stroke);background:var(--swn-control)}
     & .save {color:var(--swn-accent);border-color:var(--swn-accent);font-weight:600}
     & .save:enabled {color:var(--swn-primary-text);background:var(--swn-accent);border-color:transparent}
@@ -133,6 +135,10 @@ dialog.settings {
   }
   & .sw-action:enabled:active {background-color:var(--swn-pressed)}
   & footer .save:enabled:active {background:color-mix(in srgb,var(--swn-accent) 84%,black)}
+  /* Keep focus while reading, without looking like a second click is available. */
+  & .font-actions button.sw-action[aria-busy=true] {
+    cursor:progress;color:var(--swn-muted);background:var(--swn-well);border:1px dashed var(--swn-stroke)
+  }
   @media(prefers-reduced-motion:no-preference){
     & .step,& output {transition:background-color 95ms,color 95ms}
   }

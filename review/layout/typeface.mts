@@ -3,6 +3,23 @@ import {readFileSync} from 'node:fs'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 
+// Hold a single test-file read on the offline desk. Restore the API even
+// when the chooser or an assertion fails before the read starts.
+async function holdRead(page:Page){
+  assert.equal(new URL(page.url()).protocol,'file:')
+  return page.evaluateHandle(()=>{
+    const original=File.prototype.arrayBuffer
+    let resume!:()=>void
+    const pending=new Promise<void>(resolve=>{resume=resolve})
+    File.prototype.arrayBuffer=async function(){
+      File.prototype.arrayBuffer=original
+      await pending
+      return original.call(this)
+    }
+    return ()=>{File.prototype.arrayBuffer=original;resume()}
+  })
+}
+
 // Supply a local test font explicitly. Never copy a machine font into the
 // worktree, print its name, or send file contents outside the test page.
 export async function checkTypeface(p:Page, reload:()=>Promise<void>, desk=false){
@@ -47,8 +64,27 @@ export async function checkTypeface(p:Page, reload:()=>Promise<void>, desk=false
   await d.locator('input[type=file]').dispatchEvent('cancel',{bubbles:true})
   await settle(p)
   assert.ok(await d.isVisible() && await button('保存').isDisabled())
-  await choose(Buffer.from('invalid font'))
+  const gate=desk?await holdRead(p):undefined
+  try{
+    const picker=d.locator('.font-actions > button').first()
+    const width=await picker.evaluate(n=>n.getBoundingClientRect().width)
+    await choose(Buffer.from('invalid font'))
+    if(gate){
+      await button('读取中…').waitFor()
+      assert.equal(await picker.getAttribute('aria-busy'),'true')
+      assert.ok(await picker.isDisabled()&&await button('保存').isDisabled())
+      assert.equal(await picker.evaluate(n=>getComputedStyle(n).cursor),'progress')
+      assert.equal(await picker.evaluate(n=>n.getBoundingClientRect().width),width)
+    }
+  }finally{
+    if(gate){
+      await gate.evaluate(release=>release())
+      await gate.dispose()
+    }
+  }
   await d.getByRole('alert').waitFor()
+  assert.ok(await button('选择本地字体').isEnabled())
+  if(desk)assert.equal(await d.getByRole('alert').evaluate(n=>getComputedStyle(n).color),'rgb(255, 176, 168)')
   assert.equal(await count(),0)
   assert.equal(await prefs(),before)
   await close('取消')

@@ -170,7 +170,8 @@ function resetSection() {
           <div class="font-example">潮水退去，渡轮靠了岸。<br>Harbour　07:26</div>
           <div class="font-actions">
             <input ref="chooser" type="file" accept=".ttf,font/ttf" hidden @cancel.stop @change="pick">
-            <button ref="chooseButton" class="sw-action" :aria-disabled="picking" @click="!picking && chooser?.click()">{{picking?'读取中…':draft.typeface?'更换字体':'选择本地字体'}}</button>
+            <button ref="chooseButton" class="sw-action" :aria-disabled="picking" :aria-busy="picking"
+              @click="!picking && chooser?.click()">{{picking?'读取中…':draft.typeface?'更换字体':'选择本地字体'}}</button>
             <button class="sw-action" :disabled="picking || !draft.typeface" @click="systemFont">使用系统字体</button>
           </div>
           <p v-if="fontError" role="alert">无法读取这份字体。请选择 32 MB 以内的有效 TTF，原选择已保留。</p>
@@ -230,7 +231,7 @@ function resetSection() {
       </aside>
     </div>
     <footer>
-      <span role="status">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
+      <span role="status" :class="{failure:error}">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
       <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
       <button class="sw-action save" :disabled="!dirty || picking || saving" @click="confirm">{{saving?'保存中…':'保存'}}</button>
     </footer>
