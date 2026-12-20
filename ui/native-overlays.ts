@@ -55,7 +55,7 @@ function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
   const kind=guide(panel)?'guide':panel.dataset.overlay
   if(kind==='options'||kind==='statistics'||kind==='cheats'){
     const tab=kind==='options'?'settings':kind
-    if(!panel.querySelector(':scope > #customOverlayTitle > #overlayTabs > button[data-translation-key="mods '+tab+'"]'))return false
+    if(panel.querySelectorAll(':scope > #customOverlayTitle > #overlayTabs > button[data-translation-key="mods '+tab+'"]').length!==1)return false
   }
   if(kind==='CEcheatMenu'){
     return close.matches('#cheat_extended_options.CEtab:first-child + button.CE-close-btn:enabled:last-child') &&
@@ -66,6 +66,9 @@ function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
     const nav=close.parentElement
     return !!nav?.matches('div#customOverlayTitle > div.modhub-overlay-nav:only-child') &&
       nav.parentElement===panel.firstElementChild &&
+      // ModHub marks its own tabs on a later frame. The original macro
+      // buttons already belong to this strip when the panel first opens.
+      !!nav.querySelector(':scope > #overlayTabs > button:is(.link-internal.macro-button,.modhub-core-tab)') &&
       close.matches('#overlayTabs.tab.modhub-modloader-tabs:first-child + button.customOverlayClose:enabled:last-child')
   }
   return close.matches('div#customOverlayTitle > div#overlayTabs.tab:first-child + div.customOverlayClose:last-child') &&
@@ -90,7 +93,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     let selector=buttons
     const win:LoaderWindow|null=doc.defaultView
     if(action==='options'){
-      if(optionalMod(win,'maplebirch')?.version!=='5.6.7')return
+      if(!optionalMod(win,'maplebirch'))return
       if(page.id==='passage-start')selector=startSave+','+startFeats
     }else if(action==='ce'||action==='cheat'||action==='statistics'||action==='guide'){
       if(page.id==='passage-start')return
@@ -104,7 +107,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     }else if(action==='modhub'){
       // Only the verified ModHub shell. Other launchers and the log's
       // fullscreen view keep their own layout and keyboard handling.
-      if(optionalMod(win,'ModHub')?.version!=='2.0.4')return
+      if(!optionalMod(win,'ModHub'))return
       selector=modHub
     }else if(page.id==='passage-start'){
       if(action!=='saves' && action!=='feats')return
@@ -305,7 +308,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     // Let the visibility observer return focus before dropping the caller.
     if(panel.classList.contains('hidden') && shell.classList.contains('hidden') &&
        !shell.closest(foreign) && !panel.matches(foreign) && !close.matches(foreign))return
+    // A provider may replace just its tab controls while keeping the same
+    // outer panel. Recheck the identifying structure on removals as well.
+    const title=panel.firstElementChild
     if(records.some(r=>r.target===panel || (r.target===shell && r.type==='childList') || r.target===close ||
+      ((source.action==='modhub'||source.action==='options') && title?.contains(r.target) && r.type!=='characterData') ||
       (r.type==='attributes' && r.target!==shell && r.target.contains(shell)) ||
       source.button.contains(r.target) || r.target.contains(source.button) ||
       r.attributeName==='data-sf-owner' || r.attributeName==='data-sw-owner' ||
@@ -327,7 +334,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
       restoreCheats??=cheatPanel(current.panel)
     for(const root of [shell,caption])content.observe(root,{
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
-      attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-sf-owner','data-sw-owner']
+      attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-translation-key','data-sf-owner','data-sw-owner']
     })
     // The wrapper may be claimed or replaced independently of the passage.
     // Observe only its direct boundary, not mutations in the entire story.

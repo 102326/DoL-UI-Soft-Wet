@@ -93,7 +93,7 @@ async function checkTabGestures(p:Page){
         shell.classList.remove('hidden')
         panel.classList.remove('hidden')
         panel.dataset.overlay='modloader'
-        title.innerHTML='<div class="modhub-overlay-nav"><div class="tab modhub-modloader-tabs" id="overlayTabs" style="width:160px;overflow-x:auto"><span style="display:block;width:420px">Tabs</span></div><button class="customOverlayClose">Close</button></div>'
+        title.innerHTML='<div class="modhub-overlay-nav"><div class="tab modhub-modloader-tabs" id="overlayTabs" style="width:160px;overflow-x:auto"><button class="modhub-core-tab" style="display:block;width:420px">Tabs</button></div><button class="customOverlayClose">Close</button></div>'
       }
       entry.click()
       await frame()
@@ -132,6 +132,91 @@ async function checkTabGestures(p:Page){
     assert.equal(focus,mode==='single'?'name':mode==='moved'?'caller':'body',mode)
     assert.equal(marked,mode==='single'?'-1':null,mode)
   }
+}
+
+// A release number alone cannot establish ownership. Change only the
+// reported version in the compatible case; keep the real Loader pins intact.
+async function checkOptionalWindows(p:Page){
+  const results=await p.evaluate(async()=>{
+    const loader=Reflect.get(window,'modUtils'),get=loader.getMod,list=loader.getModListName
+    const rail=document.querySelector('#overlayButtons')!
+    const shell=document.querySelector<HTMLElement>('#customOverlayContainer')!
+    const panel=shell.querySelector<HTMLElement>('#customOverlay')!
+    const title=panel.firstElementChild!
+    const root=document.querySelector<HTMLElement>('#passages')!
+    const frame=()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))
+    const holder=document.createElement('span')
+    holder.className='modhub-sidebar-entry'
+    holder.innerHTML='<button class="link-internal macro-button">ModHub</button>'
+    rail.append(holder)
+    const options=[...rail.querySelectorAll('button')].find(n=>n.textContent.trim()==='选项')!
+    const previous=options.onclick
+    const answers=[]
+    try{
+      for(const id of ['maplebirch','ModHub']){
+        const hub=id==='ModHub'
+        const entry=hub?holder.querySelector('button')!:options
+        const kind=hub?'modloader':'options'
+        for(const mode of ['pinned','updated','absent','ambiguous','foreign','unexpected','replaced']){
+          let clicks=0,closes=0,misses=0
+          const version=hub?(mode==='pinned'?'2.0.4':'2.1.0'):(mode==='pinned'?'5.6.7':'5.7.0')
+          loader.getModListName=()=>mode==='absent'?[]:[id]
+          loader.getMod=(name:string)=>{
+            if(name===id&&mode!=='absent')return {version}
+            misses++
+          }
+          const duplicate=mode==='ambiguous'?entry.cloneNode(true):undefined
+          if(duplicate)entry.after(duplicate)
+          const breakTab=()=>{
+            const tab=title.querySelector('#overlayTabs button')!
+            if(hub)tab.removeAttribute('class')
+            else tab.removeAttribute('data-translation-key')
+          }
+          entry.onclick=()=>{
+            clicks++
+            shell.classList.remove('hidden')
+            panel.classList.remove('hidden')
+            panel.dataset.overlay=kind
+            title.innerHTML=hub?
+              '<div class="modhub-overlay-nav"><div id="overlayTabs" class="tab modhub-modloader-tabs"><button class="link-internal macro-button">List</button></div><button class="customOverlayClose">Close</button></div>':
+              '<div id="overlayTabs" class="tab"><button data-translation-key="mods settings">Tools</button></div><div class="customOverlayClose"></div>'
+            const close=title.querySelector<HTMLElement>('.customOverlayClose')!
+            if(mode==='foreign')close.dataset.swOwner='peer'
+            if(mode==='unexpected')breakTab()
+            close.onclick=()=>{
+              closes++
+              panel.classList.add('hidden')
+              shell.classList.add('hidden')
+            }
+          }
+          entry.click()
+          await frame()
+          const opened=root.dataset.swnWindow
+          if(mode==='replaced')breakTab()
+          else if(hub && mode!=='unexpected')title.querySelector('#overlayTabs button')!.classList.add('modhub-core-tab')
+          await frame()
+          const active=root.dataset.swnWindow
+          title.querySelector<HTMLElement>('.customOverlayClose')!.click()
+          await frame()
+          answers.push({id,kind,mode,clicks,closes,misses,opened,active,closed:!root.hasAttribute('data-swn-window')})
+          duplicate?.parentNode?.removeChild(duplicate)
+        }
+      }
+    }finally{
+      options.onclick=previous
+      holder.remove()
+      loader.getMod=get
+      loader.getModListName=list
+    }
+    return answers
+  })
+  for(const {id,kind,mode,opened,active,...outcome} of results){
+    const match=mode==='pinned'||mode==='updated'
+    assert.deepEqual(outcome,{clicks:1,closes:1,misses:0,closed:true},id+' '+mode)
+    assert.equal(opened,match||mode==='replaced'?kind:undefined,id+' '+mode+' on open')
+    assert.equal(active,match?kind:undefined,id+' '+mode+' after mutation')
+  }
+  console.log('PASS optional overlays: installed identities, simulated versions, ownership, original actions and changed tab fallback')
 }
 
 // The game keeps a single non-modal shell in the passage. It swaps the
@@ -178,6 +263,7 @@ export async function checkTabbedOverlay(p:Page){
   await switchTabbedOverlay(p)
   await surveyOverlays(p,()=>{},['saves'])
   await checkTabGestures(p)
+  await checkOptionalWindows(p)
   // A title claimed by another owner must lose our layout immediately.
   await social.click()
   await p.locator('#overlayTabs').evaluate(n=>n.setAttribute('data-sf-owner','peer'))
