@@ -17,8 +17,10 @@ interface CaptionWindow extends LoaderWindow {
 // delegate, never replay the clothing Widget or rebind the document.
 export function portraitTooltip(image:HTMLElement,signal:AbortSignal){
   const win:CaptionWindow=window
-  if(win.modUtils?.getMod?.('CombatBody')?.version!=='1.0.0' ||
-     !win.jQuery?._data || typeof win.jQuery.fn?.tooltip!=='function')return
+  // Limit the workaround to CombatBody, then check the live canvas on
+  // every move. A redraw or a later rebind can change who owns the hover.
+  if(!win.modUtils?.getMod?.('CombatBody') || typeof win.jQuery!=='function' ||
+     typeof win.jQuery._data!=='function' || typeof win.jQuery.fn?.tooltip!=='function')return
   const $=win.jQuery,bindings=win.jQuery._data
   let anchor:Element|null=null
   let active:HTMLCanvasElement|undefined

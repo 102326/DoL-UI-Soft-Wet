@@ -5,26 +5,25 @@ import {visibleCoat} from './wardrobe-edges.mts'
 
 // A neutral delegate records only entry and release. Thalia itself is
 // needed to check the visible popup, its content and the real redraw.
-async function checkCaptionRelay(page:Page){
+async function checkCaptionRelay(page:Page,version:string|null){
   const original=page.getByRole('button',{name:'原始布局',exact:true})
   const split=page.getByRole('button',{name:'分栏布局',exact:true})
-  await original.click()
-  const fixture=await page.evaluateHandle(()=>{
+  const fixture=await page.evaluateHandle(version=>{
     const canvas=document.querySelector<HTMLCanvasElement>('#img > canvas.mainCanvas')!
     const anchor=document.querySelector<HTMLElement>('#characterTooltip')!
     canvas.style.pointerEvents='auto'
     anchor.setAttribute('tooltip','')
     const loader=Reflect.get(window,'modUtils'),get=loader.getMod,jq=Reflect.get(window,'jQuery')
     const calls:string[]=[]
-    const peer={bound:true}
+    const peer={binding:'',settings:true,disabled:false,moves:0}
     const stub={
-      data:(key:string)=>key==='tooltip-settings',
-      trigger:({type}:{type:string})=>{if(type!=='mousemove.tooltip')calls.push(type)},
+      data:(key:string)=>key==='tooltip-settings'?peer.settings:key==='tooltip-disabled' && peer.disabled,
+      trigger:({type}:{type:string})=>{if(type==='mousemove.tooltip')peer.moves++;else calls.push(type)},
       tooltip:(action:string)=>calls.push(action)
     }
-    loader.getMod=(id:string)=>id==='CombatBody'?{version:'1.0.0'}:get(id)
+    loader.getMod=(id:string)=>id!=='CombatBody'?get(id):version?{version}:undefined
     Reflect.set(window,'jQuery',Object.assign((n:Element)=>n===anchor?stub:jq(n),{
-      fn:stub,_data:()=>peer.bound?{mouseover:[{}]}:undefined
+      fn:stub,_data:()=>peer.binding?{[peer.binding]:[{}]}:undefined
     }))
     return {calls,peer,restore(){
       loader.getMod=get
@@ -32,34 +31,53 @@ async function checkCaptionRelay(page:Page){
       canvas.style.removeProperty('pointer-events')
       anchor.removeAttribute('tooltip')
     }}
-  })
+  },version)
   const calls=()=>fixture.evaluate(f=>f.calls)
   try{
     await split.click()
     const anchor=page.locator('#characterTooltip')
     const r=(await anchor.boundingBox())!
     const x=r.x+r.width/2,y=r.y+r.height/2
-    await page.mouse.move(x,y)
+    for(const kind of ['mouseover','mouseout','mousemove']){
+      await fixture.evaluate((f,key)=>{f.peer.binding=key},kind)
+      await page.mouse.move(x,y)
+      assert.deepEqual(await calls(),[],'keep existing '+kind)
+    }
     assert.ok(await page.locator('#img > canvas.mainCanvas').evaluate(n=>n.matches(':hover')))
-    assert.deepEqual(await calls(),[],'keep existing mouse handlers')
-    await fixture.evaluate(f=>{f.peer.bound=false})
+    await fixture.evaluate(f=>{f.peer.binding='';f.peer.settings=false})
+    await page.mouse.move(x-2,y)
+    await fixture.evaluate(f=>{f.peer.settings=true;f.peer.disabled=true})
+    await page.mouse.move(x-1,y)
+    assert.deepEqual(await calls(),[],'leave unconfigured and disabled tooltips alone')
+    await fixture.evaluate(f=>{f.peer.disabled=false})
     await page.mouse.move(x+1,y)
     await page.mouse.move(x+2,y)
-    assert.deepEqual(await calls(),['mouseenter.tooltip'])
+    if(version===null){
+      assert.deepEqual(await calls(),[],'do not claim other mods with unbound canvases')
+      assert.equal(await fixture.evaluate(f=>f.peer.moves),0)
+      await original.press('Enter')
+      return
+    }
+    assert.deepEqual(await calls(),['mouseenter.tooltip'],'redrawn canvas with CombatBody '+version)
+    assert.equal(await fixture.evaluate(f=>f.peer.moves),2)
     await anchor.evaluate(n=>n.setAttribute('data-sw-owner','peer'))
     await page.mouse.move(x+3,y)
     assert.deepEqual(await calls(),['mouseenter.tooltip','hide'])
     await anchor.evaluate(n=>n.removeAttribute('data-sw-owner'))
     await page.mouse.move(x+4,y)
-    await original.press('Enter')
+    await fixture.evaluate(f=>{f.peer.binding='mousemove'})
     await page.mouse.move(x+5,y)
     assert.deepEqual(await calls(),['mouseenter.tooltip','hide','mouseenter.tooltip','hide'])
+    await fixture.evaluate(f=>{f.peer.binding=''})
+    await page.mouse.move(x+6,y)
+    await original.press('Enter')
+    await page.mouse.move(x+7,y)
+    assert.deepEqual(await calls(),['mouseenter.tooltip','hide','mouseenter.tooltip','hide','mouseenter.tooltip','hide'])
     assert.equal(await page.locator('[data-swn-hint]').count(),0)
   }finally{
     await fixture.evaluate(f=>f.restore())
     await fixture.dispose()
   }
-  await split.click()
 }
 
 // Put a test-only layer over the real synthetic layers, then read four
@@ -241,7 +259,9 @@ export async function checkPortraitZoom(page:Page,url:string,shot:(name:string)=
   assert.deepEqual(await probe.evaluate(({calls,item,hint})=>[calls,item.isConnected,hint.isConnected]),
     [{item:2,temperature:2,portrait:1},true,true])
   await probe.dispose()
-  await checkCaptionRelay(page)
+  await page.getByRole('button',{name:'原始布局',exact:true}).click()
+  for(const version of [null,'1.0.0','1.0.1','1.1.0'])await checkCaptionRelay(page,version)
+  await page.getByRole('button',{name:'分栏布局',exact:true}).click()
   // With temperature disabled the two original nodes disappear together.
   await page.locator('#characterTemperature').evaluate(n=>n.remove())
   await settle(page)
