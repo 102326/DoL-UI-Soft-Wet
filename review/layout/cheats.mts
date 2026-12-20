@@ -24,9 +24,19 @@ export async function checkPatches(page:Page,check:RecordCheck){
   assert.deepEqual(report,{result:['[18] errorCount:[6]'],
     passages:['FeatsUI','Widgets Bodywriting','Widgets Cafe','Widgets Cafe','Widgets Cafe','Widgets Market','Widgets Text']})
   await log.locator('.customOverlayClose').click()
-  const confirm=page.locator('#modHubConfirmOverlay')
-  if(await confirm.isVisible())await confirm.getByRole('button',{name:'稍后重载',exact:true}).click()
   await log.waitFor({state:'hidden'})
+  // ModHub may add its reload question after the log is already hidden.
+  // A click also leaves a fading backdrop briefly. Do not race either
+  // transition or answer a different question.
+  const confirm=page.locator('#modHubConfirmOverlay')
+  await confirm.waitFor({timeout:1000}).catch(error=>{
+    if(error.name!=='TimeoutError')throw error
+  })
+  if(await confirm.isVisible()){
+    assert.match(await confirm.innerText(),/模组配置已保存/)
+    await confirm.getByRole('button',{name:'稍后重载',exact:true}).click()
+    await confirm.waitFor({state:'detached'})
+  }
   check('CE upstream warnings retained: 18 patches applied, six text misses and one FeatsUI miss')
 }
 

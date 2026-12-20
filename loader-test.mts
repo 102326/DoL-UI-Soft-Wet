@@ -10,6 +10,7 @@ import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves } from './review/layout/native-saves.mts'
+import { checkStability } from './review/layout/stability.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
 import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
 import { readInstalled } from './review/layout/installed.mts'
@@ -34,7 +35,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--visual',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--visual','--stability',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -53,9 +54,11 @@ const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
 const deadwoodTest=scenario==='deadwood'
 const ecologyTest=scenario==='ecology'
+const stabilityTest=scenario==='stability'
+const mixedTest=ecologyTest||stabilityTest
 const visualTest=scenario==='visual'
 const upgradeTest=scenario==='upgrade'
-const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||ecologyTest||upgradeTest
+const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||mixedTest||upgradeTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
 const names=[ui]
@@ -88,7 +91,7 @@ const partners=new Map([
     scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest||ecologyTest?[npc]:[]),...(cheatTest||ecologyTest?[ce]:[])]){
+for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest||mixedTest?[npc]:[]),...(cheatTest||mixedTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
   assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
   files.set(name,realpathSync(file))
@@ -695,6 +698,12 @@ try{
     await reboot([hub,ui,npc])
     await checkAvatars(p,true,true)
     check('Imported avatar script and images verified after cold start')
+  }
+  else if(stabilityTest){
+    const all=[hub,npc,ce,ui]
+    await install(all)
+    await start(all)
+    await checkStability(p,p,check)
   }
   else if(ecologyTest)await ecology()
   else if(deadwoodTest)await deadwood()

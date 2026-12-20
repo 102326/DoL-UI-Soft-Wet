@@ -3,7 +3,7 @@ import type {Page} from 'playwright'
 
 // The desk and the opt-in home run use the same controls and event counter.
 // Do not record option text or infer success from a passage name staying put.
-export async function exerciseRound(p:Page){
+export async function exerciseRound(p:Page,resize=true){
   const active=p.locator('#passages > .passage:not(.passage-out)')
   const option=active.locator('#radiobutton-leftaction-2')
   const end=active.locator('#next a[data-passage="Possessed Fight"]')
@@ -40,8 +40,10 @@ export async function exerciseRound(p:Page){
   try{
     await active.locator('label[data-swn-round-option]:has(#radiobutton-leftaction-2)').tap()
     assert.deepEqual(await hits(),{choose:1,change:1,commit:0})
-    await p.setViewportSize({width:390,height:700})
-    await p.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+    if(resize){
+      await p.setViewportSize({width:390,height:700})
+      await p.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
+    }
     await locate.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
     await locate.tap()
     assert.ok(await record.evaluate(r=>r.original.matches(':checked:focus') && r.next.isConnected))
