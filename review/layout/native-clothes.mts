@@ -271,6 +271,39 @@ async function composing(page:Page){
   }
 }
 
+// A tap on the sheet header delegates to the game's Back link. Escape
+// goes straight to that same link. Count the two targets separately.
+async function returnToList(page:Page,via:'tap'|'Escape'){
+  const list=page.locator('#clothes-list')
+  const trace=await list.evaluateHandle(root=>{
+    const header=root.querySelector('[data-swn-return]')
+    const back=root.querySelector(':scope > .button-back-to-shop > a')
+    if(!header || !back)throw Error('Missing detail return controls')
+    const calls:string[]=[]
+    const record=(e:MouseEvent)=>{
+      const path=e.composedPath()
+      if(path.includes(header) && e.isTrusted && e instanceof PointerEvent && e.pointerType==='touch')calls.push('tap')
+      else if(path.includes(back) && !e.isTrusted)calls.push('native')
+      else calls.push('unexpected')
+    }
+    window.addEventListener('click',record,true)
+    return ()=>{
+      window.removeEventListener('click',record,true)
+      return {calls,released:!header.isConnected && !back.isConnected,retained:root.isConnected}
+    }
+  })
+  let result
+  try{
+    if(via==='tap')await list.locator('[data-swn-return]').tap()
+    else await page.keyboard.press('Escape')
+    await page.locator('#clothes-list[data-swn-shop=browse]').waitFor()
+  }finally{
+    result=await trace.evaluate(read=>read())
+    await trace.dispose()
+  }
+  assert.deepEqual(result,{calls:via==='tap'?['tap','native']:['native'],released:true,retained:true})
+}
+
 export async function checkStore(page:Page,report:(s:string)=>void){
   await bedroom(page)
   // Controlled arrival, then navigate and interact through the actual links.
@@ -365,8 +398,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   assert.ok(await live!.evaluate(n=>n===document.querySelector('.canvas-mannequin')))
   assert.equal(await search.inputValue(),'cap')
   assert.ok(await detail.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.contains(document.activeElement)))
-  await page.keyboard.press('Escape')
-  await mode('browse')
+  await returnToList(page,'Escape')
   const narrow=await widthCheck()
   const writingNarrow=await filterWidth(search)
   const active=await visible()
@@ -400,8 +432,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   await feather.tap()
   await mode('sheet')
   await page.setViewportSize({width:320,height:250})
-  await page.locator('[data-swn-return]').tap()
-  await mode('browse')
+  await returnToList(page,'tap')
   for(const height of [250,480]){
     await page.setViewportSize({width:320,height})
     const focus=await visible()
@@ -410,7 +441,7 @@ export async function checkStore(page:Page,report:(s:string)=>void){
     assert.equal(await search.inputValue(),'cap')
   }
   assert.deepEqual(await data(),values)
-  report('Store: filter and clear button reachable at 390×348 and 320×250, 320 px input content '+writingSmall+'; detail return and expansion retained selection')
+  report('Store: filter and clear button reachable at 390×348 and 320×250, 320 px input content '+writingSmall+'; Escape and tap each delegated once, selection retained after expansion')
   await page.setViewportSize({width:390,height:700})
   await feather.tap()
   await mode('sheet')
