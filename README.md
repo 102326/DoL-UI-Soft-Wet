@@ -6,18 +6,24 @@
 
 [从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
 
+## 2.0 本地开发包
+
+- [主包与操作说明](docs/TEST_UI.md)包含阅读、设置、衣柜、存档、商店、战斗和快捷工具。单装可用，已内置 Stone Free。
+- [可选天气](weather/README.md)排在主包后。四张 WebP、天气设置和场景判断只在天气包里，默认关闭。
+- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。[范围与验证](docs/NEXT-2.md)
+
 ## Soft & Wet Next 1.0.0
 
 **以 [Thalia 0.5.13.8](https://github.com/MaplebirchLeaf/DoL-Thalia/releases/tag/v0.5.13.8-20261211) 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 请继续使用一代 Soft & Wet 5.0.0。**
 
 实测使用中文整合包（20261211）和内置 ModLoader 2.102.0。侧栏或正文结构不匹配时保留原版界面。安装前备份进度，停用一代 StoneFreeHost 和 DoLGameUI。
 
-- **使用 Soft & Wet**　只导入 `SoftWetNext-1.0.0.mod.zip`，已内置 Stone Free。重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[安装、升级与卸载](docs/TEST_UI.md)
+- **使用 Soft & Wet**　只导入 `SoftWetNext-1.0.0.mod.zip`，已内置 Stone Free。重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[安装、升级与卸载](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md)
 - **只加工具或另一套界面**　先装 `StoneFreeNext-0.1.7.mod.zip`，再装旅行笔记或纸页阅读。已有 SoftWetNext 时，这两个示例也可以直接装在它后面。若保留独立框架，请将它排在 UI 和工具之前。早期测试包同样标为 0.1.7，请同步换成本次配套包。[扩展组合](docs/TEST_PAIR.md)
 - **混装**　整合包自带 MapleBirch 5.6.7 和枯木逢春 3.1.6。另装 ModHub、独立社交头像或 Cheat Extended 时，沿用各自入口和业务逻辑。[五项兼容与限制](docs/COMPATIBILITY.md)
 - **切换主界面**　多套界面首次并存时先显示原版。从「选择主界面」保存选择，保留游戏进度后重载。
 
-用 `SHA256SUMS.txt` 核对下载的 ZIP。参见 [Windows 与 Android 验证范围及完整摘要](docs/LOADER.md#核对当前包) · [English quick start](docs/TEST_UI.md#quick-start)
+用 `SHA256SUMS.txt` 核对下载的 ZIP。参见 [Windows 与 Android 验证范围及完整摘要](docs/LOADER.md#核对当前包) · [English quick start](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md#quick-start)
 
 ## 离线工作台
 
@@ -45,6 +51,7 @@ npm run build:desk
 - **偏好与窗口**　`npm test` 执行类型和浏览器等检查。`npm run build` 可单独生成 `dist/index.html?settings`、`?controls` 对照入口及 `dist/studio.html` 海岸材质页。
 - **阅读和页面**　`npm run test:desk` 生成并检查工作台。传入环境变量 `DOL_NEXT_TEST_TTF` 指向可用的本地测试字体可加验保存和重载。未提供时只验取消信号和无效文件。需要连续点按或换轮时追加 `-- --input-stress --round-stress`。
 - **安装包与扩展**　另需 Python 3。`npm run build:mods` 生成 UI 和独立引擎，`npm run build:examples` 加上两个扩展包和 `dist/authors.html` 离线示例。摘要在 `dist/mods/` 和 `dist/examples/` 各自的 `SHA256SUMS.txt`。
+- **天气包**　`npm run build:weather` 独立生成 `dist/weather/` 下的 ZIP 和校验文件。运行 `npm run build:desk` 后用 `npm run test:weather` 验证离线信号、界面与释放。只在维护纹理时用 `node weather/bake.mts` 重新生成四张图片，并复查画面和摘要。
 - **连接与生命周期**　构建示例后运行 `npm run test:versions` 和 `npm run test:examples`。[真实 Loader 复验](docs/LOADER.md#如何复验)另用家庭隔离环境。
 
 [研发总纲与兼容范围](docs/CHARTER.md) · [从源码改设置或加工具](docs/ARCHITECTURE.md#从哪里改)

@@ -10,7 +10,7 @@ const hostVersion='0.1.7'
 const uiVersion='2.0.0-alpha.10'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
-async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
+async function compile(side: 'host'|'ui'|'examples'|'weather'|'review/layout', entry: string, name: string, version=uiVersion) {
   const modules = new Set<string>()
   const bundle = await build({
     root, configFile: false, publicDir: false, envFile: false,
@@ -21,7 +21,7 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
           if (id.startsWith('\0')) continue
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
           const vueModule = side === 'ui' && /^node_modules\/(@vue\/|vue\/)/.test(file)
-          const sdk = (side === 'ui' || side === 'examples') && file==='sdk/connect.ts'
+          const sdk = (side === 'ui' || side === 'examples' || side === 'weather') && file==='sdk/connect.ts'
           if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule && !sdk))
             this.error('Unexpected dependency in '+side+': '+file)
           modules.add(file)
@@ -43,7 +43,21 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
 const source = (file:string) => readFile(resolve(root,file),'utf8')
 const desk = process.argv.includes('--desk')
 await mkdir(out, {recursive:true})
-if (!desk && !process.argv.includes('--mods')) {
+if(process.argv.includes('--weather')){
+  const id='SoftWetWeather',version='0.1.0',script='soft-wet-weather.js'
+  const {code,modules}=await compile('weather','entry.ts',id+'Entry',version)
+  const folder=resolve(out,'weather')
+  const dir=resolve(folder,id)
+  const files=['rain','snow','fog','condensation'].map(key=>'ribbons/'+key+'.webp')
+  const boot={name:id,version,dependenceInfo:[{modName:'ModLoader',version:'^2.102.0'}],
+    scriptFileList:[script],styleFileList:[],tweeFileList:[],imgFileList:[],additionFile:['README.md',...files]}
+  await mkdir(resolve(dir,'ribbons'),{recursive:true})
+  for(const file of boot.additionFile)await writeFile(resolve(dir,file),await readFile(resolve(root,'weather',file)))
+  await writeFile(resolve(dir,'boot.json'),JSON.stringify(boot,null,2)+'\n')
+  await writeFile(resolve(dir,script),code)
+  await writeFile(resolve(folder,id+'.modules.json'),JSON.stringify(modules,null,2)+'\n')
+  execFileSync(process.platform==='win32'?'python':'python3',['package_pair.py','--weather'],{cwd:root,stdio:'inherit'})
+} else if (!desk && !process.argv.includes('--mods')) {
   const host = await compile('host','dialog.ts','StoneFreeNext',hostVersion)
   const ui = await compile('ui','index.ts','SoftWetNext')
   const coast = await source('review/coast.svg')

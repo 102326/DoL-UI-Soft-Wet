@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
+import { weatherName,checkWeather } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
 import { checkJumps } from './review/layout/jumps.mts'
@@ -46,13 +47,14 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-partners','--stability',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
+const weatherTest=scenario==='weather'
 const authorTest=scenario==='extensions'
 const readingTest=scenario==='reading'
 const clothingTest=scenario==='clothes'
@@ -95,6 +97,7 @@ function packages(dir:string,ids:string[]){
   })
 }
 const expected=packages(folder,[framework,ui])
+if(weatherTest)expected.push(...packages(resolve(folder,'../weather'),[weatherName]))
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const requested:readonly Adapter[]=nativePartners?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
   avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
@@ -126,7 +129,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -147,7 +150,7 @@ context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
   if(m.text()==='DependenceChecker.checkGameVersion() satisfies [cheat extended, >=0.5.12.13, 0.5.13.8]')ceCompatible++
-  else if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|SoftWetCompat-|ModHub|NPC Avatars Mod|cheat extended)/.test(m.text()))deps++
+  else if(/DependenceChecker.*(SoftWetNext|SoftWetWeather|StoneFreeNext|SFTravelNotes|SFPlainReader|SoftWetCompat-|ModHub|NPC Avatars Mod|cheat extended)/.test(m.text()))deps++
   if(/getByNameOneWithAlias\(\) cannot find name\/alias\. (cheat extended|ModHub|NPC Avatars Mod|CombatBody|deadwood-reblooms|maplebirch),/.test(m.text()))
     failures.push('Missing optional Mod lookup: '+m.text().split('name/alias. ')[1]?.split(',')[0])
 })
@@ -196,7 +199,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce,...compat])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,weatherName,hub,npc,ce,...compat])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
@@ -216,7 +219,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     check(mod.name+' '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
   }
   const provider=ids.includes(framework)||ids.includes(ui)
-  const noHost=owned.some(name=>!compat.includes(name)) && !provider
+  const noHost=owned.some(name=>name!==weatherName && !compat.includes(name)) && !provider
   assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
   assert.equal(inactive-previousWarnings,Number(noHost))
   assert.equal(ceCompatible-previousCheck,Number(ids.includes(ce)))
@@ -226,6 +229,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await p.locator('#sf-reader-mode').count(),primary===reader?1:0)
   assert.equal(await p.locator('[data-sf-paper]').count(),primary===reader?2:0)
   assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)&&provider?1:0)
+  assert.equal(await p.locator('#sw-weather-settings').count(),active && ids.indexOf(weatherName)>ids.indexOf(ui)?1:0)
   assert.equal(await opener.count(),active?1:0)
   assert.equal(await grip.count(),active?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
@@ -795,6 +799,20 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(weatherTest){
+    await install([weatherName])
+    await start([weatherName])
+    await install([ui])
+    await start([weatherName,ui])
+    await manage()
+    await remove(weatherName)
+    await start([ui])
+    check('Missing main, weather before main and main alone: no weather entry')
+    await install([weatherName])
+    await start([ui,weatherName])
+    await bedroom(p)
+    await checkWeather(p,check)
+  }
   else if(scenario==='shortcuts'){
     await singleAt120()
     await bedroom(p)

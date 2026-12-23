@@ -32,7 +32,9 @@ def package(root: Path, name: str):
 
 
 groups = {'mods': ('StoneFreeNext', 'SoftWetNext')}
-if '--examples' in sys.argv:
+if '--weather' in sys.argv:
+    groups = {'weather': ('SoftWetWeather',)}
+elif '--examples' in sys.argv:
     groups['examples'] = ('SFTravelNotes', 'SFPlainReader')
 for group, names in groups.items():
     folder = Path(__file__).parent / 'dist' / group
