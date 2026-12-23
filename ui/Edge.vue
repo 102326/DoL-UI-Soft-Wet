@@ -12,6 +12,7 @@ const entries = [
   ['items','随身物品','M4 8h16l-1 13H5ZM8 9V6a4 4 0 0 1 8 0v3M9 14h6'],
   ['journal','日志','M5 3h14v18H5ZM3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h4'],
   ['places','附近地点','m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15'],
+  ['history','阅读回看','M3 4v6h6M3.5 10a9 9 0 1 1 .9 6M12 7v5l3 2'],
   ['settings','界面设置','M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0']
 ] as const
 const { store, tools, motion } = props

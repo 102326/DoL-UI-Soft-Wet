@@ -1,3 +1,4 @@
+import {readingDrawer} from './reading-drawer'
 import {readingPosition} from './reading-position'
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
@@ -68,7 +69,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
     const prose=readingArea()
     undo.push(prose.leave)
-    const position=readingPosition(passages)
+    const history=readingDrawer(host,store,passages,root)
+    undo.push(history.dispose)
+    const position=readingPosition(passages,history.reset)
     undo.push(position.dispose)
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
@@ -113,10 +116,11 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       anchor:opener,parent:edgeSlot,root,returnTarget,
       actions:{
         settings:settings.openFrom,
+        history:history.open,
         character:origin=>overlays?.open('character',origin),
         journal:origin=>overlays?.open('journal',origin)
       },
-      available:key=>key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
+      available:key=>key==='history'?history.available():key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
       avoid(){
         const targets:AvoidTargets={
           controls:[...rail.querySelectorAll('button'),
@@ -180,6 +184,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>rail.removeAttribute('data-swn-compact'))
     return {dispose:release,leave(){
       ready=false
+      history.leave(position.sessionReady())
       position.leave()
       prose.leave()
       overlays?.leave()
@@ -189,6 +194,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     },refresh(){
       const page=currentPassage(passages)
       prose.refresh(page)
+      history.refresh(page)
       position.refresh(page)
       ready=true
       if(overlays)overlays.watch()

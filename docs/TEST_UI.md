@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.0.0-alpha.7
+# Soft & Wet Next 2.0.0-alpha.8
 
 本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
@@ -6,7 +6,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.7.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.8.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -27,6 +27,8 @@
 ## 字体与扩展
 
 **换正文字体**　打开「阅读排版」→「字体与列宽」，填写本机已安装的字体名，或选择本地 TTF 文件（最多 32 MB）。窄屏能看到正文时直接在原文试读，宽屏用样文。点「保存」后，字体留在当前浏览器的本地站点数据中。换设备或清除站点数据后需重新选择。点「使用系统字体」再保存即可移除，不影响字号、配色或排版。
+
+**阅读回看**　从「快捷工具」打开，按从近到远的顺序阅读刚离开的正文。只在内存保留最近 24 页，长页会截断。一次显示 4 页，往前翻不会执行选项或让剧情倒退。成功读档、新开局或刷新后清空。未能识别存档切换时不记录游戏正文。
 
 **列宽与对齐**　在「字体与列宽」里调正文宽度，最右端为铺满。独占一行的原生选项可以居中，行内链接仍跟随原文。名称模式只记录名称，找不到字体或缺字时使用系统字体。导入过的字体可用「使用系统字体」清除。
 
@@ -60,7 +62,7 @@
 
 Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.7.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.8.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 Keep your previous ZIP. To upgrade or roll back, replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
 

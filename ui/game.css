@@ -1,3 +1,4 @@
+html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:hidden}
 /* Scope every rule to verified native roots or the one button we own. */
 /* Scale each reading area once. Exclude unrelated panels and footers. */
 #story > #passages[data-sw-next] > .passage:where(:not(:has(> div[id^="passage-"]))),

@@ -43,4 +43,26 @@ stop()
 assert.equal(signals.size,0)
 watchSession({...win,SugarCube:{}},()=>assert.fail())()
 assert.equal(signals.size,0)
-console.log('PASS new game, aborted load, same-slot load committed once, callback cleanup')
+const late:StoryWindow={...win,SugarCube:{}}
+const unbind=watchSession(late,reason=>resets.push(reason))
+assert.equal(signals.size,0)
+late.SugarCube=win.SugarCube!
+await Promise.resolve()
+assert.ok(unbind.refresh())
+assert.ok(unbind.refresh())
+assert.equal(signals.size,4)
+send('load')
+state.active={}
+send(':historyupdate')
+send(':passageinit')
+send(':passageend')
+assert.deepEqual(resets,['new','load','load'])
+unbind()
+assert.equal(unbind.refresh(),false)
+assert.equal(signals.size,0)
+const disposedEarly:StoryWindow={...win,SugarCube:{}}
+watchSession(disposedEarly,()=>assert.fail())()
+disposedEarly.SugarCube=win.SugarCube!
+await Promise.resolve()
+assert.equal(signals.size,0)
+console.log('PASS new game, aborted load, same-slot load committed once, late API, early disposal and callback cleanup')

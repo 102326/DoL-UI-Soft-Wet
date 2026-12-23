@@ -12,9 +12,26 @@ export interface StoryWindow {
 }
 
 export function watchSession(win:StoryWindow,reset:(reason:'load'|'new')=>void){
+  // Stone Free may mount while SugarCube is still exporting Save. Catch
+  // the end of that task, then retry on ordinary host refreshes only.
+  let dispose:(()=>void)|undefined
+  let stopped=false
+  function refresh(){
+    if(!stopped && !dispose)dispose=listen(win,reset)
+    return !!dispose
+  }
+  if(!refresh())queueMicrotask(refresh)
+  return Object.assign(()=>{
+    stopped=true
+    dispose?.()
+    dispose=undefined
+  },{refresh})
+}
+
+function listen(win:StoryWindow,reset:(reason:'load'|'new')=>void){
   const game=win.SugarCube,state=game?.State
   const hook=game?.Save?.onLoad
-  if(!state || !win.jQuery || typeof hook?.add!=='function' || typeof hook.delete!=='function')return ()=>{}
+  if(!state || !win.jQuery || typeof hook?.add!=='function' || typeof hook.delete!=='function')return
   const events=win.jQuery(win.document)
   let attempt:object|undefined,restored:object|undefined
   let loading=false,fromTitle=false,oldId:unknown

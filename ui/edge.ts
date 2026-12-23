@@ -10,7 +10,7 @@ export interface Tools {
   returnTarget?: () => HTMLElement
   parent: HTMLElement
   root?:ShadowRoot
-  actions: Partial<Record<'character'|'items'|'journal'|'places', (origin: HTMLButtonElement) => void>>
+  actions: Partial<Record<'character'|'items'|'journal'|'places'|'history', (origin: HTMLButtonElement) => void>>
     & {settings:(origin:HTMLButtonElement)=>void}
   available?: (name:keyof Tools['actions']) => boolean
   // Resolved again after layout changes. The owner supplies interactive targets first.

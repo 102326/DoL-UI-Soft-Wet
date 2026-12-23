@@ -2,6 +2,7 @@
 // game's own empty IndexedDB slots, never overwrite or clear a slot.
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
+import {inspectHistory,openHistory} from './history.mts'
 import {bedroom} from './native-clothes.mts'
 
 async function snapshot(p:Page){
@@ -155,6 +156,9 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     await expect([])
     const changed=await changeShirt(p)
     await expect(wear)
+    const history=await inspectHistory(p)
+    assert.ok(history>0)
+    assert.deepEqual(await snapshot(p),changed)
     const entry=p.locator('#overlayButtons button').filter({hasText:/^存档$/})
     const list=p.locator('#customOverlayContent [data-swn-saves]')
     const close=p.locator('#customOverlay .customOverlayClose')
@@ -186,15 +190,23 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     assert.deepEqual(await snapshot(p),changed)
     assert.equal(failure,'false')
     await expect([])
-    report('Open/close, cancelled load and failed empty-slot load keep current history')
+    await close.click()
+    await list.waitFor({state:'hidden'})
+    assert.equal(await inspectHistory(p),history)
+    await entry.click()
+    await list.waitFor()
+    report('Open/close, cancelled load and failed empty-slot load keep current history and reading drawer')
     await load.click()
     await confirm.click()
     await list.waitFor({state:'hidden'})
     await p.waitForFunction(()=>Reflect.get(window,'SugarCube').State.variables.worn.upper.name==='sundress')
     assert.deepEqual(await snapshot(p),start)
     await expect(loaded)
+    assert.equal(await inspectHistory(p),0)
     await changeShirt(p)
     await expect(wear)
+    const panel=await openHistory(p)
+    assert.ok(await panel.locator('article').count()>0)
     await p.evaluate(async()=>{
       const idb=Reflect.get(window,'idb')
       const rows=await idb.getSaveDetails()
@@ -203,7 +215,9 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     })
     assert.deepEqual(await snapshot(p),start)
     await expect(loaded)
-    report('UI and IDB loads both replace active history before passage init, one end per load')
+    await panel.waitFor({state:'hidden'})
+    assert.equal(await inspectHistory(p),0)
+    report('UI and IDB loads replace active history before passage init, clear the drawer and release the scroll lock')
   }finally{
     await events.evaluate(e=>e.stop())
     await events.dispose()

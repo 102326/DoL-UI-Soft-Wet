@@ -1,0 +1,61 @@
+@layer controls, history;
+@import "./controls.css" layer(controls);
+@layer history {
+  dialog.reading-drawer {
+    --inset:max(10px,env(safe-area-inset-right,0px));
+    position:fixed;inset:0 var(--inset) 0 auto;
+    width:min(38rem,100dvw - var(--inset) - max(10px,env(safe-area-inset-left,0px)));
+    height:min(55rem,100dvh - 2 * max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+    margin:auto 0;max-width:none;max-height:none;border:none;border-radius:18px;
+    overflow:visible;padding:0;pointer-events:auto;background:transparent;
+    font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;
+    &::backdrop {background:#090c126e;pointer-events:auto}
+    & * {box-sizing:border-box}
+    & .sw-surface {
+      display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+      height:100%;border-radius:inherit;box-shadow:0 6px 44px #0006;overflow:hidden;
+    }
+    & header,& footer {padding:12px clamp(10px,3vw,20px)}
+    & header {
+      display:flex;gap:8px;justify-content:space-between;align-items:center;
+      border-bottom:1px solid var(--swn-rule);background:var(--swn-fill-subtle)
+    }
+    & h2 {font-size:1.18rem;line-height:1.35;margin:0;font-weight:650}
+    & small {color:var(--swn-secondary);font-size:.875rem}
+    & footer {border-top:1px solid var(--swn-rule)}
+    & .sw-action {
+      flex:none;min-height:44px;border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+      background:var(--swn-control)
+    }
+    & footer button {width:100%;color:var(--swn-accent)}
+    & [role=region] {
+      min-width:0;min-height:0;padding:0 clamp(12px,3.5vw,24px) 16px;
+      overflow:auto;overscroll-behavior:contain;overscroll-behavior-x:none;overflow-wrap:anywhere;
+      scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent;
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-3px}
+    }
+    & article {padding-block:18px}
+    & article+article {border-top:1px solid var(--swn-stroke)}
+    & article > h3 {
+      margin:0 0 .6rem;font:600 .91rem/1.5 var(--swn-control-font);color:var(--swn-accent)
+    }
+    & article :is(p,blockquote,h3) {margin-block-start:0}
+    & p {margin-block-end:var(--history-gap)}
+    & blockquote {margin-inline:0;padding-inline:1em;border-inline-start:3px solid var(--swn-stroke)}
+    & hr {border:0;border-top:1px solid var(--swn-stroke)}
+    & :is(.gold,.yellow) {color:#f2cf80}
+    & .orange {color:#ffb57b}
+    & .red {color:#ff9996}
+    & .pink {color:#f5a6ce}
+    & .purple {color:#d1adff}
+    & :is(.lblue,.blue) {color:#94c9ff}
+    & :is(.teal,.cyan) {color:#76d9da}
+    & :is(.lime,.green) {color:#95db9d}
+    & :is(.grey,.gray) {color:var(--swn-secondary)}
+    & .white {color:white}
+    @media (max-height:400px){
+      & header,& footer {padding-block:5px}
+      & article {padding-block:12px}
+    }
+  }
+}

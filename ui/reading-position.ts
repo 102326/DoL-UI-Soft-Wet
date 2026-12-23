@@ -126,7 +126,8 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
     readFrame=frame=0
     page=body=undefined
   }
-  return {leave,dispose(){leave();cancel();stop()},refresh(next?:HTMLElement){
+  return {leave,dispose(){leave();cancel();stop()},sessionReady:stop.refresh,refresh(next?:HTMLElement){
+    stop.refresh()
     const prose=next && passageBody(next)
     if(next===page && body===prose)return
     if(page)leave()
