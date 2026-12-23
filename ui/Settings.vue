@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
 import {tabMotion} from './tab-motion'
 import {vRadioGroup} from './radio'
-import { accents, validColor, validFontName, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
+import { accents, shopTypes, validColor, validFontName, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
 import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
 import Scale from './Scale.vue'
@@ -155,8 +155,8 @@ function resetSection() {
     resetEdge()
     draft.edgeEnabled = defaults.edgeEnabled
     draft.edgeSwipe = defaults.edgeSwipe
-    const {shopEnabled,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
-    Object.assign(draft,{shopEnabled,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
+    const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
+    Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
   } else {
     const {palette, accent, customColor, glass, clarity} = defaults
     Object.assign(draft, {palette, accent, customColor, glass, clarity})
@@ -242,6 +242,11 @@ function resetSection() {
             <legend>页面布局</legend>
             <Switch v-model="draft.compactStats">侧栏紧凑状态条</Switch>
             <Switch v-model="draft.shopEnabled">商店</Switch>
+            <label class="shop-type">进店默认服装类型
+              <select v-model="draft.shopType" :disabled="!draft.shopEnabled">
+                <option v-for="(title,id) in shopTypes" :key="id" :value="id">{{title}}</option>
+              </select>
+            </label>
             <Switch v-model="draft.wardrobeEnabled">衣柜</Switch>
             <Switch v-model="draft.roundEnabled">战斗</Switch>
             <Switch v-model="draft.overlaysEnabled">原生弹窗</Switch>

@@ -144,6 +144,17 @@ dialog.settings {
     & button {border-color:var(--swn-rule);color:var(--swn-accent);padding-inline:9px}
   }
   & .module-options {margin-block-start:20px}
+  & .shop-type {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin-block:6px;font-size:14px;color:var(--swn-secondary);
+    & select {
+      color:var(--swn-ink);background:var(--swn-well);border-radius:6px;color-scheme:dark;
+      font:500 16px/1.4 var(--swn-control-font);border:1px solid var(--swn-stroke);
+      min-height:44px;max-width:100%;min-width:0;padding:5px 9px;box-shadow:inset 0 1px 4px #0003;
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+      &:disabled {opacity:.58}
+    }
+  }
   & .module-options legend {font-weight:600;color:var(--swn-accent);padding-bottom:6px}
   & .hint {max-width:31em;font-size:14px;line-height:1.7;margin-top:12px;color:var(--swn-muted)}
   & footer {

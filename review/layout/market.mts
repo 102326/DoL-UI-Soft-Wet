@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+import {enterStore} from './native-clothes.mts'
+import {settle} from './desk-settings.mts'
+
+export async function checkShopTools(p:Page,report:(s:string)=>void){
+  await enterStore(p,'title')
+  const root=p.locator('#clothingShop-div')
+  const list=root.locator('#clothes-list[data-swn-shop=browse]')
+  const dialog=p.getByRole('dialog',{name:'界面设置'})
+  const tools=list.locator('[data-swn-shop-tools]')
+  const selector=tools.locator('select')
+  const values=()=>p.evaluate(()=>{
+    const v=Reflect.get(window,'SugarCube').State.variables
+    return JSON.stringify([v.money,v.timeStamp,v.worn.head.name,v.shopClothingFilter])
+  })
+  const gender=()=>p.evaluate(()=>{
+    const g=Reflect.get(window,'SugarCube').State.variables.shopClothingFilter.gender
+    return [g.female,g.neutral,g.male]
+  })
+  const counters=await p.evaluateHandle(()=>{
+    let open=0,apply=0,reset=0
+    const events=new AbortController()
+    document.addEventListener('click',e=>{
+      const el=e.target
+      if(!(el instanceof HTMLAnchorElement))return
+      if(el.matches('#clothes-list > .filters-button > a'))open++
+      if(el.matches('#filter-buttons > .button-apply > a'))apply++
+      if(el.matches('#filter-buttons > .button-reset > a'))reset++
+    },{capture:true,signal:events.signal})
+    return {read:()=>[open,apply,reset],end:()=>events.abort()}
+  })
+  const read=()=>counters.evaluate(c=>c.read())
+  async function configure(type:string){
+    await p.locator('#sw-next-settings').click()
+    await dialog.getByRole('button',{name:'快捷工具'}).click()
+    const choice=dialog.getByLabel('进店默认服装类型')
+    const choices=choice.locator('option')
+    assert.deepEqual(await choices.allTextContents(),['沿用游戏','女性及中性','仅女性','男性及中性','全部'])
+    await choice.selectOption(type)
+    await dialog.getByRole('button',{name:'保存',exact:true}).click()
+    await dialog.waitFor({state:'hidden'})
+    await settle(p)
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('soft-wet.next.game.v1')!).next2.shopType),type)
+  }
+  async function visit(){
+    await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Shopping Centre Top')})
+    await p.locator('#passage-shopping-centre-top a[data-passage="Clothing Shop"]').click()
+    await root.waitFor()
+  }
+  async function enter(waitForGender?:readonly boolean[]){
+    await root.locator(':scope > a').filter({hasText:/查看头饰$/}).click()
+    await list.waitFor()
+    if(waitForGender)await p.waitForFunction(expected=>{
+      const g=Reflect.get(window,'SugarCube').State.variables.shopClothingFilter.gender
+      return [g.female,g.neutral,g.male].every((b,i)=>b===expected[i])
+    },waitForGender)
+    await p.waitForFunction(()=>{
+      const q=Reflect.get(window,'jQuery')
+      const box=document.querySelector('#clothes-list > .filters-button')
+      return box && q._data(box,'events')?.click?.length===1
+    })
+    await list.locator('#filters.hidden').waitFor({state:'attached'})
+    await settle(p)
+  }
+  try{
+    await configure('female')
+    await enter([true,false,false])
+    assert.deepEqual(await gender(),[true,false,false])
+    assert.deepEqual(await read(),[1,1,0])
+    const before=await values()
+    const items=list.locator('.clothing-item:visible')
+    const all=await items.count()
+    assert.equal(all,12)
+    const geometry=await items.evaluateAll(nodes=>nodes.map(n=>{
+      const b=n.getBoundingClientRect()
+      return [Math.round(b.y),n.scrollWidth-n.clientWidth]
+    }))
+    assert.equal(geometry.filter(pair=>pair[0]===geometry[0]![0]).length,3)
+    assert.ok(geometry.every(pair=>pair[1]!<=1),JSON.stringify(geometry))
+    const counts:number[]=[]
+    for(const filter of ['price','warmth','reveal','integrity','']){
+      await selector.selectOption(filter)
+      const count=await items.count()
+      counts.push(count)
+      if(filter==='price'){
+        assert.ok(count>0 && count<all)
+        assert.ok((await items.locator('.clothing-price').allTextContents()).every(s=>Number(s.trim().slice(1))<=5))
+      }
+      if(!filter)assert.equal(count,all)
+      assert.equal(await values(),before)
+      assert.deepEqual(await read(),[1,1,0])
+    }
+    report('Shop · 864px list, three columns with no overflow. Budget, warmth, reveal, durability and reset · '+counts.join('/')+' visible, no state edits')
+    await list.locator('.filters-button').tap()
+    await list.locator('#checkbox-shopclothingfiltergenderneutral').check()
+    await list.locator('.button-apply').tap()
+    await list.locator('#filters.hidden').waitFor({state:'attached'})
+    await list.locator('.button-back-to-shop').tap()
+    await enter()
+    assert.deepEqual(await gender(),[true,true,false])
+    const after=await read()
+    await tools.getByRole('button',{name:'原始布局'}).click()
+    assert.equal(await p.locator('[data-swn-shop],[data-swn-excluded],[data-swn-shop-tools]').count(),0)
+    await p.locator('[data-swn-shop-restore]').click()
+    assert.deepEqual(await gender(),[true,true,false])
+    assert.deepEqual(await read(),after)
+    for(const [type,flags] of [
+      ['masculine',[false,true,true]],['feminine',[true,true,false]],['all',[true,true,true]],['game',undefined]
+    ] as const){
+      await configure(type)
+      const prior=await read()
+      await visit()
+      await enter(flags)
+      if(flags)assert.deepEqual(await gender(),flags)
+      const count=await read()
+      assert.ok(count[0]!-prior[0]!<=1 && count[1]!-prior[1]!<=1 && count[2]===0)
+      if(!flags)assert.deepEqual(count,prior)
+    }
+    report('All five saved types, native apply at most once per entry, no reset. Manual override survives re-entry into a department and original layout')
+  }finally{
+    await counters.evaluate(c=>c.end())
+    await counters.dispose()
+  }
+}

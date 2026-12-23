@@ -156,7 +156,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         if(ready)edge.refresh()
       }))
     }
-    enable('shopEnabled',shopCss,()=>clothingShop(host,nodes,layoutChanged))
+    enable('shopEnabled',shopCss,()=>clothingShop(host,nodes,layoutChanged,()=>store.read().shopType))
     enable('wardrobeEnabled',wardrobeCss+shelfCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
     const sheet=rules('sheet',sheetCss)

@@ -24,7 +24,10 @@ export const palettes = {
 } as const
 // 1.0 preserves unknown keys. Keep all new fields under one key so old
 // installs can still edit their own preferences without losing these.
+export const shopTypes={game:'沿用游戏',feminine:'女性及中性',female:'仅女性',masculine:'男性及中性',all:'全部'} as const
+export type ShopType=keyof typeof shopTypes
 const nextDefaults={
+  shopType:'game' as ShopType,
   shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,
   compactStats:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
 }
@@ -74,6 +77,8 @@ function decode(value: unknown): Preferences {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
+  if ('shopType' in value && typeof value.shopType==='string' && Object.hasOwn(shopTypes,value.shopType))
+    result.shopType=value.shopType as ShopType
   if ('choiceAlign' in value && (value.choiceAlign==='left'||value.choiceAlign==='center'))result.choiceAlign=value.choiceAlign
   if ('fontName' in value && typeof value.fontName==='string' && validFontName(value.fontName))result.fontName=value.fontName
   if ('customColor' in value && typeof value.customColor==='string' && validColor(value.customColor))result.customColor=value.customColor

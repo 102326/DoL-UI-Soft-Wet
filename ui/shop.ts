@@ -1,3 +1,6 @@
+import {shopTools} from './shop-tools'
+import {applyShopType} from './shop-type'
+import type {ShopType} from './preferences'
 import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
@@ -91,7 +94,9 @@ function itemLane(node:HTMLElement):GripLane{
   }}
 }
 
-function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void,ownsPage:()=>boolean){
+function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void,ownsPage:()=>boolean,
+  original:()=>void,preference:()=>ShopType){
+  const tools=shopTools(original,layoutChanged)
   const motion=sheetMotion(host)
   type View=NonNullable<ReturnType<typeof match>>
   let view:View|undefined
@@ -195,7 +200,8 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     const field=view.input.getBoundingClientRect()
     const clear=view.input.closest('.searchGroup')?.querySelector(':scope > button')?.getBoundingClientRect()
     const k=keyboard?.boundingRect
-    if(k && k.height>0 && k.bottom>=visibleBottom-1 && k.right>field.left && k.left<(clear?.right??field.right)){
+    if(k && k.height>0 && k.bottom>=visibleBottom-1){
+      if(k.right<=field.left || k.left>=(clear?.right??field.right))return
       bottom=Math.min(bottom,k.top)
     }
     const space=bottom-top
@@ -206,7 +212,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       end=Math.max(end,clear.bottom)
     }
     // Only include the first result if it fits together with the controls.
-    const first=view.pages.querySelector(':scope > .clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link')
+    const first=view.pages.querySelector(':scope > .clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link:not([data-swn-excluded])')
     const row=first?.getBoundingClientRect()
     if(row && row.bottom-start<=space)end=Math.max(end,row.bottom)
     const margin=Math.min(8,(space-(end-start))/2)
@@ -342,6 +348,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(entered){origin=entered;opening=undefined}
     view=next
     if(!next){
+      tools.sync()
       activeTab=undefined
       const spot=returning && origin
       motion.stop()
@@ -356,6 +363,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     const {list,detail}=next
     const target=item(next)
     if(!target)choice=undefined
+    tools.sync(next,target?.row)
     layout(!redraw)
     if(signal.aborted)return
     if(changed)layoutChanged()
@@ -380,6 +388,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     observer.observe(detail,{childList:true})
     if(entered && list.dataset.swnShop==='browse' && next.back.parentElement){
       focusShopLink(next.back,next.back.parentElement)
+      applyShopType(list,preference(),signal)
     }
   }
 
@@ -410,6 +419,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   root.addEventListener('focusout',stopRetry,{capture:true,signal})
   return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
     events.abort()
+    tools.dispose()
     cancelAnimationFrame(expire)
     observer.disconnect()
     resize.disconnect()
@@ -420,18 +430,51 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }}
 }
 
-export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void){
+export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void,preference:()=>ShopType){
+  let source:HTMLElement|undefined,attempted=false
+  const restore=document.createElement('button')
+  restore.type='button'
+  restore.textContent='紧凑布局'
+  restore.dataset.swnShopRestore=''
+  function start(root:HTMLElement){
+    active=bind(host,root,rail,layoutChanged,ownsPage,original,()=>{
+      if(attempted)return 'game'
+      attempted=true
+      return preference()
+    })
+    active.sync()
+  }
+  function original(){
+    if(!source || !active || !ownsPage())return
+    const old=active
+    active=undefined
+    old.dispose()
+    restore.onclick=()=>{
+      if(!source || !ownsPage())return
+      restore.remove()
+      restore.onclick=null
+      start(source)
+      source.querySelector<HTMLElement>('[data-swn-shop-tools] button')?.focus({preventScroll:true})
+      layoutChanged()
+    }
+    source.before(restore)
+    restore.focus()
+    layoutChanged()
+  }
   let page:HTMLElement|undefined, active:ReturnType<typeof bind>|undefined
   function leave(){
     boundary.disconnect()
     const old=active
-    active=undefined
+    active=source=undefined
+    attempted=false
+    restore.onclick=null
+    restore.remove()
     page=undefined
     old?.dispose()
   }
   function ownsPage(){
-    if(!active || !page)return false
-    if(currentPassage(passages)===page && shopRoot(page)===active.root)return true
+    if(!source || !page)return false
+    if(currentPassage(passages)===page && shopRoot(page)===source)return true
     leave()
     layoutChanged()
     return false
@@ -441,26 +484,26 @@ export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged
   // event. Only a host refresh may bind a new visit.
   const boundary=new MutationObserver(()=>{if(ownsPage())watch()})
   function watch(){
-    if(!page || !active)return
+    if(!page || !source)return
     boundary.disconnect()
     boundary.observe(passages,{childList:true})
     for(const peer of passages.children){
       boundary.observe(peer,{childList:peer===page,attributeFilter:['id','class']})
     }
-    const container=active.root.parentElement
+    const container=source.parentElement
     if(container && container!==page)boundary.observe(container,{childList:true,attributeFilter:['id']})
-    boundary.observe(active.root,{attributeFilter:['id','class']})
+    boundary.observe(source,{attributeFilter:['id','class']})
   }
   function avoid(targets:AvoidTargets){active?.avoid(targets)}
   return {leave,avoid,engaged:()=>active?.engaged() ?? false,refresh(){
     const next=currentPassage(passages)
     const root=next && shopRoot(next)
-    if(next===page && root===active?.root)return
+    if(next===page && root===source)return
     leave()
     if(!root)return
     page=next
-    active=bind(host,root,rail,layoutChanged,ownsPage)
+    source=root
     watch()
-    active.sync()
+    start(root)
   }}
 }

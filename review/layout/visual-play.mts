@@ -60,6 +60,8 @@ async function shop(p:Page,c:Colors,narrow:boolean){
   const options=list.locator('.optionsBar')
   for(const el of ['#textbox--shopnamefiltertextbox','#listbox-shopitemsperpage'])field(await one(options.locator(el)),c.well)
   await controls(options.locator('.searchGroup button'),c)
+  field(await one(options.locator('[data-swn-shop-tools] select')),c.well)
+  await controls(options.locator('[data-swn-shop-tools] button'),c)
   const pages=list.locator('#shop-pagination')
   const enabled=await one(pages.locator('.btn-pagination.next'))
   const off=await one(pages.locator('.btn-pagination.prev.disabled'))

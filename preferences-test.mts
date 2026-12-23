@@ -148,20 +148,21 @@ console.log('PASS preference saves: two stale snapshots, corrupt JSON, late read
 shared=JSON.stringify({font:120,column:72,next2:{future:'retained',column:38,customColor:'#abc;',choiceAlign:'right',shopEnabled:'false'}})
 const two=preferences(common),otherView=preferences(common)
 assert.deepEqual(two.read(),{...defaults,font:120,column:38})
-two.commit({shopEnabled:false,column:40,choiceAlign:'center',fontName:'Microsoft YaHei',customColor:'#000000'})
+two.commit({shopEnabled:false,shopType:'masculine',column:40,choiceAlign:'center',fontName:'Microsoft YaHei',customColor:'#000000'})
 otherView.commit({wardrobeEnabled:false,edgeSide:'left'})
 const latest=JSON.parse(shared)
 assert.equal(latest.column,72)
 assert.deepEqual(latest.next2,{future:'retained',column:40,customColor:'#000000',choiceAlign:'center',
-  shopEnabled:false,fontName:'Microsoft YaHei',wardrobeEnabled:false})
+  shopEnabled:false,shopType:'masculine',fontName:'Microsoft YaHei',wardrobeEnabled:false})
 assert.deepEqual(otherView.read(),{...two.read(),edgeSide:'left',wardrobeEnabled:false})
 for(const fontName of ['A";color:red','@import',' var(thing)','a'.repeat(81),'a\nb','swn-private'])
   assert.throws(()=>two.commit({fontName}),/Invalid/)
 for(const customColor of ['#abc','#abc1234','#12345g','rgb(0,0,0)'])
   assert.throws(()=>two.commit({customColor}),/Invalid/)
 assert.throws(()=>two.commit({column:39}),/Invalid/)
+assert.throws(()=>two.commit({shopType:'__proto__' as never}),/Invalid/)
 assert.deepEqual(JSON.parse(shared),latest)
-for(const next2 of [null,1,[],{column:26.1,overlaysEnabled:'maybe',fontName:'a;}'},'invalid']){
+for(const next2 of [null,1,[],{column:26.1,shopType:'constructor',overlaysEnabled:'maybe',fontName:'a;}'},'invalid']){
   shared=JSON.stringify({font:120,next2})
   assert.deepEqual(preferences(common).read(),{...defaults,font:120})
 }

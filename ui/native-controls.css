@@ -4,6 +4,8 @@
   #ui-bar[data-sw-next] button:is(#sw-next-settings,#sf-choose),
   #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > button.link-internal.macro-button,
   #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > .sidebarButtonSplit > button.link-internal.macro-button,
+  #passages[data-sw-next] #passage-clothing-shop button[data-swn-shop-restore],
+  #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar > [data-swn-shop-tools] > button,
   #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar > .searchGroup > button.link-internal.macro-button,
   #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button,
   #passages[data-sw-next] [data-swn-wardrobe] > #listoutfits > .outfitContainer > button.link-internal.macro-button,
@@ -99,6 +101,7 @@
 /* Text wells retain native editing, option menus and focus. */
   #passages[data-sw-next] :is(
   #clothes-list[data-swn-shop] > .optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox,
+  #clothes-list[data-swn-shop] > .optionsBar > [data-swn-shop-tools] > select,
   #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
   #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > .filter-block
     label > :is(select.macro-listbox[id^=listbox-shopclothingfilter],input.macro-numberbox[id^=numberbox-shopclothingfilter]),
