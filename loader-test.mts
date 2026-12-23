@@ -1,3 +1,4 @@
+import {checkShelf} from './review/layout/shelf.mts'
 import {appearanceNext,checkCompactStats} from './review/layout/appearance-next.mts'
 // Opt-in home test. No persistent profile, game data, foreign ports or network assets.
 import { chromium } from 'playwright'
@@ -39,7 +40,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--sessions','--appearance',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--sessions','--appearance','--wardrobe',
   '--visual','--visual-play','--visual-partners','--stability',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
@@ -119,7 +120,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -788,6 +789,11 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(scenario==='wardrobe'){
+    await install(names)
+    await start(names)
+    await checkShelf(p,check)
+  }
   else if(scenario==='appearance'){
     await install(names)
     await start(names)

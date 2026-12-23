@@ -1,0 +1,95 @@
+/* Keep the native options, filters, unknown controls and their handlers
+   together. Only rows with a positively identified twin are suppressed. */
+#passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button[hidden] {display:none}
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe] {
+  /* Native status text can gain multiple lines after every operation.
+     Keep it in flow below the rack, with the original exit above it. */
+  &:has(> [data-swn-inventory]) {
+    & > #wardrobeExits {order:-5}
+    & > [data-swn-wardrobe-tools] {order:-4}
+    & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory]) {order:-3}
+    &[data-swn-wardrobe=wide] > #wardrobeLinks {order:-2}
+    & > #clotheson {height:clamp(74px,5.5em,116px);box-sizing:border-box;overflow:auto;scrollbar-width:thin}
+    & > #wardrobewear {order:-1;max-height:5lh;overflow:auto}
+    & > br {display:none}
+    & > #wardrobeLinks[data-swn-dividers] {font-size:0;gap:4px}
+  }
+  & > [data-swn-inventory] {grid-column:2;grid-row:span 2}
+  &[data-swn-wardrobe=compact] > [data-swn-inventory] {grid-column:1/-1;grid-row:auto}
+  &:has(> [data-swn-inventory]) > #wardrobeList[data-swn-aux] {
+    grid-column:1/-1;grid-row:auto;order:-1;max-height:min(42dvh,300px);
+    border-top:1px solid var(--swn-stroke);padding-top:4px;
+    &::before {content:"原生操作与扩展";color:var(--swn-secondary);font:600 14px/2 var(--swn-control-font)}
+    & > .wardrobeItem[data-swn-listed] {display:none}
+  }
+}
+body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded]))
+#passages :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=wide] {
+  & > [data-swn-inventory] {grid-column:3}
+  &:has(> [data-swn-inventory]) > #wardrobeList[data-swn-aux] {grid-column:1/-1;grid-row:auto}
+}
+#passages[data-sw-next] [data-swn-inventory] {
+  color:var(--swn-text);font:400 15px/1.45 var(--swn-control-font);overflow-wrap:anywhere;
+  min-width:0;container-type:inline-size;overflow-anchor:none;box-sizing:border-box;
+  & :is(.swn-shelf-head,.swn-worn,.swn-find,.swn-card-actions,footer,.swn-ref header) {
+    display:flex;align-items:center;flex-wrap:wrap;gap:5px;
+  }
+  & :is(button,select,input) {
+    margin:0;min-width:44px;min-height:44px;max-width:100%;padding:5px 8px;
+    box-sizing:border-box;border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+    font:500 var(--swn-action)/1.3 var(--swn-control-font);color:var(--swn-text);background:var(--swn-control);
+    color-scheme:dark;white-space:normal;touch-action:manipulation;transition:none;
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    &:disabled {opacity:.55;cursor:default}
+    &:is([aria-pressed=true],.swn-wear){color:var(--swn-accent);border-color:var(--swn-emphasis);background:var(--swn-current)}
+    @media(hover:hover){&:enabled:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
+    &:enabled:active {background:var(--swn-pressed)}
+  }
+  & input[type=search] {min-width:80px;flex:1;background:var(--swn-well);user-select:text}
+  & .swn-shelf-head {margin-bottom:5px;font-size:16px}
+  & .swn-shelf-head strong {font-size:1.14em}
+  & .swn-shelf-head button {margin-inline-start:auto}
+  & .swn-worn {background:var(--swn-current);border-radius:12px;padding:5px 8px}
+  & .swn-worn strong {margin-inline-end:auto}
+  & .swn-worn > span,& small,& footer {color:var(--swn-secondary);font-size:14px}
+  & :is(.swn-recent,.changed,.swn-worn > span:first-child,.swn-ref b) {color:var(--swn-accent)}
+  & .swn-recent {margin-left:6px;font-size:13px}
+  & .warning {color:var(--swn-danger)}
+  & .swn-find {margin-block:7px 5px}
+  & .swn-order {display:grid;grid-template-columns:1fr 1fr 1.45fr auto;gap:5px;margin-bottom:7px}
+  & .swn-order select {width:100%;padding-inline:5px}
+  & .swn-rack {max-height:clamp(215px,45dvh,500px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  & article {
+    display:flex;justify-content:space-between;gap:5px;align-items:center;
+    min-width:0;padding:6px 7px 6px 10px;background:var(--swn-raised);
+    border-radius:10px;border:1px solid var(--swn-border-subtle);margin-bottom:5px
+  }
+  & article:focus-within {border-color:var(--swn-emphasis)}
+  & .swn-card-text {flex:1;min-width:100px}
+  & .swn-card-text small {display:block}
+  & .swn-card-actions {justify-content:end;margin-left:auto}
+  & footer {justify-content:end;margin:3px 0 0;max-width:none;padding:0;border:0}
+  & footer span:first-child {margin-inline-end:auto}
+  & .swn-ref {padding:5px 9px 9px;background:var(--swn-well);border-radius:10px;margin-top:6px}
+  & .swn-ref header {justify-content:space-between}
+  & table {width:100%;table-layout:fixed;font-size:14px;border-collapse:collapse}
+  & :is(th,td) {padding:3px;border:0;text-align:left}
+  & th:first-child {width:24%}
+  & tr {border-bottom:1px solid var(--swn-border-subtle);background:none}
+  & .changed {font-weight:650;background:var(--swn-current)}
+  & p {margin:8px 0}
+  @container (max-width:365px) {
+    & .swn-order {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & article {flex-wrap:wrap}
+    & .swn-card-text {flex:1 0 100%}
+    & .swn-card-actions {width:100%}
+    & .swn-card-actions > button {flex:1;min-width:52px;padding-inline:4px}
+    & .swn-worn {row-gap:3px}
+  }
+}
+
+/* When rotating from a wide rail, its previous margin can temporarily
+   consume the entire 320px viewport. Keep the transition off this page. */
+@media(max-width:760px) {
+  body > #story:has(> #passages[data-sw-next] [data-swn-inventory]) {transition-property:opacity}
+}

@@ -77,7 +77,9 @@ async function slots(p:Page,title:boolean,used:number){
 async function changeShirt(p:Page){
   await p.locator('#passage-bedroom a[data-passage=Wardrobe]').click()
   await p.locator('#wardrobeLinks a').filter({hasText:/^\s*上装\s*$/}).click()
-  await p.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^\s*校服衬衫\s*$/}).click()
+  if(await p.locator('#sw-next-settings').count()){
+    await p.locator('[data-swn-inventory] article').filter({hasText:'校服衬衫'}).getByRole('button',{name:'穿上'}).click()
+  }else await p.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^\s*校服衬衫\s*$/}).click()
   assert.equal((await snapshot(p)).worn,'school shirt')
   await p.locator('#passage-wardrobe a[data-passage=Bedroom]:visible').click()
   await p.locator('#passage-bedroom').waitFor()

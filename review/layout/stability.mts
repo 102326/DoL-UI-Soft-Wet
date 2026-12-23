@@ -30,7 +30,7 @@ async function wardrobe(p:Page,change=false){
   await rows.first().waitFor()
   assert.ok(await rows.count()>=14)
   if(change){
-    await once(rows.locator('a').filter({hasText:/^\s*校服衬衫\s*$/}))
+    await once(p.locator('[data-swn-inventory] article').filter({hasText:'校服衬衫'}).getByRole('button',{name:'穿上'}))
     assert.equal((await inventory(p)).worn,'school shirt')
   }
 }

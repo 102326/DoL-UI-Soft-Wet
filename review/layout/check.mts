@@ -1,3 +1,4 @@
+import {checkShelfEdges} from './shelf-edges.mts'
 import {appearanceNext} from './appearance-next.mts'
 import {checkModules} from './modules.mts'
 import {checkPosition} from './position.mts'
@@ -36,6 +37,9 @@ try {
   }
   // Keep the original tap coordinates independent of other tests' stored
   // preferences and the hidden-rail init script.
+  const shelf=await deskPage()
+  await checkShelfEdges(shelf,url)
+  await shelf.close()
   const appearance=await deskPage()
   await appearanceNext(appearance,url)
   await appearance.close()

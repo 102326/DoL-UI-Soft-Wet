@@ -72,6 +72,8 @@ export async function heldItem(page:Page,next:boolean){
   if(next)await page.locator('#passage-content[data-swn-wardrobe]').waitFor()
   const part=page.locator('#wardrobeLinks a').filter({hasText:'手持物品'})
   await part.click()
+  if(next && await page.locator('[data-swn-inventory]').count())
+    await page.locator('.swn-shelf-head').getByText('原生清单',{exact:true}).click()
   const list=page.locator('#wardrobeList')
   const link=(text:RegExp)=>list.locator('a').filter({hasText:text})
   async function state(side:'none'|'left'|'right'){

@@ -1,0 +1,230 @@
+import {createApp,h,shallowRef} from 'vue'
+import WardrobeShelf from './WardrobeShelf.vue'
+import {labels,partName,removedPiece,wardrobeIndex,type Closet,type Piece} from './wardrobe-index'
+
+type Area={body:HTMLElement;parts:HTMLElement;list:HTMLElement}
+export interface Shelf extends Closet {
+  recent:ReadonlySet<number>
+  available:ReadonlySet<number>
+  parts:ReadonlySet<string>
+  takeOff:boolean
+  pending:boolean
+  notice:string
+}
+const foreign='[data-sf-owner],[data-sw-owner]'
+const unavailable=foreign+',.hidden,[hidden],[inert],[aria-hidden=true],[aria-disabled=true],[disabled]'
+const rows=':scope > div.wardrobeItem.wardrobe-action.no-numberify'
+const controls='a,button,input,select,textarea,summary,[role=button],[contenteditable],[tabindex],[onclick]'
+const clean=(s:string)=>s.trim().replace(/\s+/g,' ')
+type Link=HTMLAnchorElement
+
+function variables(){
+  const game=Reflect.get(window,'SugarCube') as {State?:{passage?:string;variables?:unknown}}|undefined
+  return game?.State?.passage==='Wardrobe'?game.State.variables:undefined
+}
+function single<T>(all:T[]){
+  if(all.length===1)return all[0]
+}
+function byName(links:Link[],title:string){
+  return single(links.filter(n=>clean(n.textContent)===title))
+}
+function active(area:Area,view:Closet){
+  const {parts,list,body}=area
+  if(!body.isConnected || body.closest(foreign) || parts.parentElement!==body || list.parentElement!==body ||
+    list.matches(foreign) || parts.matches(foreign) ||
+    body.querySelectorAll(':scope > #wardrobeList').length!==1 ||
+    body.querySelectorAll(':scope > #wardrobeLinks').length!==1 ||
+    !body.closest('#passage-wardrobe.passage:not(.passage-out)'))return
+  const tabs=[...parts.querySelectorAll<Link>(':scope > a[id^="dynamic-"]:not([data-passage])')]
+  const selected=single(tabs.filter(el=>el.classList.contains('selected')))
+  if(!selected || clean(selected.textContent)!==partName(view.slot) || selected.closest(unavailable))return
+  const groups=new Map<string,Link>()
+  for(const [key,title] of Object.entries(labels)){
+    const el=byName(tabs,title)
+    if(el && !el.closest(unavailable))groups.set(key,el)
+  }
+  const status=single([...list.querySelectorAll(':scope > u + i')])?.textContent.trim().match(/^(\d+)\s*\/\s*(\d+)$/)
+  const current=view.items.filter(i=>i.slot===view.slot)
+  const capacity=status && Number(status[1])===current.length && Number(status[2])===view.capacity?view.capacity:undefined
+  const wear=single([...list.querySelectorAll<HTMLInputElement>(':scope > label > input[name=radiobutton-wardrobeoption]:checked')])
+  if(!view.wear || !wear || wear.closest(unavailable) || clean(wear.parentElement!.textContent)!=='穿上')return
+  const candidates=[...list.querySelectorAll<HTMLElement>(rows)]
+  const links=candidates.flatMap(row=>{
+    const link=single([...row.querySelectorAll<Link>(':scope > a.link-internal.macro-link[role=link][tabindex="0"]:not([data-passage])')])
+    if(!link || link.closest(unavailable) || row.querySelector(foreign) ||
+       row.querySelectorAll(controls).length!==1 || link.children.length || row.hasAttribute('onclick'))return []
+    return [link]
+  })
+  const named=new Map<string,Link|undefined>()
+  for(const link of links){
+    const label=clean(link.textContent)
+    named.set(label,named.has(label)?undefined:link)
+  }
+  const counts=new Map<string,number>()
+  for(const item of current)counts.set(item.title,(counts.get(item.title)??0)+1)
+  const matches=new Map<number,Link>()
+  for(const item of current){
+    const link=named.get(item.title)
+    // An extension may put actions such as a towel or a hand switch in
+    // the same list. Require a uniquely named actual item with its icon.
+    if(counts.get(item.title)===1 && link?.parentElement?.querySelector(':scope > img.icon'))matches.set(item.id,link)
+  }
+  const off=named.get('脱掉')
+  if(off && view.worn && off.parentElement?.childElementCount===1)matches.set(0,off)
+  return {matches,groups,capacity}
+}
+
+function samePiece(a:Piece|undefined,b:Piece|undefined){
+  return a?.id===b?.id && a?.name===b?.name && a?.title===b?.title && a?.color===b?.color &&
+    a?.integrity===b?.integrity && a?.warmth===b?.warmth && a?.reveal===b?.reveal && a?.set===b?.set
+}
+
+export function wardrobeShelf(area:Area,tools:HTMLElement){
+  const index=wardrobeIndex()
+  const snapshot=shallowRef<Shelf>()
+  let targets:ReturnType<typeof active>
+  let stopped=false,original=false
+  let pending:Link|undefined
+  const recent=new Set<number>()
+  const pane=document.createElement('section')
+  pane.dataset.swnInventory=''
+  pane.setAttribute('aria-label','紧凑衣柜')
+  const restore=document.createElement('button')
+  restore.type='button'
+  restore.textContent='紧凑清单'
+  restore.hidden=true
+  const marked=new Set<HTMLElement>()
+  let app:ReturnType<typeof createApp>|undefined
+  function unmark(){
+    for(const row of marked)row.removeAttribute('data-swn-listed')
+    marked.clear()
+    delete area.list.dataset.swnAux
+    delete area.parts.dataset.swnDividers
+  }
+  function hide(){
+    unmark()
+    app?.unmount()
+    app=undefined
+    snapshot.value=undefined
+    targets=undefined
+    pending=undefined
+    pane.remove()
+    restore.hidden=!original
+    if(original)tools.insertBefore(restore,tools.lastElementChild)
+    else restore.remove()
+  }
+  function raw(){
+    original=true
+    hide()
+    restore.focus({preventScroll:true})
+    area.list.scrollIntoView({block:'nearest',behavior:'instant'})
+  }
+  function read(){
+    if(stopped || original)return
+    const view=index(variables())
+    const live=view && active(area,view)
+    if(view && live)return {view,live}
+  }
+  function activate(id:number){
+    const old=snapshot.value
+    if(!old || pending || old.pending || !targets || stopped || original || !pane.isConnected ||
+      pane.closest(unavailable) || document.querySelector(':modal,#ui-overlay.open'))return
+    const fresh=read()
+    const item=old.items.find(i=>i.id===id)
+    const to=item && old.slot!==item.slot?item.slot:undefined
+    const offered=to?targets.groups.get(to):targets.matches.get(id)
+    const link=to?fresh?.live.groups.get(to):fresh?.live.matches.get(id)
+    const row=link?.parentElement
+    if(row && marked.has(row))row.removeAttribute('data-swn-listed')
+    try{
+      if(!fresh || old.slot!==fresh.view.slot || !link || offered!==link || !link.isConnected ||
+         !samePiece(old.worn,fresh.view.worn) || !samePiece(item,fresh.view.items.find(i=>i.id===id)) ||
+         !link.getClientRects().length || getComputedStyle(link).visibility!=='visible' ||
+         getComputedStyle(link).pointerEvents==='none'){
+        sync('清单有变化，请重新选择。')
+        return
+      }
+      pending=link
+      snapshot.value={...old,pending:true,notice:''}
+      // Only dispatch the current native control. A category choice
+      // never queues a follow-up equip, even if it redraws synchronously.
+      link.click()
+      if(stopped || original)return
+      const records=changes.takeRecords()
+      if(!link.isConnected || to || records.length)sync()
+      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待原生清单更新，也可切换到原生清单。'}
+    }finally{
+      if(row && marked.has(row) && row.isConnected)row.dataset.swnListed=''
+    }
+  }
+  function sync(notice=''){
+    if(stopped || original)return
+    const found=read()
+    if(!found){
+      // A list may be briefly empty between render batches. Keep the old
+      // image inert until the next mutation, never retry an action.
+      if(snapshot.value && !area.list.childElementCount && area.list.isConnected && !area.list.matches(foreign)){
+        snapshot.value={...snapshot.value,pending:true,notice:'正在更新清单…'}
+        return
+      }
+      hide()
+      return
+    }
+    const {live,view}=found
+    if(pending?.isConnected && snapshot.value && snapshot.value.slot===view.slot &&
+       samePiece(snapshot.value.worn,view.worn) && [...live.matches.values(),...live.groups.values()].includes(pending))return
+    pending=undefined
+    const fresh=removedPiece(snapshot.value,view)
+    if(fresh)recent.add(fresh)
+    const ids=new Set(view.items.map(item=>item.id))
+    for(const id of recent)if(!ids.has(id))recent.delete(id)
+    unmark()
+    targets=live
+    for(const link of live.matches.values()){
+      const row=link.parentElement!
+      if(row.hasAttribute('data-swn-listed'))continue
+      marked.add(row)
+      row.dataset.swnListed=''
+    }
+    area.list.dataset.swnAux=''
+    if([...area.parts.childNodes].every(node=>node instanceof Text?/^[|\s]*$/.test(node.data):
+      node instanceof HTMLAnchorElement && node.matches('a[id^=dynamic-]') && !node.closest(foreign)))
+      area.parts.dataset.swnDividers=''
+    snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
+      available:new Set(live.matches.keys()),parts:new Set(live.groups.keys()),
+      takeOff:live.matches.has(0),pending:false,notice}
+    if(!pane.isConnected || pane.nextElementSibling!==area.list)area.list.before(pane)
+    if(!app){
+      restore.remove()
+      app=createApp({render:()=>h(WardrobeShelf,{view:snapshot.value!,activate,original:raw})})
+      app.mount(pane)
+    }
+  }
+  const changes=new MutationObserver(()=>sync())
+  function watch(){
+    changes.disconnect()
+    for(const group of [area.list,area.parts])changes.observe(group,{
+      subtree:true,childList:true,characterData:true,attributes:true,
+      attributeFilter:['class','id','disabled','hidden','aria-hidden','aria-disabled','data-sf-owner','data-sw-owner']
+    })
+    sync()
+  }
+  restore.onclick=()=>{
+    original=false
+    restore.remove()
+    sync()
+    pane.querySelector<HTMLElement>('input[type=search]')?.focus({preventScroll:true})
+  }
+  function changed(e:Event){if(e.target instanceof Node && area.list.contains(e.target))sync()}
+  area.body.addEventListener('change',changed)
+  watch()
+  return {watch,dispose(){
+    stopped=true
+    changes.disconnect()
+    area.body.removeEventListener('change',changed)
+    hide()
+    recent.clear()
+    restore.onclick=null
+    restore.remove()
+  }}
+}

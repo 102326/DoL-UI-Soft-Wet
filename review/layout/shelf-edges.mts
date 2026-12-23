@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+import {settle} from './desk-settings.mts'
+
+// Deliberately replace both the list and its children. Nothing in this
+// fixture is a gameplay action, inventory mutation or real save load.
+export async function checkShelfEdges(p:Page,url:string){
+  await p.goto(url+'?wardrobe')
+  await p.locator('[data-swn-wardrobe]').waitFor()
+  const fixture=await p.evaluateHandle(()=>{
+    const art=document.querySelector('#wardrobeLinks')!
+    const tab=document.createElement('a')
+    tab.className='selected'
+    tab.textContent='上装'
+    tab.id='dynamic-10'
+    art.replaceChildren(tab)
+    const items=Array.from({length:18},(_,i)=>({
+      name:'coat'+i,cn_name_cap:i<2?'同名外套':'值班外套 '+i,colour:'blue',integrity:40+i,one_piece:0
+    }))
+    const state={lastWardrobeSlot:'upper',wardrobeOption:'wear',worn:{upper:{name:'outdoor',cn_name_cap:'海风衫'}},
+      wardrobe:{space:20,upper:items}}
+    Reflect.set(window,'SugarCube',{State:{variables:state,passage:'Wardrobe'}})
+    let list=document.querySelector<HTMLElement>('#wardrobeList')!
+    let hits=0,foreign=0,complete:(()=>void)|undefined
+    function render(replace=false){
+      const next=document.createElement('div')
+      next.id='wardrobeList'
+      next.innerHTML='<label><input type="radio" name="radiobutton-wardrobeoption" checked>穿上</label><u>上装</u><i>18 / 20</i>'
+      for(const [i,item] of items.entries()){
+        const row=document.createElement('div')
+        row.className='wardrobeItem wardrobe-action no-numberify'
+        row.innerHTML='<img class="icon" alt=""><a role="link" class="link-internal macro-link" tabindex="0"></a>'
+        const a=row.querySelector('a')!
+        a.textContent=item.cn_name_cap
+        a.onclick=()=>{
+          hits++
+          if(i===4){
+            list.replaceChildren()
+            complete=()=>render(true)
+          }else render(true)
+        }
+        if(i===2){
+          const extra=document.createElement('button')
+          extra.textContent='扩展原件'
+          extra.onclick=()=>foreign++
+          row.append(extra)
+        }
+        next.append(row)
+      }
+      if(replace){list.replaceWith(next);list=next}
+      else list.replaceChildren(...next.childNodes)
+    }
+    render()
+    return {
+      current:()=>({hits,foreign}),
+      finish:()=>complete?.(),
+      disable:()=>{state.wardrobeOption='discard';list.dispatchEvent(new Event('change',{bubbles:true}))},
+      enable:()=>{state.wardrobeOption='wear';render(true)}
+    }
+  })
+  const shelf=p.locator('[data-swn-inventory]')
+  await shelf.waitFor()
+  const retained=await shelf.elementHandle()
+  const card=(title:string)=>shelf.locator('article').filter({hasText:title})
+  const wear=(i:number)=>card('值班外套 '+i).first().getByRole('button',{name:'穿上'})
+  assert.ok(await shelf.locator('.warning').isVisible())
+  assert.equal(await card('同名外套').count(),2)
+  assert.equal(await card('同名外套').getByRole('button',{name:'穿上'}).count(),0)
+  await p.getByRole('button',{name:'扩展原件'}).tap()
+  assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:0,foreign:1})
+  await wear(4).evaluate(n=>{(n as HTMLElement).click();(n as HTMLElement).click()})
+  await settle(p)
+  assert.equal(await shelf.locator('article').count(),12)
+  assert.ok(await wear(4).isDisabled())
+  assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:1,foreign:1})
+  await fixture.evaluate(f=>f.finish())
+  await settle(p)
+  assert.ok(await retained!.evaluate(n=>n.isConnected))
+  await wear(5).tap()
+  await wear(6).tap()
+  assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:3,foreign:1})
+  await fixture.evaluate(f=>f.disable())
+  assert.equal(await shelf.count(),0)
+  assert.equal(await p.locator('[data-swn-listed]').count(),0)
+  await fixture.evaluate(f=>f.enable())
+  await shelf.waitFor()
+  await p.locator('#wardrobeList').evaluate(n=>n.setAttribute('data-sw-owner','other'))
+  await shelf.waitFor({state:'detached'})
+  assert.ok(await p.getByRole('button',{name:'扩展原件'}).isVisible())
+  await retained!.dispose()
+  await fixture.dispose()
+  console.log('PASS 90% capacity, ambiguous names, foreign control, late list, double activation, whole-node redraw and discard fallback')
+}

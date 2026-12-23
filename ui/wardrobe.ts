@@ -1,3 +1,4 @@
+import {wardrobeShelf} from './wardrobe-shelf'
 import {tabMotion} from './tab-motion'
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
@@ -28,7 +29,7 @@ function sameAnchors(a:Wardrobe,b:Wardrobe|undefined){
 
 // Native actions own validation, inventory updates and redraws. Only follow
 // the focus if its link disappeared and nothing else has claimed it.
-function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
+function followFocus(page:HTMLElement,view:Wardrobe){
   let cancel:(()=>void)|undefined
   let temporary:HTMLAnchorElement|undefined
   function clear(){
@@ -58,6 +59,7 @@ function followFocus(page:HTMLElement,{parts,list}:Wardrobe){
     cancel?.()
     const link=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a')
     if(!link || document.activeElement!==link || link.closest(unavailable))return
+    const {parts,list}=view
     const group=parts.contains(link)?parts:list.contains(link)?list:undefined
     if(!group)return
     const selector=group===parts?'a':'.wardrobeItem a'
@@ -162,7 +164,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
   tools.append(mode)
   const {body}=view
   view.outfits.before(tools)
-  let release:(()=>void)|undefined
+  let release:(()=>void)|undefined,shelf:ReturnType<typeof wardrobeShelf>|undefined
   function enable(){
     function layout(){
       const width=body.clientWidth
@@ -180,9 +182,12 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     const releaseZoom=portraitZoom(host,area,()=>region.character===area && currentPassage(region.passages)===page &&
       page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
+    shelf=wardrobeShelf(view,tools)
     mode.textContent='原始布局'
     release=()=>{
       resize.disconnect()
+      shelf?.dispose()
+      shelf=undefined
       close()
       releaseZoom()
       tabs()
@@ -199,13 +204,15 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     else enable()
   }
   if(!visit.original)enable()
-  return ()=>{mode.onclick=null;release?.();tools.remove()}
+  return Object.assign(()=>{mode.onclick=null;release?.();tools.remove()}, {
+    replace(list:HTMLElement){delete view.list.dataset.swnAux;view.list=list;shelf?.watch()}
+  })
 }
 
 export function wardrobe(host:StoneFree,region:Region){
   const visit={original:false}
   let current:HTMLElement|undefined, area:CharacterArea|undefined
-  let view:Wardrobe|undefined, dispose:(()=>void)|undefined
+  let view:Wardrobe|undefined, dispose:ReturnType<typeof bind>|undefined
   const observer=new MutationObserver(sync)
   function sync(){
     const page=current
@@ -213,6 +220,8 @@ export function wardrobe(host:StoneFree,region:Region){
        !page.matches('#passage-wardrobe.passage:not(.passage-out)'))return leave()
     observer.disconnect()
     const next=currentPassage(region.passages)===page ? anchors(page) : undefined
+    if(view && next && dispose && view.body===next.body && view.parts===next.parts && view.worn===next.worn &&
+       view.outfits===next.outfits && view.list!==next.list)dispose.replace(next.list)
     if(!view || !sameAnchors(view,next)){
       dispose?.()
       view=next
