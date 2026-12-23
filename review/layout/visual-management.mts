@@ -131,6 +131,7 @@ async function modules(p:Page,c:Colors){
   assert.match(await status.inputValue(),/已禁用/)
   await tap(manager.locator('#MyConfig_field_Close_b'))
   await manager.waitFor({state:'hidden'})
+  assert.equal(await p.locator('body > #MyConfig [data-swn-theme]').count(),0)
   await p.setViewportSize(desktop)
   await settle(p)
 }

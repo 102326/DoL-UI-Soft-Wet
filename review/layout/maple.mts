@@ -40,6 +40,11 @@ export async function setAvatarModule(page:Page,enable:boolean,next=true){
   await frame.locator(':scope > .title-container').waitFor()
   if(next)await page.setViewportSize(mobile)
   const info=frame.locator('.content-container > input[readonly][type=text]')
+  const themed=await info.evaluate(n=>{
+    const s=getComputedStyle(n)
+    return !!s.getPropertyValue('--swn-surface').trim() && s.fontFamily.startsWith('system-ui')
+  })
+  assert.equal(themed,next,'active adapter controls module editor theme')
   const list=frame.locator('textarea[readonly][ng-model="$ctrl.data.moduleText"]')
   const button=(verb:string)=>frame.locator('.gui-button-group > input[type=button][value="'+verb+'调试模式"]')
   const operate=async(item:Locator)=>next?tap(item):item.click()

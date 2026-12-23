@@ -1,10 +1,10 @@
 # Soft & Wet Next · 当前交接
 
-**2.0 仅完成规划，等待开工指令。** 见[完整范围、阶段顺序与验收条件](PLAN-2.0.md)。首个里程碑是主包与五个独立兼容包分离。尚未创建 Compat 仓或实施迁移。快捷入口交互另行确认。两个 UI 仓库的可见性保持现状。
+**2.0 已在本地 `dev/next` 开工。** 见[完整范围和顺序](PLAN-2.0.md)、[一页扩展契约](COMPAT-CONTRACT.md)和[阶段记录](NEXT-2.md)。第三方适配迁入同级独立 Git 仓 `DoL-UI-Soft-Wet-Compat`，不需要运行时公共前置包。快捷入口交互在 E 阶段前另行确认。保留现有两个 UI 远端的可见性，本地开发不代表合并或发布。
 
 ## 已发布的 1.0.0
 
-[v1.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v1.0.0) 对应 `db2ebfc`。以 [Thalia 中文 0.5.13.8](https://github.com/MaplebirchLeaf/DoL-Thalia/releases/tag/v0.5.13.8-20261211) 和 ModLoader 2.102.0 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 继续使用一代 Soft & Wet 5.0.0。正式包由 `d5c9b39` 构建，`SoftWetNext-1.0.0.mod.zip` 共 95,866 字节，SHA-256 前缀 `46afb33f`。已内置 Stone Free 0.1.7 和五项界面适配。需要独立框架时选配套包 `b883f95d`。[完整摘要与复验命令](LOADER.md) · [安装、回退、卸载与反馈](TEST_UI.md)
+[v1.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v1.0.0) 对应 `db2ebfc`。以 [Thalia 中文 0.5.13.8](https://github.com/MaplebirchLeaf/DoL-Thalia/releases/tag/v0.5.13.8-20261211) 和 ModLoader 2.102.0 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 继续使用一代 Soft & Wet 5.0.0。正式包由 `d5c9b39` 构建，`SoftWetNext-1.0.0.mod.zip` 共 95,866 字节，SHA-256 前缀 `46afb33f`。已内置 Stone Free 0.1.7 和五项界面适配。需要独立框架时选配套包 `b883f95d`。[完整摘要与复验命令](LOADER.md) · [1.0 安装与升级](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md)
 
 **平板手测通过**　久诚确认已在五项重点 Mod 同时启用的独立副本上完成[安卓手测](TEST_UI.md#安卓约三分钟手测)，未发现明显问题。手测包为 `5efcf70b`。正式包仅更新了内置框架和说明，界面脚本相同。正式包在 Windows 隔离环境通过单包、独立扩展和五项混装实载，未换装到平板。
 

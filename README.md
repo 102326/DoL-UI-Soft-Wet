@@ -1,5 +1,7 @@
 # Stone Free 与 Soft & Wet Next
 
+> 本分支用于 2.0 本地开发。[当前进度与验证](docs/NEXT-2.md) · [一页兼容契约](docs/COMPAT-CONTRACT.md)。下方 1.0.0 正式版说明只对应发布标签。2.0 的第三方增强可按需独立安装。
+
 **Soft & Wet** 给 DoL 提供深色阅读界面、侧栏、贴边工具柄和界面设置。**Stone Free** 是它内置的界面引擎，也可以单独使用。作者能给原版加一个窗口，或提供自己的整套主界面。
 
 [从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
