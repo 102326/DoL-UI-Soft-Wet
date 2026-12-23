@@ -75,6 +75,42 @@ try{
   await mount('0.5.13.8',['SoftWetNext'])
   assert.equal(await page.locator('#sw-next-settings').count(),1)
   assert.equal(await page.locator('#sf-dependency').count(),0)
+  const contract=await page.evaluate(async()=>{
+    const key=Symbol.for('soft-wet.next.bindTheme')
+    const root=document.getElementById('passages')!
+    const bind=Reflect.get(root,key)
+    const area=document.createElement('section')
+    const popup=area.appendChild(document.createElement('div'))
+    const peer=area.appendChild(document.createElement('div'))
+    document.body.append(area)
+    const color=(el:Element)=>getComputedStyle(el).getPropertyValue('--swn-accent').trim()
+    const stop=bind(popup)
+    const starts=!!color(popup) && color(popup)===color(root) && !color(peer) && !color(document.body)
+    const ignored=[popup,document.body,document.documentElement,root,document.querySelector('#ui-bar'),document.createElement('button')]
+      .every(n=>bind(n)===undefined)
+    popup.remove()
+    await Promise.resolve()
+    area.append(popup)
+    const detached=!color(popup)
+    const again=bind(popup)
+    stop()
+    stop()
+    const fresh=!!color(popup)
+    again()
+    const clean=!color(popup)
+    const other=bind(peer)
+    const attr=peer.getAttributeNames().find(n=>n.startsWith('data-'))!
+    peer.setAttribute(attr,'foreign')
+    other()
+    const preserved=peer.getAttribute(attr)==='foreign'
+    bind(popup)
+    document.getElementById('ui-bar-toggle')!.remove()
+    document.dispatchEvent(new Event('test:passage'))
+    const left=!color(popup) && !Reflect.has(root,key) && !bind(popup)
+    return {starts,ignored,detached,fresh,clean,preserved,left}
+  })
+  assert.deepEqual(contract,{starts:true,ignored:true,detached:true,fresh:true,clean:true,preserved:true,left:true})
+  console.log('PASS scoped popup theme, removal, stale release, foreign markers and UI withdrawal')
   await mount('0.5.13.8',['StoneFreeNext'])
   const original=await page.evaluateHandle(version=>{
     const provider=Reflect.get(window,Symbol.for('stone-free.next.host'))

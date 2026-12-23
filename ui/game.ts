@@ -1,6 +1,7 @@
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { accents, palettes, preferences, type PreferenceStore } from './preferences'
+import { themeBinding } from './theme-binding'
 import { material, materialFields } from './material'
 import { readingFont, readingPreview, readingTokens } from './reading'
 import { localFonts } from './local-font'
@@ -61,7 +62,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss+nativeControls+partnerControls
     // Three integrations mount controls outside both game regions. Expose
     // the palette only to their own recognized surfaces, never to body.
-    const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]']
+    const binding=themeBinding(passages)
+    undo.push(binding.dispose)
+    const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]',binding.selector]
     if(optionalMod(window,'ModHub'))surfaces.push(
       'body > #modHubConfirmOverlay > .modhub-modal-dialog[data-swn-reload]',
       'body:has(#passages[data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu]) > #modHubManagerToolsMenu.modhub-manager-tools-menu[role=menu]')

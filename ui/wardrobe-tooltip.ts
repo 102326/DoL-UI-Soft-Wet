@@ -1,7 +1,4 @@
-import type {LoaderWindow} from '../sdk/connect'
-import {optionalMod} from './optional-mod'
-
-interface CaptionWindow extends LoaderWindow {
+interface CaptionWindow extends Window {
   jQuery?:{
     (target:Element):{
       data(key:string):unknown
@@ -13,14 +10,11 @@ interface CaptionWindow extends LoaderWindow {
   }
 }
 
-// CombatBody can redraw both layers after :passageend. The game still
-// owns the caption, its content and its delay. Forward only to its tooltip
-// delegate, never replay the clothing Widget or rebind the document.
+// The game owns the tooltip and its delay. Check the actual delegate
+// on every move. A redraw or late native rebind can change ownership.
 export function portraitTooltip(image:HTMLElement,signal:AbortSignal){
   const win:CaptionWindow=window
-  // Limit the workaround to CombatBody, then check the live canvas on
-  // every move. A redraw or a later rebind can change who owns the hover.
-  if(!optionalMod(win,'CombatBody') || typeof win.jQuery!=='function' ||
+  if(typeof win.jQuery!=='function' ||
      typeof win.jQuery._data!=='function' || typeof win.jQuery.fn?.tooltip!=='function')return
   const $=win.jQuery,bindings=win.jQuery._data
   let anchor:Element|null=null
@@ -34,7 +28,12 @@ export function portraitTooltip(image:HTMLElement,signal:AbortSignal){
   }
   function move({target,clientX,clientY}:MouseEvent){
     if(!anchor || !(target instanceof HTMLCanvasElement) || target.parentElement!==image ||
-       !target.matches('canvas.mainCanvas') || !anchor.isConnected)return leave()
+       !target.matches('canvas.mainCanvas') || !anchor.isConnected ||
+       image.nextElementSibling!==anchor || !anchor.matches('#characterTooltip[tooltip]') ||
+       anchor.closest('[data-sw-owner],[data-sf-owner],[hidden],[inert]') ||
+       target.closest('[data-sw-owner],[data-sf-owner],[hidden],[inert]') ||
+       image.querySelectorAll(':scope > canvas.mainCanvas').length!==1 ||
+       win.jQuery!==$ || $._data!==bindings || typeof $.fn?.tooltip!=='function')return leave()
     const events=bindings(target,'events')
     if(events?.mouseover || events?.mouseout || events?.mousemove ||
        !document.elementsFromPoint(clientX,clientY).includes(anchor))return leave()

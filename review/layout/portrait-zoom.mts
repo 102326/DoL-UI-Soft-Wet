@@ -25,6 +25,7 @@ async function checkCaptionRelay(page:Page,version:string|null){
     loader.getModListName=()=>version?[...list(),'CombatBody']:list()
     loader.getMod=(id:string)=>{
       if(id!=='CombatBody')return get(id)
+      calls.push('unexpected identity lookup')
       if(!version)calls.push('lookup of absent Mod')
       return version?{version}:undefined
     }
@@ -59,13 +60,7 @@ async function checkCaptionRelay(page:Page,version:string|null){
     await fixture.evaluate(f=>{f.peer.disabled=false})
     await page.mouse.move(x+1,y)
     await page.mouse.move(x+2,y)
-    if(version===null){
-      assert.deepEqual(await calls(),[],'do not claim other mods with unbound canvases')
-      assert.equal(await fixture.evaluate(f=>f.peer.moves),0)
-      await original.press('Enter')
-      return
-    }
-    assert.deepEqual(await calls(),['mouseenter.tooltip'],'redrawn canvas with CombatBody '+version)
+    assert.deepEqual(await calls(),['mouseenter.tooltip'],'live canvas, optional provider '+version)
     assert.equal(await fixture.evaluate(f=>f.peer.moves),2)
     await anchor.evaluate(n=>n.setAttribute('data-sw-owner','peer'))
     await page.mouse.move(x+3,y)
