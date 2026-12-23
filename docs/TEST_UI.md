@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.0.0-alpha.3
+# Soft & Wet Next 2.0.0-alpha.4
 
 本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
@@ -6,7 +6,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.3.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.4.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -14,6 +14,8 @@
 6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「原始布局」可在本次衣柜访问中撤回分栏和立绘增强。
 
 在「穿上」模式中，紧凑清单默认优先展示最近脱下的单件衣物。可勾选跨部位搜索，先切到结果所属部位，再确认是否穿上。点「固定 A」和另一件的「对比 B」只比较属性，退出衣柜即清除。遇到同名衣物、其他穿衣动作或额外控件时，用「原生清单」查看游戏原件。
+
+本地存档页支持按时间、存档名和原生摘要中的地点搜索。异页结果先定位，再选择读取或覆盖。「＋ 新建存档」会再查一遍游戏本地记录，使用当前分页范围中的首个空手动槽。只读锁在本次会话中禁用卡片写入、删除和批量删除入口，不影响自动存档、导入导出和原始布局。「对比覆盖」先对照摘要，再走游戏的保存流程，是否再次确认取决于游戏设置。保存后以重开列表时的游戏记录为准。不确定时先核对，避免再次点击。
 
 购买、换装和存取仍由游戏执行，关闭窗口不会撤销已经完成的操作。
 
@@ -53,7 +55,7 @@
 
 Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.3.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.4.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 Keep your previous ZIP. To upgrade or roll back, replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
 

@@ -1,3 +1,4 @@
+import {saveCards} from './save-cards'
 import {tabMotion} from './tab-motion'
 import type {Region} from '../sdk/connect'
 import {currentPassage} from './passage'
@@ -147,6 +148,14 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
       fresh.focus({preventScroll:true})
     })
   }
+  const saveSession={locked:false}
+  let slotPanel:HTMLElement|undefined,endSlots:(()=>void)|undefined
+  function slots(next?:HTMLElement){
+    if(slotPanel===next)return
+    endSlots?.()
+    slotPanel=next
+    endSlots=next && saveCards(next,saveSession)
+  }
   let notices:ReturnType<typeof noticeRoom>|undefined
   let tabs:HTMLElement|undefined,endTabs:(()=>void)|undefined
   function animateTabs(next?:HTMLElement){
@@ -158,6 +167,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
   function release(){
     animateTabs()
     content.disconnect()
+    slots()
     notices?.clear()
     notices=undefined
     current=undefined
@@ -196,9 +206,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     current={source,panel,close,closing:false}
     if(canLayout(shell,panel,close)){
       if(passages.dataset.swnWindow!==kind)passages.dataset.swnWindow=kind
+      slots(kind==='saves'?panel:undefined)
       animateTabs(panel.querySelector<HTMLElement>(':scope > #customOverlayTitle:has(> #overlayTabs > button)')??undefined)
     }else {
       animateTabs()
+      slots()
       delete passages.dataset.swnWindow
     }
   }

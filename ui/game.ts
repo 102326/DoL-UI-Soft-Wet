@@ -22,6 +22,7 @@ import sheetCss from './live-sheet.css?inline'
 import wardrobeCss from './wardrobe.css?inline'
 import shelfCss from './wardrobe-shelf.css?inline'
 import roundCss from './round.css?inline'
+import savesCss from './save-cards.css?inline'
 import overlayCss from './native-overlays.css?inline'
 import nativeControls from './native-controls.css?inline'
 
@@ -160,7 +161,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
     const sheet=rules('sheet',sheetCss)
     undo.push(store.subscribe(['shopEnabled','wardrobeEnabled'],p=>sheet(p.shopEnabled || p.wardrobeEnabled)))
-    const overlay=rules('overlaysEnabled',overlayCss)
+    const overlay=rules('overlaysEnabled',overlayCss+savesCss)
     undo.push(()=>overlays?.leave())
     undo.push(store.subscribe(['overlaysEnabled'],p=>{
       overlays?.leave()

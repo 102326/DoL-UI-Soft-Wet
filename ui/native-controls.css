@@ -24,6 +24,8 @@
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > #saves-list-container >
     .savesListRow > .saveGroup > .saveButton > button,
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList:has(> #saves-list-container) > ul.buttons > li > button,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > [data-swn-saves] button,
+  #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > button[data-swn-save-restore],
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent:has(> #saveDataInput) > input[type=button],
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > .saveBorder >
     :is(input[type=button],button).saveMenuButton.saveMenuConfirm,
@@ -58,7 +60,7 @@
       background:var(--swn-accent);border-radius:4px
     }
   }
-  &:is(#customOverlayContent > button,.saves-clear,button.deleteButton,.saveBorder > input.saveMenuConfirm) {
+  &:is(#customOverlayContent > button,.saves-clear,button.swn-destructive,button.deleteButton,.saveBorder > input.saveMenuConfirm) {
     color:var(--swn-danger);border-color:color-mix(in srgb,var(--swn-danger) 55%,var(--swn-raised));
   }
   &:is(:disabled,[aria-disabled=true]) {cursor:default;opacity:.58}
@@ -111,6 +113,7 @@
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settings-intro > :is(textarea#settingsDataInput,input#saveImport[type=file]),
   [data-swn-window=journal] #customOverlayContent > #journalNotesTextarea > textarea#textarea--displayedtextarea,
   [data-swn-window=feats] #customOverlayContent > select:is(#featTypes,#featSort),
+  [data-swn-window=saves] #customOverlayContent > #saveList > [data-swn-saves] :is(select,input[type=search]),
   [data-swn-window=saves] #customOverlayContent > #saveList > ul.buttons input[type=number]:is(#pageNum,#pageLen),
   [data-swn-window=saves] #customOverlayContent > :is(textarea#saveDataInput,input#saveImport[type=file]),
   [data-swn-window=options] #customOverlayContent > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox[id^=listbox-options]

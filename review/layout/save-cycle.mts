@@ -61,7 +61,7 @@ export async function inventory(p:Page){
 
 // Count completed native operations without storing a payload or replacing
 // the game's save/load handlers. Restore both IDB methods on every exit.
-async function observe(p:Page){
+export async function observe(p:Page){
   return p.evaluateHandle(()=>{
     const proto=IDBObjectStore.prototype,add=proto.add,put=proto.put
     const db=Reflect.get(window,'idb'),$=Reflect.get(window,'jQuery')
@@ -116,8 +116,11 @@ export async function saveCycle(p:Page,owner:Awaited<ReturnType<typeof makeInven
   const panel=p.locator('#customOverlayContainer:not(.hidden) #customOverlay[data-overlay=saves]')
   const list=panel.locator('#saveList > #saves-list-container')
   const slot=list.locator('.savesListRow').filter({has:p.locator('.saveId').filter({hasText:/^1$/})})
-  const loadButton=slot.getByRole('button',{name:'读取',exact:true})
-  const saveButton=slot.getByRole('button',{name:'保存',exact:true})
+  const cards=panel.locator('[data-swn-saves]')
+  const card=cards.locator('article[data-slot="1"]')
+  const loadButton=card.getByRole('button',{name:'读取',exact:true})
+  const saveButton=card.getByRole('button',{name:'保存',exact:true})
+  const compare=card.locator('.swn-replace')
   const confirm=panel.locator('#saveList .saveBorder > input.saveMenuConfirm')
   const cancel=panel.locator('#saveList .saveBorder > button.saveMenuConfirm')
   const writes=await observe(p)
@@ -144,10 +147,13 @@ export async function saveCycle(p:Page,owner:Awaited<ReturnType<typeof makeInven
   async function open(){
     await verify()
     await once(p.locator('#overlayButtons button').filter({hasText:/^存档$/}))
-    await list.waitFor()
+    await card.waitFor()
+    assert.equal(await list.isVisible(),false)
     await p.locator('#passages[data-swn-window=saves]').waitFor()
     assert.equal(await slot.count(),1)
-    assert.equal(await loadButton.isEnabled(),!!stamp)
+    assert.equal(await slot.locator('.saveButton button').last().isEnabled(),!!stamp)
+    assert.equal(await loadButton.count(),Number(!!stamp))
+    if(stamp)assert.ok(await loadButton.isEnabled())
     assert.equal(await slot.locator('button.deleteButton').isEnabled(),!!stamp)
     assert.equal(!!(await slot.locator('.datestamp').textContent())?.trim(),!!stamp)
     if(stamp)assert.ok((await slot.locator('.saveName').textContent())?.trim())
@@ -174,20 +180,40 @@ export async function saveCycle(p:Page,owner:Awaited<ReturnType<typeof makeInven
     await p.locator('#passage-bedroom:not(.passage-out)').waitFor()
     await p.locator('.grip').waitFor()
   }
-  async function save(withConfirmation=false){
+  async function save(withConfirmation=false,acrossPages=false){
     const before=await stats()
     await open()
     if(stamp)await question('覆盖',withConfirmation)
     await verify()
-    assert.ok(await saveButton.isEnabled())
-    await once(saveButton)
+    async function submit(){
+      if(!stamp && acrossPages){
+        const input=panel.locator('#pageNum')
+        await input.fill('3')
+        await input.blur()
+        await cards.locator('[data-slot="21"]').waitFor()
+        await verify()
+        return once(cards.locator('.swn-create'))
+      }
+      if(!stamp){
+        assert.ok(await saveButton.isEnabled())
+        return once(saveButton)
+      }
+      await once(compare)
+      const diff=card.locator('.swn-slot-diff')
+      await diff.waitFor()
+      assert.ok((await diff.innerText()).includes(owner.name))
+      await verify()
+      assert.deepEqual(await stats(),before)
+      await once(diff.getByRole('button',{name:'覆盖此槽'}))
+    }
+    await submit()
     if(withConfirmation){
       await inspect()
       await once(cancel)
-      await list.waitFor()
+      await card.waitFor()
       await verify()
       assert.deepEqual(await stats(),before)
-      await once(saveButton)
+      await submit()
       await inspect()
       await verify()
       await once(confirm)

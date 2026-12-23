@@ -17,6 +17,13 @@ async function slots(p:Page,title:boolean,used:number){
   const entry=p.locator(title?'#startCaption button':'#overlayButtons button').filter({hasText:/^存档$/})
   await entry.tap()
   const list=p.locator('#customOverlay[data-overlay=saves] #saveList > #saves-list-container')
+  const enhanced=await p.locator('#sw-next-settings').count()>0
+  if(enhanced){
+    const cards=p.locator('[data-swn-saves]')
+    await cards.waitFor()
+    if(title)assert.ok(await cards.locator('.swn-create').isDisabled())
+    await cards.getByRole('button',{name:'原始布局'}).click()
+  }
   await list.waitFor()
   assert.ok(await p.evaluate(()=>Reflect.get(window,'idb').active &&
     !Reflect.get(window,'SugarCube').State.variables.ironmanmode))
@@ -33,7 +40,6 @@ async function slots(p:Page,title:boolean,used:number){
   const slot=title?used:used+1
   const button=title?load(slot):row(slot).getByRole('button',{name:'保存',exact:true})
   await button.scrollIntoViewIfNeeded()
-  const enhanced=await p.locator('#sw-next-settings').count()>0
   if(enhanced){
     assert.equal(await p.locator('#passages').getAttribute('data-swn-window'),'saves')
     assert.ok(await row(slot).evaluate(n=>{
@@ -150,7 +156,7 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     const changed=await changeShirt(p)
     await expect(wear)
     const entry=p.locator('#overlayButtons button').filter({hasText:/^存档$/})
-    const list=p.locator('#customOverlayContent #saves-list-container')
+    const list=p.locator('#customOverlayContent [data-swn-saves]')
     const close=p.locator('#customOverlay .customOverlayClose')
     await entry.click()
     await list.waitFor()
@@ -160,7 +166,7 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     await expect([])
     await entry.click()
     await list.waitFor()
-    const first=list.locator('.savesListRow').filter({has:p.locator('.saveId').filter({hasText:/^1$/})})
+    const first=list.locator('article[data-slot="1"]')
     const ask=p.locator('#saveList > ul.buttons label').filter({hasText:/^读取$/}).locator('input')
     if(!await ask.isChecked())await ask.click()
     const load=first.getByRole('button',{name:'读取',exact:true})

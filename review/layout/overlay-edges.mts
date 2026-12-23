@@ -226,7 +226,7 @@ async function checkOptionalWindows(p:Page){
 
 // The game keeps a single non-modal shell in the passage. It swaps the
 // title (including the close node) and hides the inner panel first on exit.
-export async function checkTabbedOverlay(p:Page){
+export async function prepareTabbed(p:Page){
   await p.evaluate(()=>{
     const shell=document.createElement('div')
     shell.id='customOverlayContainer'
@@ -259,6 +259,10 @@ export async function checkTabbedOverlay(p:Page){
       }
     }
   })
+}
+
+export async function checkTabbedOverlay(p:Page){
+  await prepareTabbed(p)
   const active=p.locator('#passages[data-swn-window]')
   const grip=p.locator('.grip')
   const close=p.locator('#customOverlayContainer .customOverlayClose')

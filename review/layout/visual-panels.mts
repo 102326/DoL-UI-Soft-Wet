@@ -31,7 +31,17 @@ export async function checkPanelAppearance(p:Page,choose:(l:Locator)=>Promise<vo
         await choose(tabs.nth(i))
         await p.waitForTimeout(400)
       }
-      if(kind==='saves'&&i===0)await body.locator('#saves-list-container .saveGroup').first().waitFor()
+      if(kind==='saves'&&i===0){
+        const card=body.locator('[data-swn-saves]')
+        await card.locator('.swn-create').waitFor()
+        for(const item of await paint(card.locator('input,select')))field(item,theme.well)
+        for(const item of await paint(card.locator('button')))action(item,18.4)
+        const heights=(await paint(card.locator('article.empty'))).map(s=>s.height)
+        assert.ok(heights.length>=10 && heights.every(h=>h>=44&&h<=68),JSON.stringify(heights))
+        assert.ok(await body.evaluate(n=>n.scrollWidth-n.clientWidth<=1),'narrow card panel')
+        await choose(card.getByRole('button',{name:'原始布局'}))
+        await body.locator('#saves-list-container .saveGroup').first().waitFor()
+      }
       const row=await paint(tabs)
       assert.equal(row.length,count)
       for(const [index,n] of row.entries()){

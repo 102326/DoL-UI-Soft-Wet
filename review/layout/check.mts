@@ -1,3 +1,4 @@
+import {checkSaveEdges} from './save-edges.mts'
 import {checkShelfEdges} from './shelf-edges.mts'
 import {appearanceNext} from './appearance-next.mts'
 import {checkModules} from './modules.mts'
@@ -40,6 +41,9 @@ try {
   const shelf=await deskPage()
   await checkShelfEdges(shelf,url)
   await shelf.close()
+  const saves=await deskPage()
+  await checkSaveEdges(saves,url)
+  await saves.close()
   const appearance=await deskPage()
   await appearanceNext(appearance,url)
   await appearance.close()
