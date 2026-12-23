@@ -16,6 +16,7 @@ import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
+import {checkJumpEdges} from './jump-edges.mts'
 import {checkPlanEdges} from './plan-edges.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
@@ -386,6 +387,8 @@ try {
   await page.goto(url)
   await checkRound(page,shot)
   await checkPlanEdges(page,url)
+  await checkJumpEdges(page,url)
+  console.log('PASS long window: direct headings, original scroller, replacement and cloned bar fallback')
   console.log('PASS planner: live groups, foreign controls, stale selection, cover and no replay')
   console.log('PASS desk: live round controls, focus, withdrawal, one submission and a new selection')
   await page.goto(railUrl)

@@ -198,3 +198,26 @@
   }
 }
 html:has(#passages[data-sw-next][data-swn-window] > dialog#customOverlayContainer:modal){overflow:hidden}
+
+/* Match the current title without disturbing the native scroller's
+   contents or the adjacent title and close button used by other tools. */
+#passages[data-sw-next][data-swn-window] #customOverlay {
+  & #overlayTabs.tab > [data-swn-jumps] {flex:0 0 100%;order:100}
+  &:is(dialog > *) > :last-child:has(> [data-swn-jumps]) {
+    scroll-padding-top:74px;
+    & > [data-swn-jumps] {position:sticky;top:0;z-index:2}
+  }
+  & [data-swn-jumps] {
+    display:flex;gap:6px;align-items:start;min-width:0;box-sizing:border-box;width:100%;
+    isolation:isolate;overflow-anchor:none;
+    padding:3px 0 4px;background:rgb(var(--swn-window));border-bottom:1px solid var(--swn-border-subtle);
+    & > div {
+      display:flex;gap:4px;overflow-x:auto;flex:1 1 0;min-width:0;overscroll-behavior-x:contain;
+      scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent
+    }
+    & button {
+      flex:none;margin:0;padding-inline:10px;white-space:nowrap;
+      &:focus-visible {outline-offset:-3px}
+    }
+  }
+}

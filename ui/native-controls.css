@@ -11,6 +11,7 @@
   #passages[data-sw-next] [data-swn-wardrobe] > #listoutfits > .outfitContainer > button.link-internal.macro-button,
   #passages[data-sw-next] [data-swn-round-summary] > button,
   #passages[data-sw-next] [data-swn-round-plan] button,
+  #passages[data-sw-next][data-swn-window] [data-swn-jumps] button,
   #passages[data-sw-next] button[data-swn-round-restore],
   #passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > div >
     div.justify-content-end > button.btn.btn-info.btn-icon:only-child,

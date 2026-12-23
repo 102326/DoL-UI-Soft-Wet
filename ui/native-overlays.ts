@@ -1,3 +1,4 @@
+import {sectionJumps} from './section-jumps'
 import {saveCards} from './save-cards'
 import {tabMotion} from './tab-motion'
 import type {Region} from '../sdk/connect'
@@ -148,6 +149,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
       fresh.focus({preventScroll:true})
     })
   }
+  const jumps=sectionJumps()
   const saveSession={locked:false}
   let slotPanel:HTMLElement|undefined,endSlots:(()=>void)|undefined
   function slots(next?:HTMLElement){
@@ -165,6 +167,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     endTabs=next && tabMotion(next,'#overlayTabs.tab > button.tab-selected')
   }
   function release(){
+    jumps.bind()
     animateTabs()
     content.disconnect()
     slots()
@@ -207,8 +210,10 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     if(canLayout(shell,panel,close)){
       if(passages.dataset.swnWindow!==kind)passages.dataset.swnWindow=kind
       slots(kind==='saves'?panel:undefined)
+      jumps.bind(kind!=='saves' && panel.lastElementChild instanceof HTMLElement?panel.lastElementChild:undefined)
       animateTabs(panel.querySelector<HTMLElement>(':scope > #customOverlayTitle:has(> #overlayTabs > button)')??undefined)
     }else {
+      jumps.bind()
       animateTabs()
       slots()
       delete passages.dataset.swnWindow
@@ -246,6 +251,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
        !shell.closest(foreign) && !panel.matches(foreign) && !close.matches(foreign))return
     // A provider may replace just its tab controls while keeping the same
     // outer panel. Recheck the identifying structure on removals as well.
+    if(records.some(r=>panel.contains(r.target) || r.target.contains(panel)))jumps.schedule()
     const title=panel.firstElementChild
     if(records.some(r=>r.target===panel || (r.target===shell && r.type==='childList') || r.target===close ||
       ((source.action==='options'||source.action==='cheat'||source.action==='statistics') && title?.contains(r.target) && r.type!=='characterData') ||
@@ -260,7 +266,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     if(!current)return
     for(const root of [shell,caption])content.observe(root,{
       subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,
-      attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','data-overlay','data-translation-key','data-sf-owner','data-sw-owner']
+      attributeFilter:['id','class','hidden','inert','aria-hidden','disabled','aria-disabled','open','data-overlay','data-translation-key','data-sf-owner','data-sw-owner']
     })
     // The wrapper may be claimed or replaced independently of the passage.
     // Observe only its direct boundary, not mutations in the entire story.
@@ -286,6 +292,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     }
     if(!current)return
     current.closing=true
+    jumps.bind()
     content.disconnect()
     delete passages.dataset.swnWindow
     // A mask can outlive dialog.close() until the native close event.
