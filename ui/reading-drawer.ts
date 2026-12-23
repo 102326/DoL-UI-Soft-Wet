@@ -62,7 +62,7 @@ export function readingDrawer(host:StoneFree,store:PreferenceStore,passages:HTML
     const page=currentPassage(passages)
     return !!page && !page.matches('#passage-start,#passage-start2') &&
       (!!book.length || page.hasAttribute('data-swn-reading')) && !passages.hasAttribute('data-swn-window') &&
-      !document.querySelector(':modal,#ui-overlay.open') && !root.querySelector(':modal')
+      !document.querySelector(':modal,:popover-open,#ui-overlay.open') && !root.querySelector(':modal')
   }
   function open(origin:HTMLButtonElement){
     if(!origin.isConnected || !available() || panel.open || surface.closing)return

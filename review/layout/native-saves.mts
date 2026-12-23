@@ -2,7 +2,8 @@
 // game's own empty IndexedDB slots, never overwrite or clear a slot.
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
-import {inspectHistory,openHistory} from './history.mts'
+import {enterReader} from './immersion.mts'
+import {inspectHistory} from './history.mts'
 import {bedroom} from './native-clothes.mts'
 
 async function snapshot(p:Page){
@@ -205,7 +206,10 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     assert.equal(await inspectHistory(p),0)
     await changeShirt(p)
     await expect(wear)
-    const panel=await openHistory(p)
+    await enterReader(p)
+    await p.locator('.reader-tools').getByText('回看',{exact:true}).tap()
+    const panel=p.getByRole('dialog',{name:'阅读回看'})
+    await panel.waitFor()
     assert.ok(await panel.locator('article').count()>0)
     await p.evaluate(async()=>{
       const idb=Reflect.get(window,'idb')
@@ -216,6 +220,7 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     assert.deepEqual(await snapshot(p),start)
     await expect(loaded)
     await panel.waitFor({state:'hidden'})
+    assert.equal(await p.locator('[data-swn-immersive],[data-swn-quiet],.reader-tools').count(),0)
     assert.equal(await inspectHistory(p),0)
     report('UI and IDB loads replace active history before passage init, clear the drawer and release the scroll lock')
   }finally{

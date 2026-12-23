@@ -1,3 +1,5 @@
+import {immersion} from './immersion'
+import readingCss from './immersion.css?inline'
 import {readingDrawer} from './reading-drawer'
 import {readingPosition} from './reading-position'
 import {connect} from '../sdk/connect'
@@ -58,7 +60,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+nativeControls
+    style.textContent=css+characterCss+nativeControls+readingCss
     const binding=themeBinding(passages)
     undo.push(binding.dispose)
     const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]',binding.selector]
@@ -71,7 +73,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(prose.leave)
     const history=readingDrawer(host,store,passages,root)
     undo.push(history.dispose)
-    const position=readingPosition(passages,history.reset)
+    let reader:ReturnType<typeof immersion>|undefined
+    const position=readingPosition(passages,()=>{history.reset();reader?.end()})
     undo.push(position.dispose)
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
@@ -108,19 +111,28 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(view.leave)
     let overlays:ReturnType<typeof nativeOverlays>|undefined
     let ready=false
+    let covered=false
+    function updateTools(){
+      const hide=covered || !!reader?.active
+      edge.setBlocked(hide)
+      view.refresh(hide)
+    }
     function cover(blocked:boolean){
-      edge.setBlocked(blocked)
-      view.refresh(blocked)
+      covered=blocked
+      reader?.mask(blocked)
+      updateTools()
     }
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,
       actions:{
         settings:settings.openFrom,
         history:history.open,
+        immersion:origin=>reader?.open(origin),
         character:origin=>overlays?.open('character',origin),
         journal:origin=>overlays?.open('journal',origin)
       },
-      available:key=>key==='history'?history.available():key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
+      available:key=>key==='immersion'?!!reader?.available():key==='history'?history.available():
+        key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
       avoid(){
         const targets:AvoidTargets={
           controls:[...rail.querySelectorAll('button'),
@@ -133,6 +145,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }
     })
     undo.push(edge)
+    reader=immersion(host,nodes,store,root,history,updateTools)
+    undo.push(reader.dispose)
     // A setting owns the adapter and its CSS. A passage change leaves the
     // current page, while disabling also drops the adapter itself.
     function rules(name:string,source:string){
@@ -184,6 +198,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>rail.removeAttribute('data-swn-compact'))
     return {dispose:release,leave(){
       ready=false
+      reader?.leave()
       history.leave(position.sessionReady())
       position.leave()
       prose.leave()
@@ -195,6 +210,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       const page=currentPassage(passages)
       prose.refresh(page)
       history.refresh(page)
+      reader?.refresh(page)
       position.refresh(page)
       ready=true
       if(overlays)overlays.watch()

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
+import { checkLiveImmersion } from './review/layout/immersion.mts'
 import { checkJumps } from './review/layout/jumps.mts'
 import { checkRoundPlan } from './review/layout/round-plan.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
@@ -44,7 +45,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-partners','--stability',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
@@ -124,7 +125,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -793,6 +794,11 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(scenario==='immersive'){
+    await singleAt120()
+    await bedroom(p)
+    await checkLiveImmersion(p,check)
+  }
   else if(scenario==='jumps'){
     await singleAt120()
     await bedroom(p)

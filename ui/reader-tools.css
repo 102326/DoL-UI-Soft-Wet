@@ -1,0 +1,19 @@
+@layer controls, immersion;
+@import "./controls.css" layer(controls);
+@layer immersion {
+  .reader-tools {
+    position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));
+    transform:translateX(-50%);display:flex;align-items:center;gap:4px;
+    pointer-events:auto;max-width:calc(100dvw - 12px);box-sizing:border-box;
+    padding:4px;border-radius:16px;box-shadow:0 4px 18px #0003;
+    font:16px/1.35 var(--swn-control-font);
+    & .sw-action {
+      padding-inline:10px;min-width:max-content;box-sizing:border-box;white-space:nowrap;
+      &:last-child {background:var(--swn-current);color:var(--swn-accent)}
+      &:focus-visible {outline-offset:-2px}
+    }
+    &[hidden],& button[hidden] {display:none}
+    @media(max-width:360px) {& .sw-action {padding-inline:6px}}
+    @media(max-width:280px) {& .sw-action {font-size:min(1rem,var(--swn-action-size));padding-inline:4px}}
+  }
+}
