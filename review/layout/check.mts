@@ -1,3 +1,5 @@
+import {appearanceNext} from './appearance-next.mts'
+import {checkModules} from './modules.mts'
 import {checkPosition} from './position.mts'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
@@ -34,6 +36,12 @@ try {
   }
   // Keep the original tap coordinates independent of other tests' stored
   // preferences and the hidden-rail init script.
+  const appearance=await deskPage()
+  await appearanceNext(appearance,url)
+  await appearance.close()
+  const modules=await deskPage()
+  await checkModules(modules,url)
+  await modules.close()
   const position=await deskPage()
   await checkPosition(position,url)
   await position.close()

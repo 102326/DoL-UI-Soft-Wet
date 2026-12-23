@@ -38,7 +38,11 @@
     @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
     &:is([aria-current=true],[aria-selected=true],.selected){
       color:var(--swn-accent);background-color:var(--swn-current);font-weight:650;
-      border-color:var(--swn-emphasis);box-shadow:inset 3px 0 var(--swn-accent);
+      border-color:var(--swn-emphasis);position:relative;box-shadow:inset 0 1px var(--swn-sheen);
+      &::after {
+        content:'';position:absolute;pointer-events:none;inset:auto 16% 0;height:3px;
+        background:var(--swn-accent);border-radius:4px
+      }
     }
     &:active {background:var(--swn-pressed)}
   }

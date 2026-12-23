@@ -44,7 +44,7 @@ export async function checkTypeface(p:Page, reload:()=>Promise<void>, desk=false
     await grip.click()
     await p.locator('#shortcuts').getByText('界面设置').click()
     await d.locator('.reading-sheet').waitFor()
-    await button('正文字体').click()
+    await button('字体与列宽').click()
   }
   async function close(name:string){
     await button(name).click()

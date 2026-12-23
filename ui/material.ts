@@ -1,6 +1,12 @@
+import {readableAccent} from './accent'
 import { accents, palettes, type Preferences } from './preferences'
 
-export const materialFields=['palette','accent','glass','clarity'] as const
+export const materialFields=['palette','accent','customColor','glass','clarity'] as const
+
+export function accentValue(p:Pick<Preferences,'palette'|'accent'|'customColor'>){
+  const base=palettes[p.palette]
+  return p.customColor?readableAccent(p.customColor,base.raised,base.ink):accents[p.accent][1]
+}
 
 // Both draft and saved views derive their material from the same input.
 export function material(p: Readonly<Pick<Preferences,typeof materialFields[number]>>) {
@@ -17,7 +23,7 @@ export function material(p: Readonly<Pick<Preferences,typeof materialFields[numb
     '--swn-well':colors.well,
     '--swn-text':colors.ink,
     '--swn-secondary':colors.muted,
-    '--swn-accent': accents[p.accent][1],
+    '--swn-accent':accentValue(p),
     '--swn-control-font':'system-ui,"Microsoft YaHei",sans-serif',
     '--swn-control-radius':'10px',
     '--swn-control':'color-mix(in srgb,var(--swn-raised) 94%,var(--swn-text))',

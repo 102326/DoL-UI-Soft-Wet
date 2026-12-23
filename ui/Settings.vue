@@ -2,8 +2,9 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { material } from './material'
+import {tabMotion} from './tab-motion'
 import {vRadioGroup} from './radio'
-import { accents, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
+import { accents, validColor, validFontName, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
 import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
 import Scale from './Scale.vue'
@@ -17,13 +18,35 @@ const sections = { reading: '阅读排版', appearance: '界面外观', tools: '
 const sides = [['left','左侧'],['right','右侧']] as const
 const page = ref<keyof typeof sections>('reading')
 const draft = reactive({...props.initial})
+const chosenAccent=computed({
+  get:()=>draft.customColor?'':draft.accent,
+  set:(id:Preferences['accent']|'')=>{if(id){draft.accent=id;draft.customColor=''}}
+})
+function color(e:Event){
+  const value=(e.target as HTMLInputElement).value
+  if(validColor(value))draft.customColor=value
+}
 const editingFont = ref(false)
 const picking = ref(false)
 const saving = ref(false)
 const fontError = ref(false)
 const chooser = ref<HTMLInputElement>()
 const chooseButton = ref<HTMLButtonElement>()
-const family = computed(()=>props.fonts?.family(draft.typeface) ?? '')
+const nameInput=ref(draft.fontName)
+const names=['Microsoft YaHei','微软雅黑','SimSun','宋体','KaiTi','楷体','PingFang SC','Noto Sans CJK SC','Noto Serif CJK SC','Arial','Georgia','Times New Roman','Segoe UI']
+const alignment=[['left','左对齐'],['center','居中']] as const
+const invalidName=computed(()=>!!nameInput.value.trim() && !validFontName(nameInput.value.trim()))
+const family = computed(()=>draft.fontName || props.fonts?.family(draft.typeface) || '')
+watch(nameInput,value=>{
+  const name=value.trim()
+  if(invalidName.value)return
+  if(name && name!==draft.fontName){
+    props.fonts?.discard()
+    draft.typeface=props.initial.typeface
+    fontError.value=false
+  }
+  draft.fontName=name
+})
 let session=0
 async function pick(){
   const input=chooser.value
@@ -35,7 +58,7 @@ async function pick(){
   fontError.value=false
   try{
     const id=await props.fonts.select(file)
-    if(id && turn===session)draft.typeface=id
+    if(id && turn===session){nameInput.value='';draft.fontName='';draft.typeface=id}
   }catch{if(turn===session)fontError.value=true}
   finally{if(turn===session)picking.value=false}
 }
@@ -45,13 +68,15 @@ function systemFont(){
   // The reset button is about to disable itself. Keep keyboard navigation
   // on the other font action inside the dialog.
   chooseButton.value?.focus({preventScroll:true})
-  draft.typeface=''
+  nameInput.value=draft.fontName=draft.typeface=''
 }
 function endEdit(){
   session++
   props.fonts?.discard()
   picking.value=saving.value=fontError.value=false
 }
+const tabs=ref<HTMLElement>()
+let stopTabs:(()=>void)|undefined
 const sheet = ref<HTMLElement>()
 const body = ref<HTMLElement>()
 watch([page,editingFont],()=>body.value?.scrollTo(0,0),{flush:'post'})
@@ -61,9 +86,10 @@ function trial() {
   const reading=phone.matches && page.value==='reading'
   live.value=props.preview?.(reading ? draft : undefined,family.value) ?? false
 }
-watch([()=>props.preview,page,family,()=>draft.font,()=>draft.line,()=>draft.gap,()=>draft.controls],trial)
+watch([()=>props.preview,page,family,()=>draft.font,()=>draft.line,()=>draft.gap,()=>draft.controls,()=>draft.column,()=>draft.choiceAlign],trial)
 let light: ReturnType<DressSheet> | undefined
 onMounted(()=>{
+  if(tabs.value)stopTabs=tabMotion(tabs.value,'button[aria-pressed=true]')
   phone.addEventListener('change',trial)
   trial()
   if (sheet.value && props.dress) {
@@ -73,6 +99,7 @@ onMounted(()=>{
 })
 watch(()=>[draft.glass,draft.clarity],()=>light?.update(draft))
 onBeforeUnmount(()=>{
+  stopTabs?.()
   endEdit()
   phone.removeEventListener('change',trial)
   props.preview?.()
@@ -84,6 +111,7 @@ const scene = ref(0)
 watch(()=>props.initial, value=>{
   endEdit()
   Object.assign(draft,value)
+  nameInput.value=value.fontName
   error.value=false
 })
 const excerpts = [
@@ -98,11 +126,13 @@ const style = computed(() => ({
   '--sample-face':family.value ? `"${family.value}",system-ui,sans-serif` : undefined,
   '--sample-font': 16 * draft.font / 100 + 'px',
   '--sample-line': draft.line / 100,
+  '--sample-width':Math.min(100,draft.column/54*100)+'%',
+  '--sample-align':draft.choiceAlign==='center'?'center':'space-between',
   '--sample-gap': draft.gap + 'px',
   '--control-font': 15 * draft.controls / 100 + 'px'
 }))
 async function confirm() {
-  if(picking.value || saving.value)return
+  if(picking.value || saving.value || invalidName.value)return
   const turn=session
   try {
     if(props.fonts && edits.value.typeface!==undefined){
@@ -119,15 +149,17 @@ function resetEdge() {
 }
 function resetSection() {
   if (page.value === 'reading') {
-    const {font, line, gap, controls} = defaults
-    Object.assign(draft, {font, line, gap, controls})
+    const {font, line, gap, controls, column, choiceAlign} = defaults
+    Object.assign(draft, {font, line, gap, controls, column, choiceAlign})
   } else if (page.value==='tools') {
     resetEdge()
     draft.edgeEnabled = defaults.edgeEnabled
     draft.edgeSwipe = defaults.edgeSwipe
+    const {shopEnabled,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
+    Object.assign(draft,{shopEnabled,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
   } else {
-    const {palette, accent, glass, clarity} = defaults
-    Object.assign(draft, {palette, accent, glass, clarity})
+    const {palette, accent, customColor, glass, clarity} = defaults
+    Object.assign(draft, {palette, accent, customColor, glass, clarity})
   }
 }
 </script>
@@ -144,7 +176,7 @@ function resetSection() {
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
     </header>
-    <nav aria-label="设置分类" :inert="saving">
+    <nav ref="tabs" aria-label="设置分类" :inert="saving">
       <button class="sw-action" v-for="(label,key) in sections" :key="key" :aria-pressed="page===key" @click="page=key">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path v-if="key==='reading'" d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/>
@@ -156,11 +188,11 @@ function resetSection() {
     <div class="body" ref="body" :inert="saving">
       <section class="fields" :aria-label="sections[page]">
         <div class="heading">
-          <h2 v-if="editingFont && page==='reading'">正文字体</h2>
+          <h2 v-if="editingFont && page==='reading'">字体与列宽</h2>
           <button v-else-if="live" class="sw-action normal" aria-label="字号回到 100%" :disabled="draft.font===defaults.font" @click="draft.font=defaults.font">字号 100%</button>
           <h2 v-else>{{page==='reading'?'字号与间距':page==='tools'?'贴边工具柄':'颜色与玻璃'}}</h2>
           <button v-if="fonts && page==='reading'" class="sw-action font-edit" :aria-expanded="editingFont" @click="editingFont=!editingFont">
-            {{editingFont?'返回排版':'正文字体'}}
+            {{editingFont?'返回排版':'字体与列宽'}}
           </button>
           <button v-if="page!=='reading' || !editingFont" class="sw-action reset" @click="resetSection">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>恢复本页默认
@@ -168,15 +200,27 @@ function resetSection() {
         </div>
         <div class="typeface" v-if="page==='reading' && fonts && editingFont">
           <div class="font-example">潮水退去，渡轮靠了岸。<br>Harbour　07:26</div>
+          <label class="font-name">
+            本机字体名称
+            <input type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="例如 Microsoft YaHei"
+              :disabled="picking" :aria-invalid="invalidName" list="swn-faces" v-model="nameInput"/>
+          </label>
+          <datalist id="swn-faces"><option v-for="name of names" :key="name" :value="name"/></datalist>
+          <p v-if="invalidName" role="alert">请只填一种字体的名称，不含引号或样式代码。</p>
           <div class="font-actions">
             <input ref="chooser" type="file" accept=".ttf,font/ttf" hidden @cancel.stop @change="pick">
             <button ref="chooseButton" class="sw-action" :aria-disabled="picking" :aria-busy="picking"
               @click="!picking && chooser?.click()">{{picking?'读取中…':draft.typeface?'更换字体':'选择本地字体'}}</button>
-            <button class="sw-action" :disabled="picking || !draft.typeface" @click="systemFont">使用系统字体</button>
+            <button class="sw-action" :disabled="picking || (!draft.typeface && !nameInput)" @click="systemFont">使用系统字体</button>
           </div>
           <p v-if="fontError" role="alert">无法读取这份字体。请选择 32 MB 以内的有效 TTF，原选择已保留。</p>
-          <p v-else-if="draft.typeface && draft.typeface===initial.typeface && fonts.status.value==='missing'" role="alert">本机找不到可用的字体，已临时使用系统字体。</p>
-          <p v-else class="hint">TTF 文件，最多 32 MB。仅存本机，缺字用系统字体。</p>
+          <p v-else-if="!draft.fontName && draft.typeface && draft.typeface===initial.typeface && fonts.status.value==='missing'" role="alert">本机找不到可用的字体，已临时使用系统字体。</p>
+          <p v-else class="hint">填写名称只保存文字，也可导入本地 TTF（最多 32 MB）。找不到字体或缺字时用系统字体。</p>
+          <Scale field="column" label="正文宽度" unit=" rem" v-model="draft.column"/>
+          <div class="position">
+            <span>独立选项</span>
+            <Segments name="align" label="正文选项对齐" :options="alignment" v-model="draft.choiceAlign"/>
+          </div>
         </div>
         <template v-else-if="page==='reading'">
           <Scale field="font" label="正文字号" unit="%" v-model="draft.font"/>
@@ -194,6 +238,15 @@ function resetSection() {
           </div>
           <p class="hint">点按开合，上下拖动调位置。拖过屏幕中线可以换边。隐藏后，可在这里重新开启。</p>
           <p class="hint">键盘聚焦工具柄后，用方向键移动，按 Esc 收起。</p>
+          <fieldset class="module-options">
+            <legend>页面布局</legend>
+            <Switch v-model="draft.compactStats">侧栏紧凑状态条</Switch>
+            <Switch v-model="draft.shopEnabled">商店</Switch>
+            <Switch v-model="draft.wardrobeEnabled">衣柜</Switch>
+            <Switch v-model="draft.roundEnabled">战斗</Switch>
+            <Switch v-model="draft.overlaysEnabled">原生弹窗</Switch>
+            <p class="hint">关闭后该页恢复游戏原有布局。关闭原生弹窗适配也会收起相关快捷入口。</p>
+          </fieldset>
         </template>
         <template v-else>
           <fieldset class="presets">
@@ -207,11 +260,18 @@ function resetSection() {
           </fieldset>
           <fieldset>
             <legend>强调色</legend>
-            <div class="colors">
+            <div class="colors accents">
               <label v-for="([name,color],id) in accents" :key="id">
-                <input v-radio-group type="radio" name="accent" :value="id" v-model="draft.accent" :style="{'--swatch':color}">{{name}}
+                <input v-radio-group type="radio" name="accent" :value="id" v-model="chosenAccent" :style="{'--swatch':color}">{{name}}
+              </label>
+              <label class="custom" :class="{using:draft.customColor}">
+                <input type="color" aria-label="自定义强调色" :value="draft.customColor || accents[draft.accent][1]"
+                  @input="color" @change="color">自选
               </label>
             </div>
+            <p v-if="draft.customColor && draft.customColor!==style['--swn-accent']" class="hint">
+              为保持文字清晰，界面使用提亮后的 {{style['--swn-accent']}}。
+            </p>
           </fieldset>
           <Switch v-model="draft.glass">Acrylic 玻璃</Switch>
           <Scale field="clarity" label="玻璃通透度" unit="%" v-model="draft.clarity" :disabled="!draft.glass"/>
@@ -233,7 +293,7 @@ function resetSection() {
     <footer>
       <span role="status" :class="{failure:error}">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
       <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
-      <button class="sw-action save" :disabled="!dirty || picking || saving" @click="confirm">{{saving?'保存中…':'保存'}}</button>
+      <button class="sw-action save" :disabled="!dirty || picking || saving || invalidName" @click="confirm">{{saving?'保存中…':'保存'}}</button>
     </footer>
   </section>
 </template>

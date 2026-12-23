@@ -39,7 +39,11 @@ dialog.settings {
     & button svg:not(.coast) {width:17px}
     & [aria-pressed=true] {
       color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis);
-      font-weight:650;box-shadow:inset 0 -2px var(--swn-accent);
+      font-weight:650;box-shadow:inset 0 1px var(--swn-sheen);
+      &::after {
+        content:'';position:absolute;pointer-events:none;inset:auto 16% 0;height:3px;
+        background:var(--swn-accent);border-radius:4px
+      }
       & svg {color:var(--swn-accent)}
     }
   }
@@ -62,9 +66,20 @@ dialog.settings {
   & .typeface {grid-column:1/-1}
   & .font-example {
     font:400 var(--sample-font)/var(--sample-line) var(--sample-face,system-ui,sans-serif);
-    padding-block:clamp(12px,4vh,42px);margin-bottom:16px;
+    padding-block:clamp(10px,1.6vh,16px);margin-bottom:10px;
     border-block:1px solid var(--swn-rule);overflow-wrap:anywhere
   }
+  & .font-name {
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:8px;font-size:14px;
+    & input {
+      color:var(--swn-ink);border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+      background:var(--swn-well);font:inherit;font-size:16px;padding:8px;flex:auto;min-width:0;min-height:44px;
+      &:focus {outline:2px solid var(--swn-accent);outline-offset:1px}
+      &[aria-invalid=true] {border-color:var(--swn-danger)}
+    }
+  }
+  & .typeface .scale {margin-top:7px}
+  & .fields:has(.typeface)::after {display:none}
   & .font-actions {display:flex;gap:8px;flex-wrap:wrap}
   & .font-actions button {border-color:var(--swn-stroke);background:var(--swn-control);font-size:14px;padding-inline:11px}
   & .font-actions button:first-of-type {color:var(--swn-accent);min-inline-size:calc(6em + 24px)}
@@ -77,10 +92,10 @@ dialog.settings {
     font-size:var(--sample-font);line-height:var(--sample-line);
     & h2 {font:550 1.56em/1.35 "Songti SC",STSong,serif;letter-spacing:.07em;margin-bottom:13px}
     & p {margin-bottom:var(--sample-gap);color:var(--swn-ink)}
-    & p,& .compact {font-family:var(--sample-face,inherit)}
+    & p,& .compact {font-family:var(--sample-face,inherit);width:var(--sample-width);margin-inline:auto}
     & .compact {display:none}
     & button {
-      font-size:var(--control-font);min-height:max(48px,2.85em);justify-content:space-between;width:100%;
+      font-size:var(--control-font);min-height:max(48px,2.85em);justify-content:var(--sample-align);width:100%;
       border-radius:0;border-top:1px solid #ffffff29;color:var(--swn-accent);padding:0;margin-top:auto;
     }
     & button:active svg {transform:translateX(3px)}
@@ -97,6 +112,17 @@ dialog.settings {
     & label:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:1px}
     & input {cursor:inherit;width:17px;height:17px;appearance:none;transform:rotate(45deg);border-radius:2px;background:var(--swatch);margin:0}
     & input:checked {box-shadow:0 0 0 3px var(--swn-well),0 0 0 4px var(--swatch)}
+  }
+  & .colors.accents {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    & .custom {position:relative}
+    & .custom::before {
+      content:'';width:20px;height:20px;transform:rotate(45deg);border-radius:4px;
+      background:conic-gradient(#e99b9b,#f3db95,#96d7a7,#87b9e7,#c094de,#e99b9b)
+    }
+    & .custom.using {background:linear-gradient(0deg,var(--swn-tint),transparent);color:var(--swn-accent);border-color:currentColor}
+    & .custom.using::before {background:var(--swn-accent);box-shadow:0 0 0 3px var(--swn-well),0 0 0 4px currentColor}
+    & input[type=color] {position:absolute;inset:0;width:100%;height:100%;transform:none;opacity:0}
   }
   & .presets .colors {
     grid-template-columns:repeat(3,1fr);
@@ -117,6 +143,8 @@ dialog.settings {
     justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:9px;font-size:15px;border-top:1px solid var(--swn-rule);
     & button {border-color:var(--swn-rule);color:var(--swn-accent);padding-inline:9px}
   }
+  & .module-options {margin-block-start:20px}
+  & .module-options legend {font-weight:600;color:var(--swn-accent);padding-bottom:6px}
   & .hint {max-width:31em;font-size:14px;line-height:1.7;margin-top:12px;color:var(--swn-muted)}
   & footer {
     grid-column:1/-1;padding:13px 27px 13px 34px;gap:10px;border-top:1px solid var(--swn-rule);background:#0c0d0f36;

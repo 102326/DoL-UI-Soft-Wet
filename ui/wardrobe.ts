@@ -1,3 +1,4 @@
+import {tabMotion} from './tab-motion'
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
 import {portraitZoom} from './wardrobe-zoom'
@@ -174,6 +175,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     const resize=resizeOnFrame(layout)
     resize.observe(body)
     const stop=followFocus(body,view)
+    const tabs=tabMotion(view.parts,'a:is(.selected,[aria-current=true],[aria-selected=true])')
     const restore=fitPortrait(region.rail,area,view.worn)
     const releaseZoom=portraitZoom(host,area,()=>region.character===area && currentPassage(region.passages)===page &&
       page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
@@ -183,6 +185,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       resize.disconnect()
       close()
       releaseZoom()
+      tabs()
       stop()
       restore()
       delete body.dataset.swnWardrobe

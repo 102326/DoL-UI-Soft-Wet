@@ -42,15 +42,16 @@ export function localFonts(doc:Document,store:PreferenceStore,apply:(family:stri
     if(trial)doc.fonts.delete(trial.face)
     trial=undefined
   }
-  function activate(face?:FontFace){
+  function activate(face?:FontFace,name=''){
     if(current)doc.fonts.delete(current)
     current=face
     if(face)doc.fonts.add(face)
     status.value=face?'ready':'default'
-    apply(face?.family ?? '')
+    apply(face?.family ?? name)
   }
-  const stop=store.subscribe(['typeface'],({typeface})=>{
+  const stop=store.subscribe(['typeface','fontName'],({typeface,fontName})=>{
     const turn=++loading
+    if(fontName)return activate(undefined,fontName)
     if(typeface && trial?.id===typeface){
       activate(trial.face)
       trial=undefined

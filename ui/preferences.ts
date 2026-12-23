@@ -22,7 +22,14 @@ export const palettes = {
     surface:'#352924', raised:'#3b2f29', well:'#1a100d', ink:'#f7ece1', muted:'#d5bfb1'
   }
 } as const
-export interface Preferences {
+// 1.0 preserves unknown keys. Keep all new fields under one key so old
+// installs can still edit their own preferences without losing these.
+const nextDefaults={
+  shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,
+  compactStats:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
+}
+type NextPreferences=typeof nextDefaults
+export interface Preferences extends NextPreferences {
   font: number
   typeface: string
   line: number
@@ -38,15 +45,21 @@ export interface Preferences {
   edgeY: number
 }
 export const defaults: Readonly<Preferences> = Object.freeze({
+  ...nextDefaults,
   font: 100, typeface:'', line: 165, gap: 12, controls: 100,
   glass: true, clarity: 64, palette: 'ink', accent: 'tide',
   edgeEnabled: true, edgeSwipe: true, edgeSide: 'right', edgeY: .68
 })
 export const limits = {
-  font: [50, 150, 5], line: [130, 210, 5], gap: [0, 32, 2],
+  column:[24,84,2], font: [50, 150, 5], line: [130, 210, 5], gap: [0, 32, 2],
   controls: [85, 140, 5], clarity: [0, 100, 1]
 } as const
 export type Scale = keyof typeof limits
+
+// Restrict user-supplied CSS to one quoted family name or one RGB color.
+export const validFontName=(name:string)=>name.length<=80 && name===name.trim() &&
+  /^[\p{L}\p{M}\p{N} _.,()'\-]+$/u.test(name) && !/^swn-/i.test(name)
+export const validColor=(color:string)=>/^#[a-f\d]{6}$/i.test(color)
 
 function decode(value: unknown): Preferences {
   const result = {...defaults}
@@ -57,10 +70,13 @@ function decode(value: unknown): Preferences {
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max && (n-min)%step === 0)
       result[field] = n
   }
-  for (const field of ['glass','edgeEnabled','edgeSwipe'] as const) {
+  for (const field of ['glass','edgeEnabled','edgeSwipe','compactStats','shopEnabled','wardrobeEnabled','roundEnabled','overlaysEnabled'] as const) {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
+  if ('choiceAlign' in value && (value.choiceAlign==='left'||value.choiceAlign==='center'))result.choiceAlign=value.choiceAlign
+  if ('fontName' in value && typeof value.fontName==='string' && validFontName(value.fontName))result.fontName=value.fontName
+  if ('customColor' in value && typeof value.customColor==='string' && validColor(value.customColor))result.customColor=value.customColor
   if ('edgeSide' in value && (value.edgeSide==='left'||value.edgeSide==='right')) result.edgeSide=value.edgeSide
   if ('edgeY' in value && typeof value.edgeY==='number' && value.edgeY>=0 && value.edgeY<=1) result.edgeY=value.edgeY
   if ('typeface' in value && typeof value.typeface==='string' && /^[a-f0-9]{32}$/.test(value.typeface))
@@ -74,6 +90,30 @@ function decode(value: unknown): Preferences {
 
 type Field = keyof Preferences
 const fields = Object.keys(defaults) as Field[]
+
+function extension(record:Record<string,unknown>){
+  const data=record.next2
+  return data && typeof data==='object' && !Array.isArray(data)?data:{}
+}
+
+function fromRecord(record:Record<string,unknown>){
+  const extra=extension(record)
+  const values={...record}
+  for(const key of Object.keys(nextDefaults))values[key]=Reflect.get(extra,key)
+  return decode(values)
+}
+
+function merge(record:Record<string,unknown>,edits:Partial<Preferences>){
+  let extra:Record<string,unknown>|undefined
+  for(const [name,value] of Object.entries(edits)){
+    if(Object.hasOwn(nextDefaults,name)){
+      extra??={...extension(record)}
+      extra[name]=value
+    }else record[name]=value
+  }
+  if(extra)record.next2=extra
+  return record
+}
 
 // Compute against the snapshot taken when editing began, never against a
 // newer view that may already contain changes from another control.
@@ -99,7 +139,7 @@ export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, ke
     return {}
   }
   let saved = {...defaults}
-  try { saved = decode(readRecord(storage())) } catch { /* Retry unavailable storage before writing. */ }
+  try { saved = fromRecord(readRecord(storage())) } catch { /* Retry unavailable storage before writing. */ }
 
   return {
     read: () => ({...saved}),
@@ -131,8 +171,8 @@ export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, ke
       // A different page may have saved since this view opened. Keep
       // its unedited fields, including keys this build doesn't know.
       const store = storage()
-      const record = {...readRecord(store),...edits}
-      const next = decode(record)
+      const record = merge(readRecord(store),edits)
+      const next = fromRecord(record)
       const changed = fields.filter(k => saved[k] !== next[k])
       store.setItem(key, JSON.stringify(record))
       saved = next

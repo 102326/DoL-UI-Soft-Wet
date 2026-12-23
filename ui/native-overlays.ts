@@ -1,3 +1,4 @@
+import {tabMotion} from './tab-motion'
 import type {Region} from '../sdk/connect'
 import {currentPassage} from './passage'
 import {noticeRoom} from './notice-room'
@@ -132,7 +133,8 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     if(!old || !page?.id || find('options')!==button)return
     requestAnimationFrame(()=>{
       if(old.isConnected || button.isConnected || page.isConnected || !caption.isConnected ||
-         !passages.hasAttribute('data-sw-next') || currentPassage(passages)?.id!==page.id ||
+         !passages.hasAttribute('data-sw-next') || passages.hasAttribute('data-swn-native-only') ||
+         currentPassage(passages)?.id!==page.id ||
          doc.activeElement!==doc.body || doc.querySelector(':modal,#ui-overlay.open') ||
          rail.matches('.stowed,.gateBlur,[inert]') ||
          passages.querySelector('#customOverlayContainer')?.getClientRects().length)return
@@ -146,7 +148,15 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     })
   }
   let notices:ReturnType<typeof noticeRoom>|undefined
+  let tabs:HTMLElement|undefined,endTabs:(()=>void)|undefined
+  function animateTabs(next?:HTMLElement){
+    if(next===tabs)return
+    endTabs?.()
+    tabs=next
+    endTabs=next && tabMotion(next,'#overlayTabs.tab > button.tab-selected')
+  }
   function release(){
+    animateTabs()
     content.disconnect()
     notices?.clear()
     notices=undefined
@@ -186,7 +196,11 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     current={source,panel,close,closing:false}
     if(canLayout(shell,panel,close)){
       if(passages.dataset.swnWindow!==kind)passages.dataset.swnWindow=kind
-    }else delete passages.dataset.swnWindow
+      animateTabs(panel.querySelector<HTMLElement>(':scope > #customOverlayTitle:has(> #overlayTabs > button)')??undefined)
+    }else {
+      animateTabs()
+      delete passages.dataset.swnWindow
+    }
   }
 
   // Counters, meters and disclosures change inside both areas. Invalidate

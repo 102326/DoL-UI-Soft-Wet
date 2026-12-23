@@ -51,6 +51,13 @@
     color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis);
     font-weight:650;box-shadow:inset 0 -2px var(--swn-accent)
   }
+  &:is(#overlayTabs > button.tab-selected) {
+    position:relative;box-shadow:inset 0 1px var(--swn-sheen);
+    &::after {
+      content:'';position:absolute;pointer-events:none;inset:auto 16% 0;height:3px;
+      background:var(--swn-accent);border-radius:4px
+    }
+  }
   &:is(#customOverlayContent > button,.saves-clear,button.deleteButton,.saveBorder > input.saveMenuConfirm) {
     color:var(--swn-danger);border-color:color-mix(in srgb,var(--swn-danger) 55%,var(--swn-raised));
   }

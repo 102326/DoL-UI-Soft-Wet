@@ -1,3 +1,5 @@
+import {readableAccent} from './ui/accent.ts'
+import {palettes} from './ui/preferences.ts'
 import assert from 'node:assert/strict'
 import { defaults, preferences, preferenceChanges } from './ui/preferences.ts'
 
@@ -142,3 +144,39 @@ deny=false
 lateRead.commit({glass:false})
 assert.deepEqual(lateRead.read(),{...defaults,palette:'pine',font:130,glass:false})
 console.log('PASS preference saves: two stale snapshots, corrupt JSON, late read denial and retry')
+
+shared=JSON.stringify({font:120,column:72,next2:{future:'retained',column:38,customColor:'#abc;',choiceAlign:'right',shopEnabled:'false'}})
+const two=preferences(common),otherView=preferences(common)
+assert.deepEqual(two.read(),{...defaults,font:120,column:38})
+two.commit({shopEnabled:false,column:40,choiceAlign:'center',fontName:'Microsoft YaHei',customColor:'#000000'})
+otherView.commit({wardrobeEnabled:false,edgeSide:'left'})
+const latest=JSON.parse(shared)
+assert.equal(latest.column,72)
+assert.deepEqual(latest.next2,{future:'retained',column:40,customColor:'#000000',choiceAlign:'center',
+  shopEnabled:false,fontName:'Microsoft YaHei',wardrobeEnabled:false})
+assert.deepEqual(otherView.read(),{...two.read(),edgeSide:'left',wardrobeEnabled:false})
+for(const fontName of ['A";color:red','@import',' var(thing)','a'.repeat(81),'a\nb','swn-private'])
+  assert.throws(()=>two.commit({fontName}),/Invalid/)
+for(const customColor of ['#abc','#abc1234','#12345g','rgb(0,0,0)'])
+  assert.throws(()=>two.commit({customColor}),/Invalid/)
+assert.throws(()=>two.commit({column:39}),/Invalid/)
+assert.deepEqual(JSON.parse(shared),latest)
+for(const next2 of [null,1,[],{column:26.1,overlaysEnabled:'maybe',fontName:'a;}'},'invalid']){
+  shared=JSON.stringify({font:120,next2})
+  assert.deepEqual(preferences(common).read(),{...defaults,font:120})
+}
+console.log('PASS separate Next fields, old settings, malformed values and interleaved commits')
+
+// Check independent sRGB samples including the pressed (16% black) state.
+const channels=(hex:string)=>hex.slice(1).match(/../g)!.map(h=>parseInt(h,16)/255)
+const luminance=(values:number[])=>.05+values.reduce((l,n,i)=>
+  l+[.2126,.7152,.0722][i]!*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4),0)
+for(const {raised,ink} of Object.values(palettes)){
+  const base=channels(raised)
+  for(const red of ['00','40','80','c0','ff'])for(const green of ['00','40','80','c0','ff'])for(const blue of ['00','40','80','c0','ff']){
+    const color=channels(readableAccent('#'+red+green+blue,raised,ink))
+    assert.ok(luminance(color.map(c=>c*.84))/luminance(channels('#16181a'))>=4.5)
+    assert.ok(luminance(color)/luminance(base.map((c,i)=>c*.77+color[i]!*.23))>=4.5)
+  }
+}
+console.log('PASS 375 custom accents across all three palettes, including pressed text contrast')

@@ -1,3 +1,4 @@
+import {appearanceNext,checkCompactStats} from './review/layout/appearance-next.mts'
 // Opt-in home test. No persistent profile, game data, foreign ports or network assets.
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
@@ -38,7 +39,7 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--sessions',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves','--sessions','--appearance',
   '--visual','--visual-play','--visual-partners','--stability',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
@@ -582,7 +583,7 @@ async function upgrade(){
   const target=expected[1]!
   const incoming=files.get(ui)!
   const order=[hub,...compat,ui]
-  let prefs:string|undefined
+  let prefs:string|undefined,step=0
   for(const next of [old,target,old,target]){
     const archivePath:string=next===old?previous:incoming
     assert.equal(hash(readFileSync(archivePath)),next.zip)
@@ -612,7 +613,28 @@ async function upgrade(){
       document.querySelector('#passage-start > #passage-content')!).fontSize)-19.2)<.01)
     await opener.click()
     assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
-    await p.keyboard.press('Escape')
+    if(saved[0]==='1.0.0' && step>0){
+      await modal.getByRole('button',{name:'快捷工具'}).click()
+      const compact=modal.getByRole('switch',{name:'侧栏紧凑状态条'})
+      if(step===1)await compact.check()
+      if(step===2){
+        assert.equal(await compact.count(),0)
+        await modal.getByRole('switch',{name:'向内轻扫开合'}).uncheck()
+      }
+      if(step===3){
+        assert.equal(await compact.isChecked(),true)
+        assert.equal(await modal.getByRole('switch',{name:'向内轻扫开合'}).isChecked(),false)
+      }
+      if(step<3){
+        await modal.getByRole('button',{name:'保存',exact:true}).click()
+        const record=JSON.parse(prefs)
+        if(step===1)record.next2={compactStats:true}
+        else record.edgeSwipe=false
+        prefs=JSON.stringify(record)
+        assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('soft-wet.next.game.v1')!)),record)
+      }else await p.keyboard.press('Escape')
+    }else await p.keyboard.press('Escape')
+    step++
     await modal.waitFor({state:'hidden'})
     assert.ok(await opener.evaluate(n=>n.matches(':focus')))
     check(next.version+' · '+next.zip+' · ModHub retained, same saved data, 120%, left grip and settings focus')
@@ -766,6 +788,15 @@ try{
   await start([],false)
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
+  else if(scenario==='appearance'){
+    await install(names)
+    await start(names)
+    await bedroom(p)
+    await appearanceNext(p)
+    check('Reading column, centered standalone links, font name, reset, color contrast in all 3 themes and both glass states')
+    await checkCompactStats(p)
+    check('Compact stat meters retain all ten native values and the last sidebar action at narrow high text size')
+  }
   else if(sessionTest){
     await install(names)
     await start(names)

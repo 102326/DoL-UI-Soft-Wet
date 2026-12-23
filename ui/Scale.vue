@@ -14,7 +14,8 @@ const ticks=(max-min)/(props.field==='clarity'?5:step)
     <button type="button" class="sw-action step minus" :aria-label="'减小'+label" :disabled="disabled || value<=min" @click="value=Math.max(min,value-step)">
       <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12"/></svg>
     </button>
-    <output :for="'scale-'+field">{{value}}<small>{{unit}}</small></output>
+    <output v-if="field==='column' && value===max" :for="'scale-'+field">铺满</output>
+    <output v-else :for="'scale-'+field">{{value}}<small>{{unit}}</small></output>
     <button type="button" class="sw-action step plus" :aria-label="'增大'+label" :disabled="disabled || value>=max" @click="value=Math.min(max,value+step)">
       <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg>
     </button>
@@ -23,7 +24,7 @@ const ticks=(max-min)/(props.field==='clarity'?5:step)
         <i v-for="n in ticks+1" :key="n" :class="{major:(n-1)%5===0 || n===ticks+1}"></i>
         <b :style="{left:percent(defaults[field])}"></b>
       </span>
-      <input :id="'scale-'+field" type="range" :aria-label="label" :aria-valuetext="value + unit" :min="min" :max="max" :step="step"
+      <input :id="'scale-'+field" type="range" :aria-label="label" :aria-valuetext="field==='column' && value===max ? '铺满': value + unit" :min="min" :max="max" :step="step"
         :disabled="disabled" v-model.number="value" :style="{'--progress':percent(value)}">
     </div>
   </div>

@@ -75,7 +75,20 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   assert.ok(await held.evaluate(({node,form,animation})=>node.isConnected && node.querySelector('input')===form &&
     animation.playState==='idle' && node.getAnimations().length===0 && !node.hasAttribute('inert')))
   assert.equal(await sheet.getByRole('slider',{name:'正文字号'}).inputValue(),'100')
-  await sheet.getByRole('button',{name:'界面外观'}).click()
+  const changeTab=()=>sheet.getByRole('button',{name:'界面外观'}).evaluate(async n=>{
+    ;(n as HTMLButtonElement).click()
+    // Wait for Vue and the selection observer in the same frame.
+    await Promise.resolve()
+    await Promise.resolve()
+    const root=n.closest('.sheet')!
+    const tracks=root.getAnimations({subtree:true})
+    return {selected:n.matches('[aria-pressed=true]'),motion:tracks.map(t=>{
+      const effect=t.effect as KeyframeEffect
+      return {indicator:effect.target===n && effect.pseudoElement==='::after',duration:effect.getTiming().duration}
+    })}
+  })
+  assert.deepEqual(await changeTab(),{selected:true,motion:[{indicator:true,duration:154}]})
+  await sheet.evaluate(n=>Promise.all(n.getAnimations({subtree:true}).map(a=>a.finished.then(()=>{}))))
   assert.equal(await sheet.evaluate(n=>n.getAnimations({subtree:true}).length),0)
   await page.keyboard.press('Escape')
   await closed()
@@ -119,6 +132,7 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   await closed()
   await button.click()
   assert.equal(await sheet.evaluate(n=>n.getAnimations().length),0)
+  assert.deepEqual(await changeTab(),{selected:true,motion:[]})
   await page.keyboard.press('Escape')
   await closed()
   await page.emulateMedia({reducedMotion:'no-preference'})

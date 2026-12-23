@@ -1,10 +1,18 @@
-import type { Preferences } from './preferences'
+import {defaults,limits,type Preferences} from './preferences'
 
-type Reading = Pick<Preferences,'font'|'line'|'gap'|'controls'>
+type Reading = Pick<Preferences,'font'|'line'|'gap'|'controls'|'choiceAlign'|'column'>
 export type ReadingPreview = (values?: Reading, family?:string)=>boolean
 
 export const readingTokens = (p:Reading) =>
-  `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem`
+  `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem;`+
+  `--swn-choice-offset:${p.choiceAlign==='center'?'50%':'0%'}`
+
+export function columnRule(p:Reading,trial=false){
+  if(p.column===defaults.column)return ''
+  const column=p.column===limits.column[1]?'none':p.column+'rem'
+  const selector=trial?'[data-swn-trial]':':not([data-swn-trial])'
+  return `#story > #passages[data-sw-next]:has(> .passage[data-swn-reading]${selector}:not(.passage-out)){max-width:${column}}`
+}
 
 // A trial can temporarily show the system font while a saved face exists.
 // Keep the game in charge when neither the current nor trial face is loaded.
@@ -34,15 +42,24 @@ export function passageBody(passage:HTMLElement){
 }
 
 export function readingArea(){
-  let current:HTMLElement|undefined
+  let current:HTMLElement|undefined,reading:HTMLElement|undefined
   function leave(){
+    reading?.removeAttribute('data-swn-reading')
+    reading=undefined
     current?.removeAttribute('data-swn-prose')
     current=undefined
   }
   return {leave,refresh(page?:HTMLElement){
     const body=page && passageBody(page)
-    if(body===current)return
+    if(body===current && page===reading)return
     leave()
+    if(body && page && !page.matches('#passage-start,#passage-start2,[data-swn-reading]') &&
+        !body.closest('[data-sf-owner],[data-sw-owner]') &&
+        !body.querySelector('#wardrobeList,#clothingShop-div,#next a[data-passage]') &&
+        (body.querySelector(':scope > p,:scope > br') || [...body.childNodes].some(n=>n instanceof Text && n.data.trim()))){
+      reading=page
+      page.dataset.swnReading=''
+    }
     if(body && body!==page && !body.hasAttribute('data-swn-prose')){
       body.dataset.swnProse=''
       current=body
@@ -127,7 +144,7 @@ export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):Read
       observer.observe(panel)
       window.addEventListener('resize',fit)
     }
-    style.textContent=`#passages[data-sw-next] > .passage[data-swn-trial]{${readingTokens(values)}}`+readingFont(family,true)
+    style.textContent=`#passages[data-sw-next] > .passage[data-swn-trial]{${readingTokens(values)}}`+readingFont(family,true)+columnRule(values,true)
     fit()
     return true
   }

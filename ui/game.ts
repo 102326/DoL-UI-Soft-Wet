@@ -1,10 +1,10 @@
 import {readingPosition} from './reading-position'
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
-import { accents, palettes, preferences, type PreferenceStore } from './preferences'
+import { palettes, preferences, type PreferenceStore } from './preferences'
 import { themeBinding } from './theme-binding'
-import { material, materialFields } from './material'
-import { readingArea, readingFont, readingPreview, readingTokens } from './reading'
+import { accentValue, material, materialFields } from './material'
+import { columnRule, readingArea, readingFont, readingPreview, readingTokens } from './reading'
 import { localFonts } from './local-font'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
@@ -55,7 +55,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+nativeControls
+    style.textContent=css+characterCss+nativeControls
     const binding=themeBinding(passages)
     undo.push(binding.dispose)
     const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]',binding.selector]
@@ -76,12 +76,12 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         ${tokens}; --swn-action:${p.controls/100}rem; --swn-ink:var(--swn-text);
       }`
     }))
-    undo.push(store.subscribe(['palette','accent'],p=>{
+    undo.push(store.subscribe(['palette','accent','customColor'],p=>{
       const {surface,ink}=palettes[p.palette]
-      publish({accent:accents[p.accent][1],surface,text:ink})
+      publish({accent:accentValue(p),surface,text:ink})
     }))
-    undo.push(store.subscribe(['font','line','gap','controls'],p=>{
-      readingVars.textContent=`#passages[data-sw-next]{${readingTokens(p)}}`
+    undo.push(store.subscribe(['font','line','gap','controls','column','choiceAlign'],p=>{
+      readingVars.textContent=`#passages[data-sw-next]{${readingTokens(p)}}`+columnRule(p)
     }))
     // A stowed rail can still report a full-size entry beyond the viewport.
     // Resolve on dismissal so folding and scrolling while the sheet was open count.
@@ -98,27 +98,23 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     }})
     undo.push(settings)
     const layoutChanged=()=>edge.refresh()
-    const pages:PageAdapter[]=[
-      clothingShop(host,nodes,layoutChanged),
-      wardrobe(host,nodes),
-      roundView(nodes,store,layoutChanged)
-    ]
-    for(const page of pages)undo.push(page.leave)
-    const view=overview(host,nodes,layoutChanged,()=>pages.some(page=>page.engaged()))
+    const pages=new Set<PageAdapter>()
+    const view=overview(host,nodes,layoutChanged,()=>[...pages].some(page=>page.engaged()))
     undo.push(view.leave)
-    const overlays=nativeOverlays(nodes,blocked=>{
+    let overlays:ReturnType<typeof nativeOverlays>|undefined
+    let ready=false
+    function cover(blocked:boolean){
       edge.setBlocked(blocked)
       view.refresh(blocked)
-    })
-    undo.push(overlays.leave)
+    }
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,
       actions:{
         settings:settings.openFrom,
-        character:origin=>overlays.open('character',origin),
-        journal:origin=>overlays.open('journal',origin)
+        character:origin=>overlays?.open('character',origin),
+        journal:origin=>overlays?.open('journal',origin)
       },
-      available:key=>key==='settings'||((key==='character'||key==='journal') && overlays.available(key)),
+      available:key=>key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
       avoid(){
         const targets:AvoidTargets={
           controls:[...rail.querySelectorAll('button'),
@@ -131,10 +127,60 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }
     })
     undo.push(edge)
+    // A setting owns the adapter and its CSS. A passage change leaves the
+    // current page, while disabling also drops the adapter itself.
+    function rules(name:string,source:string){
+      const node=document.createElement('style')
+      node.dataset.swnModule=name
+      node.textContent=source
+      undo.push(()=>node.remove())
+      return (on:boolean)=>{if(on)document.head.append(node);else node.remove()}
+    }
+    function enable(key:'shopEnabled'|'wardrobeEnabled'|'roundEnabled',source:string,create:()=>PageAdapter){
+      let page:PageAdapter|undefined
+      const style=rules(key,source)
+      function stop(){
+        if(page){pages.delete(page);page.leave();page=undefined}
+      }
+      undo.push(stop)
+      undo.push(store.subscribe([key],p=>{
+        stop()
+        style(p[key])
+        if(p[key]){
+          page=create()
+          pages.add(page)
+          if(ready)page.refresh()
+        }
+        if(ready)edge.refresh()
+      }))
+    }
+    enable('shopEnabled',shopCss,()=>clothingShop(host,nodes,layoutChanged))
+    enable('wardrobeEnabled',wardrobeCss,()=>wardrobe(host,nodes))
+    enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
+    const sheet=rules('sheet',sheetCss)
+    undo.push(store.subscribe(['shopEnabled','wardrobeEnabled'],p=>sheet(p.shopEnabled || p.wardrobeEnabled)))
+    const overlay=rules('overlaysEnabled',overlayCss)
+    undo.push(()=>overlays?.leave())
+    undo.push(store.subscribe(['overlaysEnabled'],p=>{
+      overlays?.leave()
+      overlays=undefined
+      overlay(p.overlaysEnabled)
+      if(p.overlaysEnabled)overlays=nativeOverlays(nodes,cover)
+      passages.toggleAttribute('data-swn-native-only',!overlays)
+      if(ready){
+        if(overlays)overlays.watch()
+        else cover(false)
+        edge.refresh()
+      }
+    }))
+    undo.push(()=>passages.removeAttribute('data-swn-native-only'))
+    undo.push(store.subscribe(['compactStats'],p=>rail.toggleAttribute('data-swn-compact',p.compactStats)))
+    undo.push(()=>rail.removeAttribute('data-swn-compact'))
     return {dispose:release,leave(){
+      ready=false
       position.leave()
       prose.leave()
-      overlays.leave()
+      overlays?.leave()
       for(const page of pages)page.leave()
       view.leave()
       settings.leave()
@@ -142,7 +188,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       const page=currentPassage(passages)
       prose.refresh(page)
       position.refresh(page)
-      overlays.watch()
+      ready=true
+      if(overlays)overlays.watch()
+      else cover(false)
       for(const page of pages)page.refresh()
       edge.refresh()
     }}

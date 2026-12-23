@@ -19,6 +19,11 @@
     display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
     min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;
     font-size:var(--swn-action);line-height:1.45;
+    &:where(.passage[data-swn-reading] *) {
+      transition-property:color,background-color,opacity;
+      position:relative;inset-inline-start:var(--swn-choice-offset);
+      translate:calc(-1 * var(--swn-choice-offset)) 0
+    }
     /* Let the font and its em-based padding follow the same trial as the text. */
     &:where(.passage[data-swn-trial] *) {transition-property:opacity,transform}
   }
@@ -99,4 +104,18 @@
     display:grid;gap:6px;
     & > .sidebarButtonSplit:empty,& > br {display:none}
   }
+}
+
+/* The grip still respects native masks with the overlay adapter unloaded. */
+body:has(#passages[data-swn-native-only]):has(
+  #ui-overlay.open,#ui-bar.gateBlur,#customOverlayContainer:is(dialog[open],div.customOverlayContainer:not(.hidden,[hidden]))
+) > [data-sw-next-tools] {visibility:hidden}
+#ui-bar[data-sw-next][data-swn-compact] #storyCaptionContent > #statmeters:has(> #paincaption > .meter):not(
+  [data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner],button,a,input,select,textarea)
+) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;
+  text-align:start;line-height:1.25;font-size:max(13px,.92em);overflow-wrap:anywhere;
+  & > div {display:flex;flex-direction:column}
+  & > div > .meter {margin-block-start:auto}
+  & > :not(div[id$=caption]:has(> .meter)) {grid-column:1/-1}
 }
