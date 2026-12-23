@@ -1,3 +1,4 @@
+import {checkPosition} from './position.mts'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -33,6 +34,9 @@ try {
   }
   // Keep the original tap coordinates independent of other tests' stored
   // preferences and the hidden-rail init script.
+  const position=await deskPage()
+  await checkPosition(position,url)
+  await position.close()
   const taps=await deskPage()
   await checkDismissal(taps,url)
   await checkShopTaps(taps,url)

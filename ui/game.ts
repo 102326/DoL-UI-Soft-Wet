@@ -1,3 +1,4 @@
+import {readingPosition} from './reading-position'
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { accents, palettes, preferences, type PreferenceStore } from './preferences'
@@ -65,6 +66,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
     const prose=readingArea()
     undo.push(prose.leave)
+    const position=readingPosition(passages)
+    undo.push(position.dispose)
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
@@ -129,13 +132,16 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     })
     undo.push(edge)
     return {dispose:release,leave(){
+      position.leave()
       prose.leave()
       overlays.leave()
       for(const page of pages)page.leave()
       view.leave()
       settings.leave()
     },refresh(){
-      prose.refresh(currentPassage(passages))
+      const page=currentPassage(passages)
+      prose.refresh(page)
+      position.refresh(page)
       overlays.watch()
       for(const page of pages)page.refresh()
       edge.refresh()

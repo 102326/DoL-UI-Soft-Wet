@@ -52,7 +52,7 @@ export function readingArea(){
 
 // Keep a live point on the first visible line. A long paragraph can start
 // many screens above it. Do not copy, wrap or rewrite the original text.
-function firstLine(passage:HTMLElement) {
+export function firstLine(passage:HTMLElement) {
   const body=passageBody(passage)
   if(!body)return
   const range=passage.ownerDocument.createRange()

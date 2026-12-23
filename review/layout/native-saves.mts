@@ -109,3 +109,95 @@ export async function checkSaves(first:Page,title:(action:'native'|'install'|'ne
   }
   report('Slot 2 restored in fresh tabs with Next and after removal. Slot 1 populated, slot 3 still empty')
 }
+
+export async function checkSessionSignals(p:Page,report:(s:string)=>void){
+  const events=await p.evaluateHandle(()=>{
+    const $=Reflect.get(window,'jQuery')
+    const game=Reflect.get(window,'SugarCube')
+    const {State:state,Save:{onLoad}}=game
+    const seen:string[]=[]
+    let active=state.active,save=state.variables.saveId
+    const listener=(ev:Event)=>{
+      const id=state.variables.saveId
+      seen.push(ev.type+'/'+state.passage+(state.active!==active?'+state':'')+
+        (save!==id?Number.isSafeInteger(id)?'+new':'-new':''))
+      active=state.active
+      save=id
+    }
+    const names=':passageinit :historyupdate :passageend'
+    $(document).on(names,listener)
+    const load=()=>seen.push('load')
+    onLoad.add(load)
+    return {read:()=>seen.splice(0),stop:()=>{onLoad.delete(load);$(document).off(names,listener)}}
+  })
+  async function expect(expected:string[]){
+    assert.deepEqual(await events.evaluate(e=>e.read()),expected)
+  }
+  const wear=[':passageinit/Bedroom',':historyupdate/Wardrobe+state',':passageend/Wardrobe',
+    ':passageinit/Wardrobe',':historyupdate/Bedroom+state',':passageend/Bedroom']
+  const loaded=['load',':historyupdate/Bedroom+state',':passageinit/Bedroom',':passageend/Bedroom']
+  try{
+    await bedroom(p)
+    const start=await snapshot(p)
+    await expect([':passageinit/Start',':historyupdate/Start2+state',':passageend/Start2+new',
+      ':passageinit/Start2',':historyupdate/Orphanage Intro+state',':passageend/Orphanage Intro',
+      ':passageinit/Orphanage Intro',':historyupdate/Bedroom+state',':passageend/Bedroom'])
+    report('New game: first numeric save ID at Start2 passage end, retained into Bedroom')
+    await slots(p,false,0)
+    await expect([])
+    const changed=await changeShirt(p)
+    await expect(wear)
+    const entry=p.locator('#overlayButtons button').filter({hasText:/^存档$/})
+    const list=p.locator('#customOverlayContent #saves-list-container')
+    const close=p.locator('#customOverlay .customOverlayClose')
+    await entry.click()
+    await list.waitFor()
+    await close.click()
+    await list.waitFor({state:'hidden'})
+    assert.deepEqual(await snapshot(p),changed)
+    await expect([])
+    await entry.click()
+    await list.waitFor()
+    const first=list.locator('.savesListRow').filter({has:p.locator('.saveId').filter({hasText:/^1$/})})
+    const ask=p.locator('#saveList > ul.buttons label').filter({hasText:/^读取$/}).locator('input')
+    if(!await ask.isChecked())await ask.click()
+    const load=first.getByRole('button',{name:'读取',exact:true})
+    const confirm=p.locator('#saveList .saveBorder > input.saveMenuConfirm')
+    await load.click()
+    await confirm.waitFor()
+    await p.locator('#saveList .saveBorder > button.saveMenuConfirm').click()
+    await load.waitFor()
+    assert.deepEqual(await snapshot(p),changed)
+    await expect([])
+    const failure=await p.evaluate(async()=>{
+      const idb=Reflect.get(window,'idb')
+      const rows=await idb.getSaveDetails()
+      if(rows.length!==1||rows[0].slot!==1)throw Error('Only the disposable slot expected')
+      try{return String(await idb.loadState(3))}catch{return 'rejected'}
+    })
+    assert.deepEqual(await snapshot(p),changed)
+    assert.equal(failure,'false')
+    await expect([])
+    report('Open/close, cancelled load and failed empty-slot load keep current history')
+    await load.click()
+    await confirm.click()
+    await list.waitFor({state:'hidden'})
+    await p.waitForFunction(()=>Reflect.get(window,'SugarCube').State.variables.worn.upper.name==='sundress')
+    assert.deepEqual(await snapshot(p),start)
+    await expect(loaded)
+    await changeShirt(p)
+    await expect(wear)
+    await p.evaluate(async()=>{
+      const idb=Reflect.get(window,'idb')
+      const rows=await idb.getSaveDetails()
+      if(rows.length!==1||rows[0].slot!==1)throw Error('Only the disposable slot expected')
+      await idb.loadState(1)
+    })
+    assert.deepEqual(await snapshot(p),start)
+    await expect(loaded)
+    report('UI and IDB loads both replace active history before passage init, one end per load')
+  }finally{
+    await events.evaluate(e=>e.stop())
+    await events.dispose()
+  }
+}
