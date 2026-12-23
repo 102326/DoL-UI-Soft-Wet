@@ -74,7 +74,6 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
 
   // Resolve again at activation. A same-labelled replacement is a new
   // command, even if the menu is still open and both buttons are enabled.
-  const offered=new Map<Shortcut,Trigger>()
   let forwarded:Request|undefined
   let pending:Request|undefined
   let frame=0
@@ -87,19 +86,14 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     return getComputedStyle(button).visibility==='visible' ||
       (rail.classList.contains('stowed') && getComputedStyle(caption).visibility==='hidden' && !button.style.visibility)
   }
-  function available(action:Shortcut){
+  function offer(action:Shortcut){
     const button=find(action)
-    offered.delete(action)
-    if(!button || !usable(button))return false
-    offered.set(action,button)
-    return true
-  }
-  function open(action:Shortcut,origin:HTMLButtonElement){
-    const button=offered.get(action)
-    offered.clear()
-    if(blocked || forwarded || !button || find(action)!==button || !usable(button))return
-    forwarded={button,origin,action}
-    try{button.click()}finally{forwarded=undefined}
+    if(!button || !usable(button))return
+    return {target:button,run(origin:HTMLButtonElement){
+      if(blocked || forwarded || find(action)!==button || !usable(button))return
+      forwarded={button,origin,action}
+      try{button.click()}finally{forwarded=undefined}
+    }}
   }
   function forget(){
     if(frame)cancelAnimationFrame(frame)
@@ -347,11 +341,10 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     caption.removeEventListener('click',capture,true)
     passages.removeEventListener('click',closingOptions,true)
     passages.removeEventListener('toggle',reveal,true)
-    offered.clear()
     forget()
     release()
     shells=[]
     blocked=false
   }
-  return {open,available,watch,leave}
+  return {offer,watch,leave}
 }

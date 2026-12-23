@@ -168,6 +168,21 @@ for(const next2 of [null,1,[],{column:26.1,shopType:'constructor',overlaysEnable
 }
 console.log('PASS separate Next fields, old settings, malformed values and interleaved commits')
 
+shared='{"next2":{"future":7}}'
+const first=preferences(common),second=preferences(common)
+const shortcutOrder='mirror,settings,wardrobe,-character,immersion,journal,-history'
+first.commit({shortcutOrder})
+second.commit({shortcutLayout:'bottom',edgeSide:'left'})
+assert.deepEqual(preferences(common).read(),{...defaults,shortcutOrder,shortcutLayout:'bottom',edgeSide:'left'})
+assert.deepEqual(JSON.parse(shared).next2,{future:7,shortcutOrder,shortcutLayout:'bottom'})
+for(const bad of ['',null,{},true,shortcutOrder+',items',shortcutOrder.slice(7),shortcutOrder.replace('journal','character'),
+  shortcutOrder.replace('settings','-settings'),shortcutOrder.replace('mirror','constructor'),'-'.repeat(1024)]){
+  assert.throws(()=>first.commit({shortcutOrder:bad as never}),/Invalid/)
+  shared=JSON.stringify({next2:{shortcutOrder:bad,shortcutLayout:'fan',column:48}})
+  assert.deepEqual(preferences(common).read(),{...defaults,column:48})
+}
+console.log('PASS shared order, hidden entries, settings recovery and invalid or duplicate shortcuts')
+
 // Check independent sRGB samples including the pressed (16% black) state.
 const channels=(hex:string)=>hex.slice(1).match(/../g)!.map(h=>parseInt(h,16)/255)
 const luminance=(values:number[])=>.05+values.reduce((l,n,i)=>

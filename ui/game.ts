@@ -1,3 +1,4 @@
+import {bedroomDoor} from './bedroom'
 import {immersion} from './immersion'
 import readingCss from './immersion.css?inline'
 import {readingDrawer} from './reading-drawer'
@@ -124,15 +125,17 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     }
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,
-      actions:{
-        settings:settings.openFrom,
-        history:history.open,
-        immersion:origin=>reader?.open(origin),
-        character:origin=>overlays?.open('character',origin),
-        journal:origin=>overlays?.open('journal',origin)
+      region:nodes,onBack:host.onBack,
+      offer(key){
+        if(key==='settings')return {run:settings.openFrom}
+        if(!ready || covered || reader?.active || root.querySelector(':modal'))return
+        if(key==='wardrobe' || key==='mirror')return bedroomDoor(passages,key)
+        if(key==='history')return history.available()?{run:history.open}:undefined
+        if(key==='immersion')return reader?.available()?{run:reader.open}:undefined
+        const client=overlays
+        const choice=client?.offer(key)
+        if(choice)return {target:choice.target,run:origin=>{if(client===overlays)choice.run(origin)}}
       },
-      available:key=>key==='immersion'?!!reader?.available():key==='history'?history.available():
-        key==='settings'||((key==='character'||key==='journal') && !!overlays?.available(key)),
       avoid(){
         const targets:AvoidTargets={
           controls:[...rail.querySelectorAll('button'),
@@ -206,6 +209,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       for(const page of pages)page.leave()
       view.leave()
       settings.leave()
+      edge.leave()
     },refresh(){
       const page=currentPassage(passages)
       prose.refresh(page)

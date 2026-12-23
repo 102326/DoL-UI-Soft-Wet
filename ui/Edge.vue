@@ -3,23 +3,16 @@ import { computed, onMounted, onBeforeUnmount, ref, shallowRef, nextTick } from 
 import type { SurfaceMotion } from '../host/motion'
 import { material, materialFields } from './material'
 import type { Tools } from './edge'
+import {choicesFor,dockFrame,type Choice} from './shortcut-panel'
+import {currentPassage} from './passage'
 import { clampY, restingPosition, type GripLane } from './placement'
 import type { Preferences, PreferenceStore } from './preferences'
 
 const props = defineProps<{ tools: Tools; store: PreferenceStore; motion: SurfaceMotion }>()
-const entries = [
-  ['character','角色信息','M4 21v-2a8 6 0 0 1 16 0v2M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z'],
-  ['items','随身物品','M4 8h16l-1 13H5ZM8 9V6a4 4 0 0 1 8 0v3M9 14h6'],
-  ['journal','日志','M5 3h14v18H5ZM3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h4'],
-  ['places','附近地点','m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15m6-12v15'],
-  ['immersion','沉浸阅读','M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 10h10M7 14h7'],
-  ['history','阅读回看','M3 4v6h6M3.5 10a9 9 0 1 1 .9 6M12 7v5l3 2'],
-  ['settings','界面设置','M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0']
-] as const
 const { store, tools, motion } = props
 const doc = tools.anchor.ownerDocument
 const win = doc.defaultView!
-const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','controls',...materialFields] as const
+const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','shortcutOrder','shortcutLayout','controls',...materialFields] as const
 const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read())
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
@@ -30,15 +23,27 @@ function slide(show:boolean) {
   if (!node) return
   motion.to(node,show,{
     enterMs:115,exitMs:85,x:side.value==='left'?-6:6,opacity:.55
-  },()=>{if(!show) visible.value=false})
+  },()=>{
+    if(show || open.value)return
+    visible.value=false
+    if(!dock.value)choices.value=[]
+  })
 }
-const choices=shallowRef(entries.filter(([name])=>tools.actions[name]))
+const choices=shallowRef<Choice[]>([])
+const dock=shallowRef<ReturnType<typeof dockFrame>>()
+const bar=ref<HTMLElement>()
+const first=computed(()=>choices.value.slice(0,3))
+const {passages}=tools.region??{}
+let releaseBack:(()=>void)|undefined
+let suspended=false
 const failure = ref(false)
 const side = ref(prefs.value.edgeSide)
 const center = ref(0)
 const paint = computed(()=>({
   ...material(prefs.value), '--swn-action-size':15*prefs.value.controls/100+'px',
-  '--center':center.value+'px'
+  '--center':center.value+'px',
+  '--dock-left':(dock.value?.left??0)+'px','--dock-width':(dock.value?.width??0)+'px',
+  '--dock-foot':dock.value?.below?dock.value.below+'px':'env(safe-area-inset-bottom,0px)'
 }))
 type Drag = {id:number; x:number; y:number; start:number; moved:boolean}
 let drag: Drag | undefined
@@ -46,8 +51,57 @@ let suppressClick = false
 let frame = 0
 let reserved:GripLane|undefined
 
+function updateChoices(){
+  if(suspended || (!open.value && !dock.value) || tools.root?.querySelector(':modal'))return
+  const next=choicesFor(tools,prefs.value.shortcutOrder)
+  // Keep an open menu tied to the exact actions that the player saw.
+  // Withdraw invalid bedroom links without substituting a new target.
+  choices.value=open.value?choices.value.filter(c=>c.id!=='wardrobe' && c.id!=='mirror' ||
+    next.some(n=>n.id===c.id && n.key===c.key)):next
+}
+let observed:HTMLElement|undefined
+const doors=new MutationObserver(records=>{
+  // Status meters and clocks also redraw. Only follow the action links,
+  // their ancestors and potential new copies.
+  const selector='a[data-passage="Wardrobe"],a[data-passage="Mirror"]'
+  for(const r of records){
+    const el=r.target instanceof Element?r.target:r.target.parentElement
+    if(!el)continue
+    if(el.closest('a') || (r.type==='attributes' && el.querySelector(selector)) ||
+      (r.type==='childList' && [...r.addedNodes,...r.removedNodes].some(n=>
+        n instanceof Element && (n.matches(selector) || n.querySelector(selector)))))return updateChoices()
+  }
+})
+function watchDoors(){
+  const page=passages && !suspended && (open.value || dock.value) ? currentPassage(passages):undefined
+  const next=page?.id==='passage-bedroom'?page:undefined
+  if(observed===next)return
+  doors.disconnect()
+  observed=next
+  if(next)doors.observe(next,{childList:true,subtree:true,characterData:true,attributes:true,
+    attributeFilter:['id','class','style','data-passage','hidden','inert','aria-hidden','role','tabindex',
+      'disabled','aria-disabled','data-sf-owner','data-sw-owner','href','onclick']})
+}
+function positionDock(){
+  const next=prefs.value.shortcutLayout==='bottom' && !suspended?dockFrame(tools):undefined
+  if(!!next!==!!dock.value){
+    leave()
+    dock.value=next
+    passages?.toggleAttribute('data-swn-dock',!!next)
+    watchDoors()
+    if(next)updateChoices()
+    else choices.value=[]
+  }else if(next && (next.left!==dock.value?.left || next.width!==dock.value.width || next.below!==dock.value.below))
+    dock.value=next
+  return !!next
+}
 function place() {
-  if (drag || !prefs.value.edgeEnabled) return
+  if (drag || !prefs.value.edgeEnabled || suspended) return
+  if(positionDock()){
+    reserved?.clear()
+    reserved=undefined
+    return
+  }
   side.value = prefs.value.edgeSide
   const targets=tools.avoid()
   const {y,inset,alongside}=restingPosition(prefs.value,win.innerWidth,win.innerHeight,targets)
@@ -68,15 +122,25 @@ function save(change: Partial<Pick<Preferences,'edgeEnabled'|'edgeSide'|'edgeY'>
 function close(focus=false) {
   if (!open.value) return
   open.value=false
+  releaseBack?.()
+  releaseBack=undefined
+  watchDoors()
   if(focus) handle.value?.focus({preventScroll:true})
   slide(false)
 }
 function toggle(keyboard=false) {
   if(open.value) { close(true); return }
-  choices.value=entries.filter(([name])=>tools.actions[name] && (tools.available?.(name) ?? true))
+  if(suspended)return
+  choices.value=choicesFor(tools,prefs.value.shortcutOrder)
   const fresh = !visible.value
   open.value=true
   visible.value=true
+  watchDoors()
+  releaseBack=tools.onBack?.(()=>{
+    if(!open.value || suspended || tools.root?.querySelector(':modal') || doc.querySelector(':modal,:popover-open,#ui-overlay.open'))return false
+    close(true)
+    return true
+  })
   slide(true)
   nextTick(()=>{
     if (!open.value) return
@@ -84,13 +148,16 @@ function toggle(keyboard=false) {
     if(keyboard) panel.value?.querySelector('button')?.focus()
   })
 }
-function activate(name: keyof Tools['actions']) {
-  if (!handle.value) return
-  // A new foreground surface takes over immediately. Do not leave a second
-  // moving pane underneath it, including when the user returns straight away.
+function activate(choice:Choice,e:MouseEvent) {
+  const button=e.currentTarget as HTMLButtonElement
+  const origin=bar.value?.contains(button)?button:handle.value
+  if(suspended || (!open.value && !bar.value?.contains(button)) || !origin || !button.isConnected || !button.getClientRects().length ||
+    button.closest('[inert]') || !choices.value.includes(choice) || tools.root?.querySelector(':modal') ||
+    doc.querySelector(':modal,:popover-open,#ui-overlay.open'))return
   leave()
-  handle.value.focus({preventScroll:true})
-  tools.actions[name]?.(handle.value)
+  origin.focus({preventScroll:true})
+  choice.run(origin)
+  if(dock.value)nextTick(updateChoices)
 }
 function hide() {
   if (!save({edgeEnabled:false})) return
@@ -164,6 +231,17 @@ function key(e: KeyboardEvent) {
     buttons[(idx<0 ? step>0?0:buttons.length-1 : (idx+step+buttons.length)%buttons.length)]?.focus()
     return
   }
+  if(dock.value){
+    if(e.key==='ArrowLeft' || e.key==='ArrowRight'){
+      const buttons=Array.from(bar.value!.querySelectorAll('button'))
+      const idx=buttons.findIndex(b=>b===e.target)
+      if(idx>=0){
+        e.preventDefault()
+        buttons[(idx+(e.key==='ArrowLeft'?-1:1)+buttons.length)%buttons.length]?.focus()
+      }
+    }
+    return
+  }
   if(e.target!==handle.value) return
   if (step) {
     e.preventDefault()
@@ -179,15 +257,31 @@ function outside(e: Event) {
   const path=e.composedPath()
   if(!(handle.value && path.includes(handle.value)) && !(panel.value && path.includes(panel.value)))close()
 }
-function resize(){cancel();schedule()}
+function resize(){cancel();schedule();updateChoices()}
 function leave(){
+  releaseBack?.()
+  releaseBack=undefined
   cancel()
   motion.stop()
   open.value=false
   visible.value=false
+  if(!dock.value)choices.value=[]
+  watchDoors()
 }
 let refreshTargets: (()=>void)|undefined
-defineExpose({refresh:()=>refreshTargets?.()})
+function suspend(retire=false){
+  suspended=true
+  leave()
+  if(retire)choices.value=[]
+  passages?.removeAttribute('data-swn-dock')
+}
+defineExpose({leave:suspend,refresh(){
+  suspended=false
+  if(dock.value)passages?.toggleAttribute('data-swn-dock',true)
+  refreshTargets?.()
+  watchDoors()
+  updateChoices()
+}})
 function observe() {
   const events=new AbortController()
   const {signal}=events
@@ -216,12 +310,22 @@ function observe() {
   // document doesn't receive focusin. Check the owning surface in-root too.
   tools.root?.addEventListener('focusin',outside,{signal,capture:true})
   doc.addEventListener('toggle',schedule,{signal,capture:true})
+  function adjust(){
+    if(prefs.value.shortcutLayout==='bottom')schedule()
+  }
+  doc.addEventListener('focusin',adjust,{signal,capture:true})
+  doc.addEventListener('focusout',adjust,{signal,capture:true})
+  win.visualViewport?.addEventListener('resize',adjust,{signal})
+  tools.root?.addEventListener('close',()=>nextTick(updateChoices),{signal,capture:true})
   return ()=>{
     refreshTargets=undefined
     events.abort()
     observer.disconnect()
     win.cancelAnimationFrame(frame)
     frame=0
+    dock.value=undefined
+    passages?.removeAttribute('data-swn-dock')
+    choices.value=[]
     leave()
     reserved?.clear()
     reserved=undefined
@@ -239,9 +343,11 @@ onMounted(()=>{
       release=undefined
       return
     }
-    const reposition = !release || previous.edgeSide!==p.edgeSide || previous.edgeY!==p.edgeY
+    const reposition = !release || previous.edgeSide!==p.edgeSide || previous.edgeY!==p.edgeY ||
+      previous.shortcutLayout!==p.shortcutLayout
     release ??= observe()
     if (reposition) place()
+    if(previous.shortcutOrder!==p.shortcutOrder)updateChoices()
   })
 })
 onBeforeUnmount(()=>{
@@ -250,8 +356,17 @@ onBeforeUnmount(()=>{
 })
 </script>
 <template>
-  <div v-if="prefs.edgeEnabled" class="edge sw-surface" :data-side="side" :style="paint" @keydown="key">
-    <button ref="handle" class="grip" type="button" aria-label="快捷工具" :aria-expanded="open"
+  <div v-if="prefs.edgeEnabled" class="edge sw-surface" :class="{bottom:dock}" :data-side="side" :style="paint" @keydown="key">
+    <nav v-if="dock" ref="bar" class="dock sw-surface sw-glass" aria-label="常用快捷项">
+      <button v-for="item in first" :key="item.key" class="sw-action" type="button" :aria-label="item.label"
+        :title="item.label" @click="activate(item,$event)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.path"/></svg>{{item.short}}
+      </button>
+      <button ref="handle" type="button" class="sw-action more" :aria-expanded="open" aria-controls="shortcuts" @click="toggle(!$event.detail)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.2m6.7 0h.2m6.7 0h.2" stroke-width="4"/></svg>更多
+      </button>
+    </nav>
+    <button v-else ref="handle" class="grip" type="button" aria-label="快捷工具" :aria-expanded="open"
       aria-controls="shortcuts" aria-describedby="instructions" @pointerdown="begin" @pointermove="move"
       @pointerup="end" @pointercancel="lost" @lostpointercapture="lost" @click="onClick">
       <span class="lip sw-surface sw-glass">
@@ -266,11 +381,11 @@ onBeforeUnmount(()=>{
     <div v-show="visible" class="anchor" :inert="!open">
       <nav ref="panel" id="shortcuts" class="tools sw-surface sw-glass" aria-label="快捷工具">
         <header>快捷工具</header>
-        <button v-for="[id,label,path] in choices" :key="id" class="sw-action" @click="activate(id)">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="path"/></svg>{{label}}
+        <button v-for="item in choices" :key="item.key" class="sw-action" @click="activate(item,$event)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.path"/></svg>{{item.label}}
         </button>
         <button class="sw-action hide" @click="hide">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M3 9l-1 3q6 9 14 6M8 6q8-3 14 6l-3 4M10 10a3 3 0 0 0 4 4"/></svg>隐藏工具柄
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M3 9l-1 3q6 9 14 6M8 6q8-3 14 6l-3 4M10 10a3 3 0 0 0 4 4"/></svg>{{prefs.shortcutLayout==='bottom'?'隐藏底栏':'隐藏工具柄'}}
         </button>
       </nav>
     </div>

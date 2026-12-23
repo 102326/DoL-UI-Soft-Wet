@@ -16,6 +16,7 @@ import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
+import {checkShortcuts} from './shortcuts.mts'
 import {checkImmersion} from './immersion.mts'
 import {checkHistory} from './history.mts'
 import {checkJumpEdges} from './jump-edges.mts'
@@ -54,6 +55,9 @@ try {
   const modules=await deskPage()
   await checkModules(modules,url)
   await modules.close()
+  const toolsPage=await deskPage()
+  await checkShortcuts(toolsPage,url)
+  await toolsPage.close()
   const immersive=await deskPage()
   await checkImmersion(immersive,url)
   await immersive.close()

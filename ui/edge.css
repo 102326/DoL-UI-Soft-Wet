@@ -38,5 +38,22 @@
   .tools .sw-action:focus-visible{background:var(--swn-tint);outline-offset:-2px}
   .tools .hide{margin-top:6px;border-radius:0 0 12px 12px;border-top:1px solid var(--swn-rule);color:var(--swn-muted);font-size:14px}
   .hide svg{color:inherit}
+  .dock {
+    position:fixed;left:var(--dock-left);bottom:calc(6px + var(--dock-foot));width:var(--dock-width);
+    height:60px;display:flex;pointer-events:auto;padding:4px;gap:2px;
+    border-radius:17px;box-shadow:0 4px 16px #0005;
+  }
+  .dock .sw-action {
+    flex:1;flex-direction:column;gap:2px;line-height:1.15;padding:2px 0;
+    font-size:clamp(13px,var(--swn-action-size),19px);touch-action:manipulation
+  }
+  .dock svg{color:var(--swn-accent);width:18px;height:18px}
+  .dock .more[aria-expanded=true]{color:var(--swn-accent);background:var(--swn-tint)}
+  .edge.bottom .anchor {
+    top:8px;bottom:calc(var(--dock-foot) + 72px);left:var(--dock-left);right:auto;
+    width:var(--dock-width);align-items:end;justify-content:end
+  }
+  .bottom .anchor::before {display:none}
+  .bottom .tools {width:min(100%,210px)}
   .edge [role=alert]{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#29262a;color:#ffd0bc;border-radius:10px}
 }

@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.0.0-alpha.9
+# Soft & Wet Next 2.0.0-alpha.10
 
 本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
@@ -6,7 +6,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.9.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.10.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -28,7 +28,7 @@
 
 **换正文字体**　打开「阅读排版」→「字体与列宽」，填写本机已安装的字体名，或选择本地 TTF 文件（最多 32 MB）。窄屏能看到正文时直接在原文试读，宽屏用样文。点「保存」后，字体留在当前浏览器的本地站点数据中。换设备或清除站点数据后需重新选择。点「使用系统字体」再保存即可移除，不影响字号、配色或排版。
 
-**沉浸阅读**　阅读正文时从「快捷工具」进入。收起侧栏和其他工具，在当前条上查看角色状态、打开回看或退出。查看状态直接展示原生状态条，不切换侧栏开合。默认列宽在大屏收窄至 42 rem，其他自选宽度沿用阅读设置。进入操作页、读档或新开局会结束沉浸。
+**沉浸阅读**　阅读正文时从「快捷工具」进入。收起侧栏和其他工具，从屏幕下方的阅读工具条查看角色状态、打开回看或退出。查看状态直接展示原生状态条，不切换侧栏开合。默认列宽在大屏收窄至 42 rem，其他自选宽度沿用阅读设置。进入操作页、读档或新开局会结束沉浸。
 
 **阅读回看**　从「快捷工具」打开，按从近到远的顺序阅读刚离开的正文。只在内存保留最近 24 页，长页会截断。一次显示 4 页，往前翻不会执行选项或让剧情倒退。成功读档、新开局或刷新后清空。未能识别存档切换时不记录游戏正文。
 
@@ -44,8 +44,15 @@
 
 要回退，按相同步骤换回保留的单包。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
+## 快捷面板与底栏
+
+「界面设置」→「快捷工具」可以选侧边工具柄或底栏。点快捷项名称决定是否显示，用上下箭头排序。保存后，两种布局共用这份顺序。底栏只放当前可用的前三项和「更多」。输入文字或底部空间不足时暂用侧边工具柄。回到宽松的布局会自动恢复底栏。
+
+在卧室里，「衣柜」「镜子」只在游戏提供对应的可用原生链接时出现。自定义界面改变了链接或出现多个同名目标时，直接点正文里的入口。
+
 ## 找回工具柄与恢复默认
 
+- 底栏隐藏后，从侧栏打开「界面设置」→「快捷工具」，开启「显示底栏」并保存。
 - 工具柄消失时，点侧栏的展开按钮，进入「界面设置」→「快捷工具」。打开「显示贴边工具柄」再保存，可保留原来的位置。只想把它挪回右侧时，点「恢复位置」再保存。
 - 「恢复本页默认」只重置当前分区。阅读排版重置字号、行距、段距和按钮大小，已选的本地字体会保留。界面外观重置配色和玻璃。快捷工具重置显示、轻扫和停靠位置。点「保存」会一起保存这次打开设置后各页的改动，点「放弃更改」可取消本次预览。
 - 反馈问题时，请附标题页显示的游戏版本、平台、UI 版本和复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。可用 `SHA256SUMS.txt` 核对同版本号的不同构建。请勿附上日常存档和私人字体。
@@ -64,8 +71,10 @@
 
 Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.9.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.10.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 Keep your previous ZIP. To upgrade or roll back, replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
+
+Reorder or hide shortcuts in 界面设置 → 快捷工具. The optional bottom bar (底栏) shows the first three available actions and 更多 (More). Both layouts share one order. To restore a hidden bar, turn 显示底栏 back on from the sidebar and save.
 
 To restore a hidden handle, open the sidebar and go to 界面设置 → 快捷工具. Turn on 显示贴边工具柄 and press 保存. 恢复本页默认 resets only the current section. When reporting a problem, include the game version on the title screen, the UI version shown by searching for SoftWetNext in ModHub, your platform and steps to reproduce.

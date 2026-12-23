@@ -5,14 +5,20 @@ import type { AvoidTargets } from './placement'
 import Edge from './Edge.vue'
 import css from './edge.css?inline'
 
+import type {Shortcut} from './shortcuts'
+import type {Region,StoneFree} from '../sdk/connect'
+
+type Activate=(origin:HTMLButtonElement)=>void
+export type ToolName=Shortcut|'items'|'places'
 export interface Tools {
   anchor: HTMLButtonElement
   returnTarget?: () => HTMLElement
   parent: HTMLElement
   root?:ShadowRoot
-  actions: Partial<Record<'character'|'items'|'journal'|'places'|'history'|'immersion', (origin: HTMLButtonElement) => void>>
-    & {settings:(origin:HTMLButtonElement)=>void}
-  available?: (name:keyof Tools['actions']) => boolean
+  actions?:Partial<Record<ToolName,Activate>>
+  offer?:(name:Shortcut)=>{target?:HTMLElement;run:Activate}|undefined
+  onBack?:StoneFree['onBack']
+  region?:Pick<Region,'rail'|'passages'>
   // Resolved again after layout changes. The owner supplies interactive targets first.
   avoid: () => AvoidTargets
 }
@@ -29,9 +35,20 @@ export function mountEdge(layer: typeof createLayer, store: PreferenceStore, too
   }
   owners.set(anchor,dispose)
   try {
-    const view=app.mount(host.slot)
-    return Object.assign(dispose,{setBlocked(blocked:boolean){host.slot.hidden=blocked},refresh(){
-      if(owners.get(anchor)===dispose && 'refresh' in view && typeof view.refresh==='function')view.refresh()
-    }})
+    const view=app.mount(host.slot) as unknown as {leave(retire?:boolean):void;refresh():void}
+    return Object.assign(dispose,{
+      setBlocked(blocked:boolean){
+        if(host.slot.hidden===blocked)return
+        host.slot.hidden=blocked
+        if(blocked)view.leave()
+        else view.refresh()
+      },
+      leave(){
+        if(owners.get(anchor)===dispose)view.leave(true)
+      },
+      refresh(){
+        if(!host.slot.hidden && owners.get(anchor)===dispose)view.refresh()
+      }
+    })
   } catch (e) { dispose(); throw e }
 }

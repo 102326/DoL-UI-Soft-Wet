@@ -9,12 +9,14 @@ import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
 import Scale from './Scale.vue'
 import Switch from './Switch.vue'
+import ShortcutOrder from './ShortcutOrder.vue'
 import Segments from './Segments.vue'
 import Coast from './Coast.vue'
 
 const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
 const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
+const layouts=[['edge','侧边工具柄'],['bottom','底栏']] as const
 const sides = [['left','左侧'],['right','右侧']] as const
 const page = ref<keyof typeof sections>('reading')
 const draft = reactive({...props.initial})
@@ -155,6 +157,8 @@ function resetSection() {
     resetEdge()
     draft.edgeEnabled = defaults.edgeEnabled
     draft.edgeSwipe = defaults.edgeSwipe
+    draft.shortcutOrder = defaults.shortcutOrder
+    draft.shortcutLayout = defaults.shortcutLayout
     const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
     Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
   } else {
@@ -190,7 +194,7 @@ function resetSection() {
         <div class="heading">
           <h2 v-if="editingFont && page==='reading'">字体与列宽</h2>
           <button v-else-if="live" class="sw-action normal" aria-label="字号回到 100%" :disabled="draft.font===defaults.font" @click="draft.font=defaults.font">字号 100%</button>
-          <h2 v-else>{{page==='reading'?'字号与间距':page==='tools'?'贴边工具柄':'颜色与玻璃'}}</h2>
+          <h2 v-else>{{page==='reading'?'字号与间距':page==='tools'?'快捷入口':'颜色与玻璃'}}</h2>
           <button v-if="fonts && page==='reading'" class="sw-action font-edit" :aria-expanded="editingFont" @click="editingFont=!editingFont">
             {{editingFont?'返回排版':'字体与列宽'}}
           </button>
@@ -229,15 +233,23 @@ function resetSection() {
           <Scale field="gap" label="段落间距" unit=" px" v-model="draft.gap"/>
         </template>
         <template v-else-if="page==='tools'">
-          <Switch v-model="draft.edgeEnabled">显示贴边工具柄</Switch>
-          <Switch v-model="draft.edgeSwipe" :disabled="!draft.edgeEnabled">向内轻扫开合</Switch>
           <div class="position">
-            <span>停靠在{{draft.edgeSide==='left'?'左':'右'}}侧</span>
-            <Segments name="edge-side" label="停靠位置" :options="sides" v-model="draft.edgeSide" :disabled="!draft.edgeEnabled"/>
-            <button class="sw-action" @click="resetEdge" :disabled="draft.edgeSide===defaults.edgeSide && draft.edgeY===defaults.edgeY">恢复位置</button>
+            <span>入口布局</span>
+            <Segments name="shortcut-layout" label="入口布局" :options="layouts" v-model="draft.shortcutLayout"/>
           </div>
-          <p class="hint">点按开合，上下拖动调位置。拖过屏幕中线可以换边。隐藏后，可在这里重新开启。</p>
-          <p class="hint">键盘聚焦工具柄后，用方向键移动，按 Esc 收起。</p>
+          <Switch v-model="draft.edgeEnabled">{{draft.shortcutLayout==='edge'?'显示贴边工具柄':'显示底栏'}}</Switch>
+          <template v-if="draft.shortcutLayout==='edge'">
+            <Switch v-model="draft.edgeSwipe" :disabled="!draft.edgeEnabled">向内轻扫开合</Switch>
+            <div class="position">
+              <span>停靠在{{draft.edgeSide==='left'?'左':'右'}}侧</span>
+              <Segments name="edge-side" label="停靠位置" :options="sides" v-model="draft.edgeSide" :disabled="!draft.edgeEnabled"/>
+              <button class="sw-action" @click="resetEdge" :disabled="draft.edgeSide===defaults.edgeSide && draft.edgeY===defaults.edgeY">恢复位置</button>
+            </div>
+            <p class="hint">点按开合，上下拖动调位置。拖过屏幕中线可以换边。隐藏后，可在这里重新开启。</p>
+            <p class="hint">键盘聚焦工具柄后，用方向键移动，按 Esc 收起。</p>
+          </template>
+          <p v-else class="hint">点「更多」打开完整面板。输入文字或底部空间不足时，暂用工具柄。隐藏后，可在这里重新开启。</p>
+          <ShortcutOrder v-model="draft.shortcutOrder"/>
           <fieldset class="module-options">
             <legend>页面布局</legend>
             <Switch v-model="draft.compactStats">侧栏紧凑状态条</Switch>

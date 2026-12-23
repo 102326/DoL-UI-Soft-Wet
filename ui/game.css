@@ -49,6 +49,16 @@ html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:
     opacity:0;pointer-events:none;
   }
 }
+/* Reserve one more row above the native folded character bar. */
+#story > #passages[data-sw-next][data-swn-dock]::after {
+  content:"";display:block;height:calc(74px + env(safe-area-inset-bottom,0px));pointer-events:none
+}
+html:has(> body > #story > #passages[data-sw-next][data-swn-dock]) {
+  scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))
+}
+html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #story > #passages[data-swn-dock]) {
+  scroll-padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))
+}
 /* The two native fixed footers are children of the scaled passage. Keep
    their original type scale. Leave replacement markup and controls alone. */
 #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)) {font-size:.6rem}

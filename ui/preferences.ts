@@ -1,3 +1,5 @@
+import {defaultOrder,validOrder} from './shortcuts.ts'
+
 // Deliberately separate from the released game's preferences.
 const reviewKey = 'soft-wet.next.review.v1'
 export const accents = {
@@ -27,6 +29,7 @@ export const palettes = {
 export const shopTypes={game:'沿用游戏',feminine:'女性及中性',female:'仅女性',masculine:'男性及中性',all:'全部'} as const
 export type ShopType=keyof typeof shopTypes
 const nextDefaults={
+  shortcutOrder:defaultOrder,shortcutLayout:'edge' as 'edge'|'bottom',
   shopType:'game' as ShopType,
   shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,
   compactStats:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
@@ -77,6 +80,8 @@ function decode(value: unknown): Preferences {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
+  if('shortcutLayout' in value && (value.shortcutLayout==='bottom'||value.shortcutLayout==='edge'))result.shortcutLayout=value.shortcutLayout
+  if('shortcutOrder' in value && validOrder(value.shortcutOrder))result.shortcutOrder=value.shortcutOrder
   if ('shopType' in value && typeof value.shopType==='string' && Object.hasOwn(shopTypes,value.shopType))
     result.shopType=value.shopType as ShopType
   if ('choiceAlign' in value && (value.choiceAlign==='left'||value.choiceAlign==='center'))result.choiceAlign=value.choiceAlign
