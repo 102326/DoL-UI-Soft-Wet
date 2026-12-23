@@ -16,6 +16,7 @@ import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
+import {checkPlanEdges} from './plan-edges.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
@@ -384,6 +385,8 @@ try {
   console.log('PASS desk: wardrobe with and without passage zones, original controls and layers, focus, sheet, delayed paint, withdrawal and fallback')
   await page.goto(url)
   await checkRound(page,shot)
+  await checkPlanEdges(page,url)
+  console.log('PASS planner: live groups, foreign controls, stale selection, cover and no replay')
   console.log('PASS desk: live round controls, focus, withdrawal, one submission and a new selection')
   await page.goto(railUrl)
   await checkOverlays(page,shot)

@@ -1,3 +1,4 @@
+import {nativeTurn,roundPlan} from './round-plan'
 import {passageBody} from './reading'
 import {currentPassage} from './passage'
 import type {Region} from '../sdk/connect'
@@ -5,17 +6,16 @@ import type {PreferenceStore} from './preferences'
 import {foldedRailEdge,gripWidth} from './placement'
 import {resizeOnFrame} from './resize'
 
-// E45 identified this particular return link and a labelled leftaction
-// input. Do not infer other groups from translated text or a shared prefix.
+// Preserve the original single-group path. Other turns additionally need
+// the current native combat state, passage id, group and exact Next link.
 const route='Possessed Fight'
 const foreign='[data-sf-owner],[data-sw-owner],dialog,[popover],#customOverlayContainer,[contenteditable]'
 const unavailable='[hidden],.hidden,[aria-hidden=true]'
 const choiceId='[id^="radiobutton-leftaction-"]'
-const source=choiceId+',#next,div[id^="passage-"]'
+const source=choiceId+',#listContainer,#next,div[id^="passage-"]'
 type Choice={input:HTMLInputElement;label:HTMLLabelElement}
 
 function recognize(page:HTMLElement){
-  if(page.dataset.passage && page.dataset.passage!==route)return
   const body=passageBody(page)
   if(!body)return
   // Other panels can contain action previews or a second Next link.
@@ -27,7 +27,9 @@ function recognize(page:HTMLElement){
   if(ends.length!==1 || !end || end.closest(foreign))return
   const links=end.querySelectorAll<HTMLAnchorElement>('a[data-passage]')
   const next=links[0]
-  if(links.length!==1 || next?.dataset.passage!==route || next.closest(foreign) || next.closest(unavailable))return
+  if(links.length!==1 || !next || next.closest(foreign) || next.closest(unavailable))return
+  const known=next.dataset.passage===route && (!page.dataset.passage || page.dataset.passage===route)
+  if(!known && !nativeTurn(page,next))return
   const options:Choice[]=[]
   const ids=new Set<string>()
   for(const input of body.querySelectorAll(choiceId)){
@@ -83,7 +85,7 @@ function reserveEdges({passages,rail}:Region,store:PreferenceStore){
   return ()=>{stop();size.disconnect();window.removeEventListener('resize',fit);rule.remove()}
 }
 
-function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged:()=>void,leave:()=>void){
+function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged:()=>void,leave:()=>void,original:()=>void,submitted:WeakSet<HTMLAnchorElement>){
   const {passages}=region
   const note=document.createElement('div')
   note.dataset.swnRoundSummary=''
@@ -97,6 +99,7 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
   let target:Choice|undefined
   let releaseEdges:(()=>void)|undefined
   let live=true
+  const plan=roundPlan(page,()=>live && currentPassage(passages)===page?recognize(page)?.next:undefined,original,sync,submitted)
   // Ignore unrelated updates (e.g. counters), including textContent writes
   // which appear as childList records. A fieldset can disable a whole group.
   function touchesSource(node:Node){
@@ -106,12 +109,14 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
     if(records.some(({target,type,addedNodes,removedNodes,attributeName})=>{
       if(target===passages)return true
       const el=target instanceof Element?target:target.parentElement
+      if(el?.closest('#listContainer'))return true
       if(el?.closest('#next') || el?.closest('label')?.querySelector(choiceId))return true
       if(type==='attributes')return attributeName==='id' || target===page || touchesSource(target)
       return type==='childList' && ([...addedNodes].some(touchesSource) || [...removedNodes].some(touchesSource))
     }))sync()
   })
-  function clear(){
+  function clear(clearPlan=true){
+    if(clearPlan)plan.clear()
     note.remove()
     if(current){
       for(const {label} of current.options)delete label.dataset.swnRoundOption
@@ -154,20 +159,21 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
         view.options.some(({input,label},i)=>current?.options[i]?.input!==input || current.options[i]?.label!==label)
       if(changed){
         releaseEdges??=reserveEdges(region,store)
-        clear()
+        clear(current?.next!==view.next)
         for(const {label} of view.options)label.dataset.swnRoundOption=''
         view.next.dataset.swnRoundNext=''
       }
       current=view
       // Keep our navigation outside the source's delegated Next target.
       if(note.nextSibling!==view.end)view.end.before(note)
+      plan.sync(view.next)
       refreshSelection(view)
       if(changed)layoutChanged()
     }
     observer.observe(passages,{childList:true})
     observer.observe(page,{childList:true,subtree:true,characterData:true,attributes:true,
       attributeFilter:['id','name','type','for','form','data-passage','data-sf-owner','data-sw-owner',
-        'popover','contenteditable','disabled','checked',
+        'popover','contenteditable','disabled','checked','role','tabindex','onclick',
         'hidden','aria-hidden','aria-disabled','inert','class','style']})
   }
   // This control only navigates. Never synthesize a choice, replay Next,
@@ -180,13 +186,18 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
     if(document.activeElement===before.input)before.label.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
   }
   function change(e:Event){
-    if(e.target instanceof HTMLInputElement && e.target.type==='radio' &&
-       e.target.name===current?.options[0]?.input.name)sync()
+    if(!(e.target instanceof Element))return
+    if(e.target.closest('#listContainer') && e.target.matches('input[type=radio],select')){
+      plan.change(e.target)
+      sync()
+    }else if(e.target instanceof HTMLInputElement && e.target.type==='radio' &&
+      e.target.name===current?.options[0]?.input.name)sync()
   }
   function dispose(){
     live=false
     observer.disconnect()
     locate.onclick=null
+    plan.dispose()
     page.removeEventListener('change',change,true)
     clear()
     releaseEdges?.()
@@ -198,19 +209,48 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
 export function roundView(region:Region,store:PreferenceStore,layoutChanged:()=>void){
   const {passages}=region
   let view:ReturnType<typeof bind>|undefined
-  function leave(){view?.dispose();view=undefined}
+  let previous:HTMLElement|undefined
+  // An unresponsive native link must not be replayed by a stale or re-opened panel.
+  const submitted=new WeakSet<HTMLAnchorElement>()
+  const restore=document.createElement('button')
+  restore.textContent='紧凑布局'
+  restore.type='button'
+  restore.dataset.swnRoundRestore=''
+  function leave(){
+    view?.dispose()
+    view=previous=undefined
+    restore.onclick=null
+    restore.remove()
+  }
+  function original(){
+    const page=currentPassage(passages)
+    const list=page?.querySelector('#listContainer')
+    if(!page || page!==view?.page || !list)return
+    leave()
+    previous=page
+    list.before(restore)
+    restore.onclick=()=>{
+      if(currentPassage(passages)!==previous)return
+      leave()
+      refresh()
+      page.querySelector<HTMLElement>('[data-swn-round-plan] button')?.focus({preventScroll:true})
+    }
+    restore.focus()
+    layoutChanged()
+  }
   function engaged(){
     const active=passages.ownerDocument.activeElement
     return !!active && !!view?.page.contains(active) &&
-      !!active.closest('[data-swn-round-option],[data-swn-round-summary],[data-swn-round-next]')
+      !!active.closest('[data-swn-round-option],[data-swn-round-summary],[data-swn-round-next],[data-swn-actions],[data-swn-round-plan]')
   }
   function refresh(){
     const page=currentPassage(passages)
     if(!page || (page.dataset.passage!==route &&
-       !page.querySelector('#next a[data-passage="'+route+'"]')))return leave()
+       !page.querySelector('#next a[data-passage="'+route+'"],#listContainer #leftaction input.macro-radiobutton')))return leave()
+    if(previous===page && restore.isConnected)return
     if(view?.page!==page){
       leave()
-      view=bind(page,region,store,layoutChanged,leave)
+      view=bind(page,region,store,layoutChanged,leave,original,submitted)
     }
     view.sync()
   }

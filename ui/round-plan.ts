@@ -1,0 +1,255 @@
+import {passageBody} from './reading'
+import {resizeOnFrame} from './resize'
+
+// The planner reads the native controls on this turn. An unfamiliar group
+// or an embedded widget stays fully open, including during focus editing.
+const parts:Readonly<Record<string,string>>={
+  leftaction:'左手',rightaction:'右手',feetaction:'双脚',mouthaction:'口部',
+  vaginaaction:'前部',anusaction:'后部',penisaction:'前部'
+}
+const other='[data-sw-owner],[data-sf-owner],[contenteditable],[role],[onclick],[tabindex]:not(input,select),:not(span,br,label,input,div#askDifficulty,select,option)'
+const blocked='[hidden],.hidden,[inert],[aria-hidden=true],[aria-disabled=true],[data-sw-owner],[data-sf-owner]'
+// A temporary cover may mark the entire passage inert. Keep the original
+// round and its comparison while all activation remains blocked.
+function blockedHere(n:HTMLElement){
+  const ancestor=n.closest(blocked)
+  const page=n.closest('.passage')
+  return ancestor && ancestor!==page && !ancestor.contains(page)
+}
+const clean=(s:string)=>s.trim().replace(/\s+/g,' ')
+type Group={node:HTMLElement;title:string;key:string;label:string;fields:HTMLInputElement[];picked?:HTMLInputElement}
+function group(node:HTMLElement):Group|undefined{
+  const id=node.id
+  if(!Object.hasOwn(parts,id) || !node.matches('div.radioControl:not([onclick],[tabindex],[role])') ||
+    blockedHere(node) || node.querySelector(other))return
+  const head=node.querySelector(':scope > span:first-child')
+  const fields=[...node.querySelectorAll<HTMLInputElement>(':scope > label > input.macro-radiobutton[type=radio]')]
+  if(!head || head.childElementCount || !head.textContent.trim() || !fields.length || node.querySelectorAll('label').length!==fields.length || node.querySelectorAll('input').length!==fields.length ||
+     node.querySelector(':scope > :not(span,br,label)'))return
+  const name='radiobutton-'+id
+  const ids=new Set<string>()
+  for(const input of fields){
+    const label=input.closest('label')
+    if(input.name!==name || !input.id.startsWith(name+'-') ||
+      !/^\d+$/.test(input.id.slice(name.length+1)) || ids.has(input.id) || !label || label.control!==input ||
+      label.querySelectorAll('input').length!==1)return
+    ids.add(input.id)
+  }
+  const nested=[...node.querySelectorAll<HTMLSelectElement>('select')]
+  if(nested.length>1 || nested.some(el=>id!=='mouthaction' || !el.matches('label > #askDifficulty > select#listbox-askaction')))return
+  const chosen=fields.filter(el=>el.checked)
+  if(chosen.length>1)return
+  const picked=chosen[0]
+  const text=picked?.closest('label')?.querySelector(':scope > span')?.textContent
+  const label=picked?clean(text??''):'未选择'
+  if(!label || label.length>180)return
+  const heading=clean(head.textContent).split(/[（(：:]/)[0]?.trim()
+  const title=heading && heading.length<=10?heading:parts[id]!
+  const key=JSON.stringify([picked?.id,label,...nested.map(el=>el.value)])
+  return {node,title,key,label,fields,picked}
+}
+
+// Never infer a turn from a self-link alone. The game can expose several
+// in the same passage, including demonstration and third-party tools.
+export function nativeTurn(page:HTMLElement,next:HTMLAnchorElement){
+  const name=page.dataset.passage
+  if(!name || name!==next.dataset.passage || !page.matches('.passage:not(.passage-out)') ||
+    !next.matches('#next > a.link-internal.macro-link[role=link][data-passage]:only-child') ||
+    next.childElementCount || !next.isConnected || page.querySelector('.error'))return false
+  const body=passageBody(page)
+  if(!body || !body.contains(next))return false
+  const game=Reflect.get(window,'SugarCube')
+  if(!game)return name==='Possessed Fight' && page.id==='passage-possessed-fight'
+  return game.State?.passage===name && game.State.variables?.combat===1 &&
+    next.matches('span#next > a') && next.parentElement?.parentElement===body &&
+    body.querySelectorAll('#listContainer').length===1 &&
+    game.Story?.get?.(name)?.domId===page.id
+}
+function collect(page:HTMLElement,next:HTMLAnchorElement){
+  if(!nativeTurn(page,next))return
+  const body=passageBody(page)!
+  const sets=body.querySelectorAll<HTMLElement>('div#listContainer')
+  const set=sets[0]
+  if(!set || sets.length!==1 || blockedHere(set) || !page.contains(set) ||
+    set.contains(next) || set.querySelector('#next'))return
+  const groups:Group[]=[]
+  const seen=new Set<string>()
+  for(const node of set.children){
+    if(!(node instanceof HTMLElement))continue
+    const item=group(node)
+    if(!item)continue
+    if(seen.has(node.id))return
+    seen.add(node.id)
+    groups.push(item)
+  }
+  if(groups.length<2 || !seen.has('leftaction'))return
+  return {set,groups,next}
+}
+type Round=NonNullable<ReturnType<typeof collect>>
+
+function matches(a:Round,b?:Round){
+  return b && a.set===b.set && a.next===b.next && a.groups.length===b.groups.length &&
+    a.groups.every((r,i)=>{
+      const s=b.groups[i]!
+      return r.node===s.node && r.key===s.key && r.picked===s.picked &&
+        r.fields.length===s.fields.length && r.fields.every((el,n)=>el===s.fields[n])
+    })
+}
+
+function button(title:string){
+  const el=document.createElement('button')
+  el.type='button'
+  el.textContent=title
+  return el
+}
+function allowed(el:HTMLElement){
+  return !!el.getClientRects().length && !el.closest(blocked) && !el.matches(':disabled') &&
+    getComputedStyle(el).visibility==='visible' && getComputedStyle(el).pointerEvents!=='none'
+}
+
+export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefined,
+  reset:()=>void,refresh:()=>void,submitted:WeakSet<HTMLAnchorElement>){
+  const panel=document.createElement('section')
+  panel.dataset.swnRoundPlan=''
+  panel.setAttribute('aria-label','本轮安排')
+  const strip=document.createElement('div')
+  strip.setAttribute('role','group')
+  strip.setAttribute('aria-label','各部位当前安排')
+  const tools=document.createElement('header')
+  const edit=button('聚焦编辑')
+  const raw=button('原始布局')
+  const send=button('提交本轮')
+  tools.append(edit,raw,send)
+  panel.append(strip,tools)
+  let active:Round|undefined
+  let focus=false,part='leftaction'
+  const baseline=new Map<string,string>()
+  const buttons=new Map<string,HTMLButtonElement>()
+  function unmark(){
+    // Native redraws may clone a previously hidden group before inserting
+    // extra controls. Strip copied marks before choosing which groups to fold.
+    for(const el of page.querySelectorAll('[data-swn-actions]'))el.removeAttribute('data-swn-actions')
+    for(const el of page.querySelectorAll('[data-swn-turns]'))el.removeAttribute('data-swn-turns')
+    for(const el of page.querySelectorAll('[data-swn-round-plan]'))if(el!==panel)el.remove()
+    if(!active)return
+    delete active.set.dataset.swnTurns
+    for(const g of active.groups)delete g.node.dataset.swnActions
+  }
+  function clear(){
+    unmark()
+    active=undefined
+    size.disconnect()
+    baseline.clear()
+    buttons.clear()
+    strip.replaceChildren()
+    panel.remove()
+  }
+  function valid(){
+    if(!active || !panel.isConnected || !allowed(panel) ||
+      document.querySelector(':modal,#ui-overlay.open,#customOverlayContainer:not(.hidden):not(dialog)'))return false
+    return verify()===active.next && matches(active,collect(page,active.next))
+  }
+  function reveal(g:Group){
+    const choice=g.picked && !g.picked.matches(':disabled')?g.picked:g.fields.find(allowed)
+    if(!choice || !allowed(choice))return
+    choice.focus({preventScroll:true})
+    const label=choice.closest('label')!
+    const rect=label.getBoundingClientRect()
+    const area=panel.getBoundingClientRect()
+    if(rect.top<area.bottom || rect.bottom>innerHeight-75 || area.top<0 || area.bottom>innerHeight){
+      window.scrollBy({top:rect.top-area.height-14,behavior:'instant'})
+    }
+  }
+  function display(){
+    if(!active)return
+    active.set.dataset.swnTurns=''
+    if(!active.groups.some(g=>g.node.id===part))part=active.groups[0]!.node.id
+    for(const g of active.groups){
+      const id=g.node.id
+      const here=id===part
+      g.node.dataset.swnActions=!focus || here?'shown':'closed'
+      let item=buttons.get(id)
+      if(!item){
+        item=button('')
+        item.dataset.part=id
+        item.append(document.createElement('strong'),document.createElement('span'),document.createElement('small'))
+        buttons.set(id,item)
+      }
+      const changed=g.key!==baseline.get(id)
+      item.children[0]!.textContent=g.title
+      item.children[1]!.textContent=g.label
+      item.children[2]!.textContent=changed?'本次更改 · 待执行':'沿用原选择'
+      item.toggleAttribute('data-changed',changed)
+      item.setAttribute('aria-expanded',String(!focus||here))
+      item.setAttribute('aria-current',String(here))
+      item.title=g.title+' · '+g.label
+    }
+    edit.textContent=focus?'全部展开':'聚焦编辑'
+    edit.setAttribute('aria-pressed',String(focus))
+    send.disabled=submitted.has(active.next) || !!blockedHere(active.next) || !active.next.getClientRects().length
+    const ordered=active.groups.map(g=>buttons.get(g.node.id)!)
+    if(strip.children.length!==ordered.length || ordered.some((el,i)=>strip.children[i]!==el))strip.replaceChildren(...ordered)
+    if(panel.nextElementSibling!==active.set){
+      active.set.before(panel)
+      size.observe(panel)
+    }
+    center()
+  }
+  function center(){
+    const selected=buttons.get(part)
+    if(selected && strip.scrollWidth>strip.clientWidth){
+      const r=selected.getBoundingClientRect(),box=strip.getBoundingClientRect()
+      if(r.left<box.left || r.right>box.right)strip.scrollLeft+=r.left-box.left-(box.width-r.width)/2
+    }
+  }
+  const size=resizeOnFrame(()=>{
+    if(!active || !panel.isConnected)return
+    center()
+    const field=document.activeElement
+    const here=active.groups.find(g=>g.picked===field)
+    if(here && allowed(panel))reveal(here)
+  })
+  function sync(next?:HTMLAnchorElement){
+    const view=next && collect(page,next)
+    if(!view){
+      if(active)clear()
+      return
+    }
+    if(view.next!==active?.next)clear()
+    else unmark()
+    for(const g of view.groups)if(!baseline.has(g.node.id))baseline.set(g.node.id,g.key)
+    active=view
+    display()
+  }
+  strip.onclick=e=>{
+    const key=e.target instanceof Element?e.target.closest<HTMLElement>('button')?.dataset.part:undefined
+    const target=active?.groups.find(g=>g.node.id===key)
+    if(!target || !valid())return refresh()
+    part=target.node.id
+    display()
+    refresh()
+    reveal(target)
+  }
+  edit.onclick=()=>{
+    if(!valid())return refresh()
+    focus=!focus
+    display()
+    refresh()
+  }
+  raw.onclick=reset
+  send.onclick=()=>{
+    if(!active || submitted.has(active.next) || !valid() || !allowed(active.next) || !allowed(send))return refresh()
+    const target=active.next
+    submitted.add(target)
+    send.disabled=true
+    target.click()
+  }
+  function change(el:Element){
+    const chosen=active?.groups.find(g=>g.node.contains(el))
+    if(chosen)part=chosen.node.id
+  }
+  return {sync,change,clear,dispose(){
+    clear()
+    strip.onclick=edit.onclick=raw.onclick=send.onclick=null
+  }}
+}
