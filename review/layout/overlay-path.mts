@@ -257,7 +257,7 @@ export async function checkModHubSwipe(p:Page){
     return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })
   await entry.tap()
-  const panel=p.locator('#passages[data-swn-window=modloader] #customOverlay')
+  const panel=p.locator('#passages[data-swc-hub=modloader] #customOverlay')
   await panel.locator('#modHubManagerControls').waitFor()
   const tabs=panel.locator('#overlayTabs')
   const trace=await tabs.evaluateHandle(node=>{
@@ -315,7 +315,7 @@ export async function checkModHubSwipe(p:Page){
 // enter the market, install updates, or replace the native reload decision.
 export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
   const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
-  const shell=p.locator('#passages[data-swn-window=modloader] #customOverlay[data-overlay=modloader]')
+  const shell=p.locator('#passages[data-swc-hub=modloader] #customOverlay[data-overlay=modloader]')
   const close=shell.locator('button.customOverlayClose')
   // Return to the title with the saved palette and glass setting. Do
   // not apply them again before checking the newly created controls.

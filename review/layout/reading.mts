@@ -1,3 +1,4 @@
+import {adapterInput,compatDir} from './compat-inputs.mts'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import type { Page } from 'playwright'
@@ -244,6 +245,15 @@ export async function checkReading(page:Page, out:string) {
   const linkSize=()=>link.evaluate(a=>({font:getComputedStyle(a).fontSize,height:a.getBoundingClientRect().height}))
   const regular=await linkSize()
   assert.ok(regular.font==='16px' && regular.height>=44)
+  if(compatDir){
+    await page.evaluate(()=>{
+      const loader=Reflect.get(window,'modUtils')
+      const list=loader.getModListName,lookup=loader.getMod
+      loader.getModListName=()=>[...list(),'maplebirch']
+      loader.getMod=(id:string)=>id==='maplebirch'?{version:'5.6.7'}:lookup(id)
+    })
+    await page.addScriptTag({path:adapterInput('MapleBirch').source})
+  }
   const zone=await link.evaluateHandle(a=>{
     const slot=document.createElement('div')
     slot.id='beforeLinkZone'
@@ -279,8 +289,11 @@ export async function checkReading(page:Page, out:string) {
   assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
   await positions.evaluate(([,last])=>{last!.style.display='none';last!.dataset.sfOwner='other'})
   assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
-  await positions.evaluate(([,last])=>{delete last!.dataset.sfOwner; last!.dataset.linkZonePosition='1'})
+  await positions.evaluate(([,last])=>{delete last!.dataset.sfOwner;last!.setAttribute('role','button')})
   assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline')
+  await positions.evaluate(([,last])=>{last!.removeAttribute('role');last!.dataset.linkZonePosition='1'})
+  if(compatDir)assert.equal(await link.evaluate(a=>getComputedStyle(a).display),'inline','invalid provider position')
+  else assert.deepEqual(await linkSize(),regular,'generic hidden slot metadata is not a control')
   await positions.evaluate(nodes=>nodes.forEach(n=>n.remove()))
   await positions.dispose()
   await zone.evaluate(n=>n.append(document.createElement('button')))

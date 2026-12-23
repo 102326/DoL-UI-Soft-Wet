@@ -1,3 +1,4 @@
+import {adapterInput,compatDir} from './compat-inputs.mts'
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
@@ -88,6 +89,7 @@ async function checkTabGestures(p:Page){
     try{
       loader.getMod=(id:string)=>id==='ModHub'?{version:'2.0.4'}:get(id)
       loader.getModListName=()=>[...list(),'ModHub']
+      document.dispatchEvent(new Event(':storyready'))
       document.querySelector('#overlayButtons')!.append(holder)
       entry.onclick=()=>{
         shell.classList.remove('hidden')
@@ -126,11 +128,12 @@ async function checkTabGestures(p:Page){
     }
   })
   const {imports,...moves}=observed
-  assert.deepEqual(moves,{horizontal:0,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:0,closed:1})
+  const intercept=compatDir?0:1
+  assert.deepEqual(moves,{horizontal:intercept,vertical:1,multi:1,body:1,clipped:1,fits:1,owned:1,recovered:intercept,closed:1})
   for(const {mode,recognized,focus,marked} of imports){
-    assert.equal(recognized,!['other','foreign'].includes(mode),mode)
-    assert.equal(focus,mode==='single'?'name':mode==='moved'?'caller':'body',mode)
-    assert.equal(marked,mode==='single'?'-1':null,mode)
+    assert.equal(recognized,!!compatDir && !['other','foreign'].includes(mode),mode)
+    assert.equal(focus,compatDir && mode==='single'?'name':mode==='moved'?'caller':'body',mode)
+    assert.equal(marked,compatDir && mode==='single'?'-1':null,mode)
   }
 }
 
@@ -165,6 +168,7 @@ async function checkOptionalWindows(p:Page){
             if(name===id&&mode!=='absent')return {version}
             misses++
           }
+          document.dispatchEvent(new Event(':storyready'))
           const duplicate=mode==='ambiguous'?entry.cloneNode(true):undefined
           if(duplicate)entry.after(duplicate)
           const breakTab=()=>{
@@ -191,14 +195,15 @@ async function checkOptionalWindows(p:Page){
           }
           entry.click()
           await frame()
-          const opened=root.dataset.swnWindow
+          const key=hub?'data-swc-hub':'data-swc-maple'
+          const opened=root.getAttribute(key)??undefined
           if(mode==='replaced')breakTab()
           else if(hub && mode!=='unexpected')title.querySelector('#overlayTabs button')!.classList.add('modhub-core-tab')
           await frame()
-          const active=root.dataset.swnWindow
+          const active=root.getAttribute(key)??undefined
           title.querySelector<HTMLElement>('.customOverlayClose')!.click()
           await frame()
-          answers.push({id,kind,mode,clicks,closes,misses,opened,active,closed:!root.hasAttribute('data-swn-window')})
+          answers.push({id,kind,mode,clicks,closes,misses,opened,active,closed:!root.hasAttribute(key) && !root.hasAttribute('data-swn-window')})
           duplicate?.parentNode?.removeChild(duplicate)
         }
       }
@@ -211,12 +216,12 @@ async function checkOptionalWindows(p:Page){
     return answers
   })
   for(const {id,kind,mode,opened,active,...outcome} of results){
-    const match=mode==='pinned'||mode==='updated'
+    const match=!!compatDir && (mode==='pinned'||mode==='updated')
     assert.deepEqual(outcome,{clicks:1,closes:1,misses:0,closed:true},id+' '+mode)
-    assert.equal(opened,match||mode==='replaced'?kind:undefined,id+' '+mode+' on open')
+    assert.equal(opened,match||compatDir && mode==='replaced'?kind:undefined,id+' '+mode+' on open')
     assert.equal(active,match?kind:undefined,id+' '+mode+' after mutation')
   }
-  console.log('PASS optional overlays: installed identities, simulated versions, ownership, original actions and changed tab fallback')
+  console.log(compatDir?'PASS independent overlays: identity, simulated versions, ownership, original actions and changed tab fallback':'PASS no adapter: untouched third-party gestures, reload prompt and optional controls')
 }
 
 // The game keeps a single non-modal shell in the passage. It swaps the
@@ -262,6 +267,7 @@ export async function checkTabbedOverlay(p:Page){
   await exerciseOverlay(p,'journal','tool')
   await switchTabbedOverlay(p)
   await surveyOverlays(p,()=>{},['saves'])
+  if(compatDir)for(const id of ['ModHub','MapleBirch'] as const)await p.addScriptTag({path:adapterInput(id).source})
   await checkTabGestures(p)
   await checkOptionalWindows(p)
   // A title claimed by another owner must lose our layout immediately.

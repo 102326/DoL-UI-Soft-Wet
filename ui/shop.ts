@@ -5,12 +5,14 @@ import {shopHints} from './shop-hints'
 import {tabSwipe} from './tab-swipe'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
+import {passageBody} from './reading'
 import {resizeOnFrame} from './resize'
 
 function shopRoot(page:HTMLElement){
   if(page.id!=='passage-clothing-shop')return
-  const roots=page.querySelectorAll<HTMLElement>(':scope > #clothingShop-div.main-shop-div, :scope > #passage-content > #clothingShop-div.main-shop-div')
-  return roots.length===1?roots[0]:undefined
+  const body=passageBody(page)
+  const roots=body?.querySelectorAll<HTMLElement>(':scope > #clothingShop-div.main-shop-div')
+  return roots?.length===1?roots[0]:undefined
 }
 
 // This is a display option, not a second source of selection state. When

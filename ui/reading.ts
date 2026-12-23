@@ -11,18 +11,43 @@ export const readingTokens = (p:Reading) =>
 export function readingFont(family:string,trial=false){
   if(!family)return ''
   const page='#story > #passages[data-sw-next] > .passage'+(trial?'[data-swn-trial]':':not([data-swn-trial])')
-  return `${page}:where(:not(:has(> #passage-content))),
-    ${page} > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)){
+  return `${page}:where(:not(:has(> div[id^="passage-"]))),
+    ${page} > :where(div[data-swn-prose]){
     font-family:"${family}",system-ui,sans-serif
   }`
 }
 
-// MapleBirch separates the page into three sibling zones. Leave a partial
-// wrapper alone rather than picking up controls from its header or footer.
+// Some layouts wrap a passage. Resolve the unique child that actually
+// carries the game's controls or prose, without relying on zone names,
+// positions or counts. A mixed or ambiguous wrapper stays untouched.
 export function passageBody(passage:HTMLElement){
-  const zones=passage.querySelectorAll<HTMLElement>(':scope > :is(#passage-header,#passage-content,#passage-footer)')
-  if(!zones.length)return passage
-  if(zones.length===3 && zones[1]!.matches('div#passage-header + div#passage-content:has(+ div#passage-footer)'))return zones[1]
+  const children=[...passage.querySelectorAll<HTMLElement>(':scope > div[id^="passage-"]')]
+  if(!children.length)return passage
+  if(passage.querySelector(':scope > div[id]:not([id^="passage-"],#gameVersionDisplay,#gameVersionDisplay2,#customOverlayContainer)'))return
+  const usable=children.filter(el=>!el.matches('[data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[aria-hidden=true]'))
+  const targets=usable.filter(el=>el.querySelector(':scope > :is(#wardrobeList,#clothingShop-div)') ||
+    (el.querySelector('#next a[data-passage]') && el.querySelector('input[type=radio][id^="radiobutton-leftaction-"]')))
+  if(targets.length)return targets.length===1?targets[0]:undefined
+  const prose=usable.filter(el=>el.querySelector(':scope > :is(p,a.link-internal[data-passage],br)') ||
+    [...el.childNodes].some(n=>n instanceof Text && n.data.trim()))
+  if(prose.length===1)return prose[0]
+}
+
+export function readingArea(){
+  let current:HTMLElement|undefined
+  function leave(){
+    current?.removeAttribute('data-swn-prose')
+    current=undefined
+  }
+  return {leave,refresh(page?:HTMLElement){
+    const body=page && passageBody(page)
+    if(body===current)return
+    leave()
+    if(body && body!==page && !body.hasAttribute('data-swn-prose')){
+      body.dataset.swnProse=''
+      current=body
+    }
+  }}
 }
 
 // Keep a live point on the first visible line. A long paragraph can start

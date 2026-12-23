@@ -93,7 +93,7 @@ export async function checkCheats(page:Page,next:boolean,check:RecordCheck){
     if(await folded.count())await toggle.tap()
     await entry(label).tap()
     await page.locator(active+'[data-overlay='+kind+']').waitFor()
-    if(next)await page.locator('#passages[data-swn-window='+kind+']').waitFor()
+    if(next)await page.locator('#passages[data-swc-ce='+kind+']').waitFor()
   }
   // CE materializes its optional preferences on first opening this page.
   const initial={money:(await state(page)).money,enabled:false,rate:2,size:20,icon:false,sort:false}
@@ -225,7 +225,7 @@ export async function checkCheats(page:Page,next:boolean,check:RecordCheck){
   await times.dispose()
   assert.equal(await cards.count(),10)
   check(next?'CE: native IME pre-edit retained, one committed search, caret, selection and long results':
-    'CE without Next: original filter replaces and blurs the search field')
+    'CE without its adapter: original filter replaces and blurs the search field')
   const command=top.locator('button[title*="管理"]')
   const dialog=page.locator('#ui-dialog.open:has(.CE-tab-sorter)')
   const titles=()=>top.locator('button').allTextContents()
@@ -265,7 +265,7 @@ export async function checkCheats(page:Page,next:boolean,check:RecordCheck){
   await tap(icon,next)
   await panel.locator('#customOverlayTitle > #cheat_extended_options.CEtab').waitFor()
   if(next){
-    assert.equal(await page.locator('#passages').getAttribute('data-swn-window'),'CEcheatMenu')
+    assert.equal(await page.locator('#passages').getAttribute('data-swc-ce'),'CEcheatMenu')
     await fits(panel.locator('#customOverlayTitle,#customOverlayContent'))
     await choose('category','system')
     await choose('tab','featUnlocker')

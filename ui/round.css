@@ -54,7 +54,7 @@
 /* The five preview cells in the single-column combat grid otherwise
    demand 325px, even when only 256px remain beside the folded rail.
    Scale only the square thumbnails. Keep the main canvas pair intact. */
-#passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > #passage-content
+#passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > div[id^="passage-"]
   .combat-grid.d-grid:has(> .combat-centre:only-child > .combat-close:first-child > div:nth-child(5):last-child > canvas:only-child):has(> .combat-centre > .combat-main:last-child > canvas) {
   max-width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));
   & > .combat-centre {

@@ -278,6 +278,26 @@ export async function checkPalettes(page:Page,url:string){
     return [s.color,s.backgroundColor,s.fontSize]
   }))
   await entry.waitFor()
+  // A body-level consumer receives saved tokens immediately. A draft,
+  // release or replacement must not affect another author or body.
+  const bound=await page.evaluateHandle(()=>{
+    const root=document.querySelector('#passages')!
+    const bind=Reflect.get(root,Symbol.for('soft-wet.next.bindTheme'))
+    const popup=document.body.appendChild(document.createElement('aside'))
+    popup.setAttribute('aria-label','theme probe')
+    popup.style.setProperty('--author-accent','purple')
+    const stop=bind(popup)
+    return {popup,stop}
+  })
+  const popup=page.locator('aside[aria-label="theme probe"]')
+  const paletteOf=(node:Locator)=>node.evaluate(n=>{
+    const css=getComputedStyle(n)
+    return ['surface','text','accent','primary-text','control','current','hover','pressed','stroke','control-radius','blur','action']
+      .map(name=>css.getPropertyValue('--swn-'+name).trim())
+  })
+  const starting=await paletteOf(popup)
+  assert.ok(starting.every(Boolean))
+  assert.deepEqual(starting,await paletteOf(rail))
   const before=await untouched(), initial=await bg(rail)
   const position=await page.locator('.grip').boundingBox()
   await open()
@@ -289,11 +309,19 @@ export async function checkPalettes(page:Page,url:string){
   assert.equal(await bg(rail),initial)
   await close('放弃更改')
   assert.deepEqual(await saved(),previous)
+  assert.deepEqual(await paletteOf(popup),starting)
   assert.equal(await bg(rail),initial)
   await open()
   await palette('暮砂').check()
   await panel.getByRole('switch',{name:'Acrylic 玻璃'}).uncheck()
   await close('保存')
+  assert.deepEqual(await paletteOf(popup),await paletteOf(rail))
+  assert.notDeepEqual(await paletteOf(popup),starting)
+  await bound.evaluate(({stop})=>{stop();stop()})
+  assert.ok((await paletteOf(popup)).every(v=>!v))
+  assert.equal(await popup.evaluate(n=>getComputedStyle(n).getPropertyValue('--author-accent')),'purple')
+  await bound.evaluate(({popup})=>popup.remove())
+  await bound.dispose()
   for(const reload of [false,true]){
     if(reload)await page.reload()
     await entry.waitFor()

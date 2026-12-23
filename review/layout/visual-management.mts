@@ -12,7 +12,7 @@ const settle=(p:Page)=>p.waitForTimeout(420)
 
 async function hub(p:Page,c:Colors){
   const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
-  const panel=p.locator('#passages[data-swn-window=modloader] #customOverlay')
+  const panel=p.locator('#passages[data-swc-hub=modloader] #customOverlay')
   await tap(entry)
   await panel.locator('#modHubManagerControls').waitFor()
   for(const size of [desktop,narrow]){
@@ -34,9 +34,9 @@ async function hub(p:Page,c:Colors){
     assert.ok(toggle.width>=18&&toggle.height>=18&&toggle.label>=44)
     assert.equal(toggle.accent,c.ink)
     const rows=controls.locator('.modhub-list > li.modhub-item:visible')
-    assert.equal(await rows.count(),15)
+    assert.equal(await rows.count(),20)
     const actions=await paint(controls.locator('.modhub-sticky-toolbar button.macro-button, .modhub-list > li.modhub-item > .modhub-btn-group > button.macro-button'))
-    assert.ok(actions.length>=60)
+    assert.ok(actions.length>=80)
     for(const s of actions){
       action(s,15.64)
       assert.equal(s.fill,c.normal)
@@ -68,7 +68,7 @@ async function hub(p:Page,c:Colors){
       const version=await p.evaluate(()=>Reflect.get(window,'modUtils').getMod('SoftWetNext').version)
       assert.ok(version&&(await rows.first().innerText()).includes(version))
       await input.fill('')
-      await rows.nth(14).waitFor()
+      await rows.nth(19).waitFor()
     }
   }
   await p.setViewportSize(desktop)
@@ -89,6 +89,17 @@ async function modules(p:Page,c:Colors){
   assert.match(await status.inputValue(),/已禁用/)
   await p.setViewportSize(narrow)
   await settle(p)
+  const binding=await status.evaluate(el=>{
+    const panel=el.closest('#maplebirch')!
+    const portal=el.closest<HTMLElement>('#MyConfig')!
+    const css=getComputedStyle(el)
+    return {font:css.fontFamily,action:css.getPropertyValue('--swn-action'),surface:css.getPropertyValue('--swn-surface'),
+      visible:!!portal.getClientRects().length,hidden:portal.matches('[hidden],.hidden,[aria-hidden=true]'),
+      targets:portal.querySelectorAll(':scope > #MyConfig_wrapper maplebirch-control-component > #maplebirch').length,
+      signature:panel.querySelectorAll(':scope > .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly]').length,
+      marked:panel.getAttributeNames().filter(k=>k.startsWith('data-'))}
+  })
+  assert.ok(binding.surface && binding.action && binding.font.startsWith('system-ui'),JSON.stringify(binding))
   field(await one(status),c.well)
   action(await one(button('启用')),18.4)
   await tap(button('启用'))
@@ -135,7 +146,7 @@ export async function checkManagementAppearance(p:Page,record:(event:string)=>vo
   const game=await p.evaluate(()=>Reflect.get(window,'StartConfig').version)
   assert.ok(game&&(await p.locator('#gameVersionDisplay').innerText()).includes(game))
   await hub(p,c)
-  record('ModHub · wide and narrow tabs, toolbar, 15 rows, delete, menu, empty results and UI/game versions')
+  record('ModHub · wide and narrow tabs, toolbar, 20 rows, delete, menu, empty results and UI/game versions')
   await modules(p,c)
   record('MapleBirch · read-only status, select and deselect without changing active modules, exit debug mode')
   return c

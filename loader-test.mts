@@ -13,6 +13,7 @@ import { checkSaves } from './review/layout/native-saves.mts'
 import { checkStability } from './review/layout/stability.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
 import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
+import { adapters,adapterInput,type Adapter } from './review/layout/compat-inputs.mts'
 import { readInstalled } from './review/layout/installed.mts'
 import { checkAvatars } from './review/layout/avatars.mts'
 import { checkCheats, checkPatches } from './review/layout/cheats.mts'
@@ -39,7 +40,7 @@ assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--overlays','--saves',
   '--visual','--visual-play','--visual-partners','--stability',
-  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--upgrade']
+  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
@@ -56,11 +57,14 @@ const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
 const deadwoodTest=scenario==='deadwood'
+const matrixTest=scenario==='compat-matrix'
+const firstTest=scenario==='compat-first'
+const nativePartners=scenario==='native-partners'
 const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
 const playAppearance=scenario==='visual-play'
 const partnerAppearance=scenario==='visual-partners'
-const mixedTest=ecologyTest||stabilityTest||playAppearance||partnerAppearance
+const mixedTest=matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||playAppearance||partnerAppearance
 const visualTest=scenario==='visual'
 const upgradeTest=scenario==='upgrade'
 const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||mixedTest||upgradeTest
@@ -83,6 +87,16 @@ function packages(dir:string,ids:string[]){
 }
 const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
+const requested:readonly Adapter[]=nativePartners?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
+  avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
+  mapleTest?['MapleBirch']:importTest?['ModHub','NPCAvatars','MapleBirch']:visualTest?['ModHub','MapleBirch','NPCAvatars','DeadwoodReblooms']:
+  hubTest&&!upgradeTest?['ModHub','MapleBirch']:[]
+const compat=requested.map(id=>{
+  const {archive,entry}=adapterInput(id)
+  files.set(entry.name,archive)
+  expected.push(entry)
+  return entry.name
+})
 const hub='ModHub',npc='NPC Avatars Mod',ce='cheat extended'
 const partners=new Map([
   [hub,{file:process.env.DOL_NEXT_MODHUB,version:'2.0.4',
@@ -124,7 +138,7 @@ context.on('console',m=>{
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
   if(m.text()==='DependenceChecker.checkGameVersion() satisfies [cheat extended, >=0.5.12.13, 0.5.13.8]')ceCompatible++
-  else if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|ModHub|NPC Avatars Mod|cheat extended)/.test(m.text()))deps++
+  else if(/DependenceChecker.*(SoftWetNext|StoneFreeNext|SFTravelNotes|SFPlainReader|SoftWetCompat-|ModHub|NPC Avatars Mod|cheat extended)/.test(m.text()))deps++
   if(/getByNameOneWithAlias\(\) cannot find name\/alias\. (cheat extended|ModHub|NPC Avatars Mod|CombatBody|deadwood-reblooms|maplebirch),/.test(m.text()))
     failures.push('Missing optional Mod lookup: '+m.text().split('name/alias. ')[1]?.split(',')[0])
 })
@@ -173,7 +187,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce,...compat])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
@@ -193,7 +207,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     check(mod.name+' '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
   }
   const provider=ids.includes(framework)||ids.includes(ui)
-  const noHost=owned.length>0 && !provider
+  const noHost=owned.some(name=>!compat.includes(name)) && !provider
   assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
   assert.equal(inactive-previousWarnings,Number(noHost))
   assert.equal(ceCompatible-previousCheck,Number(ids.includes(ce)))
@@ -207,6 +221,13 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await grip.count(),active?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
   assert.equal(await p.locator('#sf-choose').count(),Number(ids.includes(ui)||ids.includes(reader)))
+  const targets=['ModHub','maplebirch','NPC Avatars Mod','cheat extended','deadwood-reblooms']
+  const enabled=compat.filter(id=>{
+    const target=targets[adapters.findIndex(label=>id==='SoftWetCompat-'+label)]!
+    return active && product===expected[1] && ids.includes(id) && (ids.includes(target)||result.native.some(value=>value.startsWith(target+'@')))
+  })
+  assert.deepEqual((await p.locator('style[data-swc-package]').evaluateAll(nodes=>
+    nodes.map(n=>n.getAttribute('data-swc-package')))).sort(),enabled.sort(),'active compatibility styles')
   check('Loader '+result.loader+' / '+result.game+' · '+(ids.join(' → ')||'native'))
   if(ids.includes(ce))await checkPatches(p,check)
 }
@@ -544,6 +565,8 @@ async function upgrade(){
   assert.ok(previous,'Set DOL_NEXT_UPGRADE_FROM to a pinned single ZIP')
   const digest=hash(readFileSync(previous))
   const records=[
+    ['1.0.0','46afb33f89ec7c23d9ea3a550822a1c9e9fcc8274f722c038ebfd94edb374c58',
+      '6a1dc09e6458158d1fc7efa0133b386baa4b4546023ab115d5ee6039bbc0295e'],
     ['0.0.27','88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc',
       '3620ec2995d426507a57bee944824056dc9eed1cbc66f895051641a80b89f3d3'],
     ['0.0.40','902793094556fa7cb5372e881d7252c4f5ad40a07a58ef4698e0cfdcb9b64c95',
@@ -552,11 +575,12 @@ async function upgrade(){
   const saved=records.find(row=>row[1]===digest)
   assert.ok(saved,'Unknown baseline ZIP')
   const old={name:ui,version:saved[0],zip:digest,scripts:[
-    {file:'soft-wet-next.host.js',sha256:'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
+    {file:'soft-wet-next.host.js',sha256:saved[0]==='1.0.0'?
+      'de48deed83573de763d29471cacd59c69bb604a8ee60296af49688797aed5402':'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
   const incoming=files.get(ui)!
-  const order=[hub,ui]
+  const order=[hub,...compat,ui]
   let prefs:string|undefined
   for(const next of [old,target,old,target]){
     const archivePath:string=next===old?previous:incoming
@@ -593,64 +617,130 @@ async function upgrade(){
     check(next.version+' · '+next.zip+' · ModHub retained, same saved data, 120%, left grip and settings focus')
   }
 }
+async function adaptersFirst(){
+  await install(compat)
+  await start(compat)
+  assert.equal(await p.locator('[data-swc-package],#sf-dependency').count(),0)
+  check('Adapters without a host and with missing targets: no UI or dependency warning')
+  await install([ui])
+  const partial=[...compat,ui]
+  await start(partial)
+  await moduleState(p,true)
+  check('Only the two preinstalled targets can activate their adapters')
+  await install([hub,npc,ce])
+  const all=[...partial,hub,npc,ce]
+  await start(all)
+  await checkModHub(p)
+  await checkMapleBirch(p)
+  await enterStore(p,'start2')
+  await checkAvatars(p,true,true,false)
+  check('Adapters before the main package and user-installed targets: native manager, settings and social')
+}
+async function partnersAlone(){
+  const all=[hub,npc,ce,ui]
+  await install(all)
+  await start(all)
+  await p.locator('.modhub-sidebar-entry > button').click()
+  const list=p.locator('#modHubModManageContainer')
+  await list.waitFor()
+  await p.locator('#customOverlay .customOverlayClose').click()
+  await list.waitFor({state:'hidden'})
+  await setAvatarModule(p,false,false)
+  await reboot(all)
+  await moduleState(p,false)
+  await setAvatarModule(p,true,false)
+  await reboot(all)
+  await checkAvatars(p,false,true)
+  await reboot(all)
+  await checkCheats(p,false,check)
+  await reboot(all)
+  await checkDeadwood(p,false,check)
+  check('Main with no adapters: all five original providers retained their actions')
+}
+async function compatibilityMatrix(){
+  const base=[hub,npc,ce,ui]
+  await install(base)
+  await start(base)
+  await checkAvatars(p,false,true)
+  check('Main UI alone with all providers leaves both avatar sources untouched')
+  await reboot(base)
+  await install(compat)
+  const all=[...base,...compat]
+  await start(all)
+  await checkAvatars(p,true,true)
+  await reboot(all)
+  const name='SoftWetCompat-NPCAvatars'
+  await manage()
+  await remove(name)
+  const remaining=all.filter(id=>id!==name)
+  await start(remaining)
+  await checkAvatars(p,false,true)
+  await reboot(remaining)
+  await checkModHub(p)
+  check('Removed only the avatar adapter, retained both sources and the working manager')
+}
+
 async function ecology(){
-  const base=[hub,npc,ce],all=[...base,ui]
+  const base=[hub,npc,ce],all=[...base,ui,...compat]
   await install(base)
   await start(base)
   await checkAvatars(p,false,true)
   check('Mixed baseline: both original avatar providers active without Next')
   await reboot(base)
-  await install([ui])
+  await install([ui,...compat])
   await start(all)
   await mixedProfile(p,async()=>{await reboot(all);return p},check)
   await reboot(all)
   await manage()
   await remove(ui)
+  base.push(...compat)
   await start(base)
   await mixedWithdrawal(p,async()=>{await reboot(base);return p},check)
 }
 async function deadwood(){
-  const base=[hub],all=[hub,ui]
+  const base=[hub],all=[hub,ui,...compat]
   await install(base)
   await start(base)
   await checkDeadwood(p,false,check)
   await reboot(base)
-  await install([ui])
+  await install([ui,...compat])
   await start(all)
   await largeText()
   await checkDeadwood(p,true,check)
   await reboot(all)
   await manage()
   await remove(ui)
+  base.push(...compat)
   await start(base)
   await checkDeadwood(p,false,check)
   check('Deadwood and ModHub retained; guide, equipment and native outcomes after removing Next')
 }
 async function cheats(){
-  const base=[hub,ce],all=[...base,ui]
+  const base=[hub,ce],all=[...base,ui,...compat]
   await install(base)
   await start(base)
   await checkCheats(p,false,check)
   await reboot(base)
-  await install([ui])
+  await install([ui,...compat])
   await start(all)
   await largeText()
   await checkCheats(p,true,check)
   await reboot(all)
   await manage()
   await remove(ui)
+  base.push(...compat)
   await start(base)
   await checkCheats(p,false,check)
   check('CE and ModHub still active after withdrawing Next; original controls and results restored')
 }
 async function avatars(){
-  const base=[hub,npc],all=[...base,ui]
+  const base=[hub,npc],all=[...base,ui,...compat]
   await install(base)
   await start(base)
   await checkAvatars(p,false,true)
   check('Late avatar installation: upstream duplicates persist without Next')
   await reboot(base)
-  await install([ui])
+  await install([ui,...compat])
   await start(all)
   await largeText()
   await checkAvatars(p,true,true)
@@ -666,6 +756,7 @@ async function avatars(){
   await moduleState(p,true)
   await manage()
   await remove(ui)
+  base.push(...compat)
   await start(base)
   await checkAvatars(p,false,true)
   check('Removing Next restores original dual output; module and upstream preferences restored')
@@ -689,35 +780,38 @@ try{
   }
   else if(upgradeTest)await upgrade()
   else if(visualTest){
-    await install([hub,ui])
-    await start([hub,ui])
+    await install([hub,ui,...compat])
+    await start([hub,ui,...compat])
     await checkTitleAppearance(p,check)
   }
   else if(importTest){
-    await install([hub,ui])
-    await start([hub,ui])
+    await install([hub,ui,...compat])
+    await start([hub,ui,...compat])
     await largeText()
     await enterStore(p,'title')
     await checkModHubImport(p,files.get(npc)!)
-    check('ModHub imported a single ZIP, 13 → 14 items, deferred reload, focused the new title then the drawer entry')
-    await reboot([hub,ui,npc])
+    check('ModHub imported a single ZIP, 16 → 17 items, deferred reload, focused the new title then the drawer entry')
+    await reboot([hub,ui,...compat,npc])
     await checkAvatars(p,true,true)
     check('Imported avatar script and images verified after cold start')
   }
   else if(stabilityTest||playAppearance||partnerAppearance){
-    const all=[hub,npc,ce,ui]
+    const all=[hub,npc,ce,ui,...compat]
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
     else if(partnerAppearance)await checkPartnerAppearance(p,check,[540,640,900])
     else await checkPlayAppearance(p,check)
   }
+  else if(firstTest)await adaptersFirst()
+  else if(nativePartners)await partnersAlone()
+  else if(matrixTest)await compatibilityMatrix()
   else if(ecologyTest)await ecology()
   else if(deadwoodTest)await deadwood()
   else if(cheatTest)await cheats()
   else if(avatarTest)await avatars()
   else if(mapleTest){
-    const installed=[hub,ui]
+    const installed=[hub,ui,...compat]
     await install(installed)
     await start(installed)
     for(const enable of [false,true]){
@@ -735,12 +829,12 @@ try{
     await start(installed,false)
     await manage()
     await remove(ui)
-    await start([hub])
+    await start([hub,...compat])
     await moduleState(p,true)
     check('After UI removal: ModHub and all 28 MapleBirch modules retained')
   }
   else if(hubTest){
-    const initial=hubAfterUI?[ui,hub]:[hub,ui]
+    const initial=hubAfterUI?[ui,hub,...compat]:[hub,ui,...compat]
     await install(initial)
     await start(initial)
     await checkModHub(p)
@@ -754,12 +848,12 @@ try{
     await freshTab()
     // With 2.0.4 the first run can differ from the persisted order.
     // Check both real sequences, never sort the observation to match.
-    await start([hub,ui],false)
+    await start([hub,ui,...compat],false)
     await checkModHub(p,'reloaded')
     check('ModHub first on reopen: saved appearance, three native tabs and focus return at 320 px')
     await manage()
     await remove(ui)
-    await start([hub])
+    await start([hub,...compat])
     await p.locator('.modhub-sidebar-entry > button').click()
     await p.locator('#modHubModManageContainer').waitFor()
     assert.equal(await p.locator('[data-swn-window]').count(),0)
@@ -829,7 +923,7 @@ try{
   assert.deepEqual(failures,[])
   const report={source,bootHash,bundled,chrome:browser.version(),expected,partnerInputs,events}
   console.log('Verified bundled modules:',bundled?.length,'Chrome',report.chrome)
-  writeFileSync(resolve(folder,'../loader-single-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
+  writeFileSync(resolve(folder,'../loader-'+expected[1]!.version+'-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
 }

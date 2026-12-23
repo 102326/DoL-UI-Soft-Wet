@@ -3,7 +3,7 @@ import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { accents, palettes, preferences, type PreferenceStore } from './preferences'
 import { themeBinding } from './theme-binding'
 import { material, materialFields } from './material'
-import { readingFont, readingPreview, readingTokens } from './reading'
+import { readingArea, readingFont, readingPreview, readingTokens } from './reading'
 import { localFonts } from './local-font'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
@@ -13,7 +13,6 @@ import { currentPassage } from './passage'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
 import { nativeOverlays } from './native-overlays'
-import { optionalMod } from './optional-mod'
 import type { AvoidTargets } from './placement'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
@@ -22,11 +21,7 @@ import sheetCss from './live-sheet.css?inline'
 import wardrobeCss from './wardrobe.css?inline'
 import roundCss from './round.css?inline'
 import overlayCss from './native-overlays.css?inline'
-import mapleCss from './maplebirch.css?inline'
-import cheatCss from './cheat.css?inline'
-import deadwoodCss from './deadwood.css?inline'
 import nativeControls from './native-controls.css?inline'
-import partnerControls from './partner-controls.css?inline'
 
 declare const __NEXT_BUILD__: string
 interface PageAdapter {
@@ -59,24 +54,17 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     rail.dataset.swNext=''
     passages.dataset.swNext=''
     document.head.append(style)
-    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+mapleCss+cheatCss+deadwoodCss+nativeControls+partnerControls
-    // Three integrations mount controls outside both game regions. Expose
-    // the palette only to their own recognized surfaces, never to body.
+    style.textContent=css+characterCss+shopCss+wardrobeCss+roundCss+sheetCss+overlayCss+nativeControls
     const binding=themeBinding(passages)
     undo.push(binding.dispose)
     const surfaces=['#ui-bar[data-sw-next]','#passages[data-sw-next]',binding.selector]
-    if(optionalMod(window,'ModHub'))surfaces.push(
-      'body > #modHubConfirmOverlay > .modhub-modal-dialog[data-swn-reload]',
-      'body:has(#passages[data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu]) > #modHubManagerToolsMenu.modhub-manager-tools-menu[role=menu]')
-    if(optionalMod(window,'maplebirch'))surfaces.push(
-      'body > #MyConfig > #MyConfig_wrapper maplebirch-control-component > #maplebirch:has(> .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly])')
-    if(optionalMod(window,'cheat extended'))surfaces.push(
-      'body:has(#passages:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu])) > #ui-dialog.open:has(> #ui-dialog-body > .CE-tab-sorter)')
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     const faceRule=document.createElement('style')
     document.head.append(railVars,readingVars,faceRule)
     undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
+    const prose=readingArea()
+    undo.push(prose.leave)
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
     undo.push(store.subscribe([...materialFields,'controls'],p=>{
@@ -118,7 +106,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const overlays=nativeOverlays(nodes,blocked=>{
       edge.setBlocked(blocked)
       view.refresh(blocked)
-    },host.onBack)
+    })
     undo.push(overlays.leave)
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,
@@ -141,11 +129,13 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     })
     undo.push(edge)
     return {dispose:release,leave(){
+      prose.leave()
       overlays.leave()
       for(const page of pages)page.leave()
       view.leave()
       settings.leave()
     },refresh(){
+      prose.refresh(currentPassage(passages))
       overlays.watch()
       for(const page of pages)page.refresh()
       edge.refresh()

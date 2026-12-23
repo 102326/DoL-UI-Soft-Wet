@@ -4,7 +4,7 @@
 
 **生效范围**　从当前文档的 `#passages[data-sw-next]` 取下方函数。两个条件缺一就保留原样，1.0 也有同名标记。侧栏样式另限 `#ui-bar[data-sw-next]`。核对加载器中实际启用的目标、唯一入口、原节点结构和归属。旧页、局部退出、目标不明或被他人接管时撤回。先加载的包可在挂载标记变化、正常切页时复查，不轮询。不要读取主包的偏好、私有状态或内部选择器。
 
-**取色**　区域内直接继承 `--swn-` 开头的语义变量。面板用 `surface`、`raised`、`well`、`window`，文字用 `text`、`secondary`。按钮用 `control`、`current`、`hover`、`pressed`、`stroke`、`control-radius`、`control-font`。强调底色 `accent` 搭配 `primary-text`，危险提示用 `danger`。玻璃用 `blur` 与 `density`。缺值保留原生样式。区域外只给自己明确拥有的弹窗绑定，禁止给全局染色。
+**取色**　区域内直接继承 `--swn-` 开头的语义变量。面板用 `surface`、`raised`、`well`、`window`，文字用 `text`、`secondary`。按钮字号用 `--swn-action`，交互状态与形状用 `control`、`current`、`hover`、`pressed`、`stroke`、`control-radius`、`control-font`。强调底色 `accent` 搭配 `primary-text`，危险提示用 `danger`。玻璃用 `blur` 与 `density`。缺值保留原生样式。区域外只给自己明确拥有的弹窗绑定，禁止给全局染色。
 
 ```js
 const root = document.querySelector('#passages[data-sw-next]')

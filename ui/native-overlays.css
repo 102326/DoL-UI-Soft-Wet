@@ -11,21 +11,14 @@
    beside it on desktop. On a phone the native left offset assumes a rail
    that still fits, which fails once text size is increased. */
 #passages[data-sw-next][data-swn-window] > .passage:not(.passage-out) > div#customOverlayContainer:not(.hidden),
-#passages[data-sw-next][data-swn-window] > .passage:not(.passage-out) > div#passage-footer > div#customOverlayContainer:not(.hidden) {
+#passages[data-sw-next][data-swn-window] > .passage:not(.passage-out) > div[id^="passage-"] > div#customOverlayContainer:not(.hidden) {
   --frame:clamp(6px,2vmin,18px);
   backdrop-filter:none;
   @media (max-width:870px) {inset:0;width:auto;height:auto}
   /* The fixed Loader link also overlaps the close button at 320px.
      Leave its line clear across rail modes, including the split footer. */
-  :is(.passage,#passage-footer):has(> #gameVersionDisplay) > & {--swn-version-room:1.125rem}
+  :is(.passage,div[id^="passage-"]):has(> #gameVersionDisplay) > & {--swn-version-room:1.125rem}
   & > div#customOverlay:not(.hidden) {
-    /* The shell above already spans the viewport. ModHub's own offset
-       assumes the sidebar still consumes part of the shell. */
-    @media (max-width:870px) {
-      &[data-overlay=modloader]:not(.modhub-overlay-fullscreen) {
-        left:max(var(--frame),env(safe-area-inset-left))!important
-      }
-    }
     position:absolute;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
     inset:max(var(--frame),var(--swn-version-room,0px),env(safe-area-inset-top),min(var(--swn-notice-room,0px),100% - 192px))
       max(var(--frame),env(safe-area-inset-right))
@@ -72,18 +65,6 @@
    Preserve native image sizes, including the larger alternate portraits. */
 #passages[data-sw-next][data-swn-window=social] #customOverlayContent > .relation-display {
   & > .npc-relations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-  & > :is(.npc-relations,.secondary-npcs).relation-box-list > .relation-box > .relation-description {
-    & > #passage-content > img.icon[ml-src^="img/misc/icon/social/"] {max-width:100%;height:auto;object-fit:contain}
-    & > #passage-content + img.icon[data-swn-duplicate] {display:none}
-  }
-}
-#passages[data-sw-next][data-swn-window=options] #customOverlayContent
-  .settingsGrid > details.journal:has(input[data-char][name^=avatar_radio_]) {
-  & > summary.journal {box-sizing:border-box;min-height:44px}
-  & label:not([hidden],.hidden):has(> input[type=radio][data-char][name^=avatar_radio_]) {
-    box-sizing:border-box;display:inline-block;min-width:44px;min-height:44px;
-    line-height:1.5;padding-block:10px;vertical-align:middle
-  }
 }
 
 /* Only touch the built-in IndexedDB list. Keep the slot id, timestamp,
@@ -135,33 +116,6 @@
       & > li:has(> .saves-clear) {margin-inline-start:auto}
     }
   }
-  & > #maplebirch-cloud-save.maplebirch-cloud-save {
-    & > .settingsToggleItemWide {
-      border:1px solid var(--swn-border-subtle);border-radius:var(--swn-control-radius);
-      background:var(--swn-raised);padding:10px;
-    }
-    & .maplebirch-cloud-save-actions {min-width:0;gap:6px;flex-wrap:wrap}
-    & .maplebirch-cloud-save-auth label:has(> input[type=checkbox]) {
-      flex:none;
-      /* Inline width:auto would otherwise restore the browser's 13px box. */
-      & > input[type=checkbox] {flex:none;min-width:18px;height:18px}
-    }
-    /* Cloud actions have a provider-supplied solid blue background.
-       Keep its connection state and handlers, resolving only the surface. */
-    & .maplebirch-cloud-save-actions > button.saveMenuButton {
-      background-color:var(--swn-control)!important;
-      @media (hover:hover) {&:enabled:hover {background-color:var(--swn-hover)!important}}
-      &:enabled:active {background-color:var(--swn-pressed)!important}
-    }
-    @media (max-width:600px) {
-      & > .maplebirch-cloud-save-transfer {display:flex;flex-wrap:wrap;gap:8px}
-      & > .maplebirch-cloud-save-auth > label:has(input[type=password]) > div {
-        flex-wrap:wrap;min-width:0;
-        & > input[type=password] {flex-basis:100%}
-      }
-      & .maplebirch-cloud-save-actions {flex-basis:100%;width:100%}
-    }
-  }
 }
 
 #passages[data-sw-next][data-swn-window=journal] #customOverlayContent > details.journal > summary.journal {
@@ -173,75 +127,6 @@
   @media (hover:hover) {&:hover {border-color:var(--swn-accent);background:var(--swn-hover)}}
   &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
   &:active {background:var(--swn-pressed)}
-}
-
-/* ModHub owns its tab strip, drag gestures, list, help and dialogs.
-   Keep one horizontal scroller and the original close button beside it. */
-#passages[data-sw-next][data-swn-window=modloader] #customOverlay[data-overlay=modloader] > #customOverlayTitle {
-  margin:0!important;padding:6px!important;border:0;background:transparent!important;
-  & > .modhub-overlay-nav {
-    gap:4px;border:0;
-    & > #overlayTabs.tab.modhub-modloader-tabs {
-      background:transparent!important;
-      & > button.modhub-core-tab {
-        min-height:44px!important;
-        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
-      }
-    }
-    & > button.customOverlayClose {
-      flex-basis:44px!important;min-width:44px!important;width:44px!important;min-height:44px!important
-    }
-  }
-}
-
-/* In the mobile manager the two reorder buttons share a line with
-   disable and delete. Grow the actual buttons, never their hit regions.
-   Leave the file picker, busy states and drag gestures under ModHub's control. */
-@media (max-width:870px), (any-pointer:coarse) {
-  #passages[data-sw-next][data-swn-window=modloader] #customOverlay[data-overlay=modloader]
-  > #customOverlayContent #modHubModManageContainer > #modHubManagerControls.modhub-manager-controls {
-    & .modhub-manager-preferences :is(.modhub-language-toggle,.modhub-safemode-label,.modhub-language-option),
-    & .modhub-sticky-toolbar button,
-    & .modhub-section-summary,
-    & .modhub-manager-search-row :is(#modHubManagerSearch,#modHubManagerSearchClear,#modHubBatchToggleBtn),
-    & .modhub-batch-actions button,
-    & .modhub-list > li.modhub-item > .modhub-btn-group > button {
-      box-sizing:border-box;min-width:44px!important;min-height:44px!important
-    }
-    & .modhub-manager-search-field > #modHubManagerSearch {padding-inline-end:48px}
-    & .modhub-list > li.modhub-item {
-      & > .modhub-item-info .modhub-item-main {min-width:0;overflow-wrap:anywhere}
-      & > .modhub-item-info > .modhub-drag-handle {
-        box-sizing:border-box;min-width:44px;min-height:44px;line-height:44px;text-align:center;padding:0
-      }
-      & > .modhub-btn-group {
-        flex-wrap:wrap;
-        & > button {height:auto!important;white-space:normal!important;overflow-wrap:anywhere}
-      }
-    }
-  }
-}
-
-@media (max-width:870px), (any-pointer:coarse) {
-  /* The reload dialog starts at scale(.92). Keep 44 px during entry. */
-  body > #modHubConfirmOverlay > .modhub-modal-dialog[data-swn-reload] {
-    & > .modhub-modal-header > button.modhub-modal-close,
-    & > .modhub-modal-footer > button {
-      box-sizing:border-box;min-width:48px!important;min-height:48px!important
-    }
-  }
-}
-
-/* ModHub measures a hidden popup in body, reveals it, then immediately
-   focuses the first or last command. A visibility transition loses focus. */
-body:has(#passages[data-sw-next][data-swn-window=modloader] #modHubManagerToolsBtn[aria-controls=modHubManagerToolsMenu])
-> #modHubManagerToolsMenu.modhub-manager-tools-menu[role=menu]:not([hidden]) {
-  &, & > .modhub-manager-tool-row, & > .modhub-manager-tool-row > button {
-    transition-property:background-color,color,border-color
-  }
-  @media (max-width:870px), (any-pointer:coarse) {
-    & > .modhub-manager-tool-row > button {box-sizing:border-box;min-width:44px;min-height:44px}
-  }
 }
 
 /* An actual modal already has its own top layer and dismissal semantics. */

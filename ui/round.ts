@@ -11,13 +11,17 @@ const route='Possessed Fight'
 const foreign='[data-sf-owner],[data-sw-owner],dialog,[popover],#customOverlayContainer,[contenteditable]'
 const unavailable='[hidden],.hidden,[aria-hidden=true]'
 const choiceId='[id^="radiobutton-leftaction-"]'
-const source=choiceId+',#next,#passage-header,#passage-content,#passage-footer'
+const source=choiceId+',#next,div[id^="passage-"]'
 type Choice={input:HTMLInputElement;label:HTMLLabelElement}
 
 function recognize(page:HTMLElement){
   if(page.dataset.passage && page.dataset.passage!==route)return
   const body=passageBody(page)
   if(!body)return
+  // Other panels can contain action previews or a second Next link.
+  // Never borrow either half of a group from a neighbouring section.
+  if(body!==page && (!body.previousElementSibling || !body.nextElementSibling) &&
+     [...page.querySelectorAll(choiceId+',#next')].some(el=>!body.contains(el)))return
   const ends=body.querySelectorAll<HTMLElement>('#next')
   const end=ends[0]
   if(ends.length!==1 || !end || end.closest(foreign))return

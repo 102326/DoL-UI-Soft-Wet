@@ -58,7 +58,7 @@ async function achievement(page:Page,next:boolean,check:Check){
     return b.y<50 && n.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
   },panel)
   check(next?'1280, 320, 390: both close controls reachable and original window inset restored':
-    'Without Next, the achievement notice blocks the original close button at all three widths')
+    'Without the adapter, the achievement notice blocks the original close button at all three widths')
   return true
 }
 
@@ -96,13 +96,13 @@ export async function checkDeadwood(page:Page,next:boolean,check:Check){
     await rail(true)
     await entry(name).tap()
     await root.waitFor()
-    if(next)await page.locator('#passages[data-swn-window='+kind+']').waitFor()
+    if(next)await page.locator('#passages[data-swc-deadwood='+kind+']').waitFor()
   }
   const close=async(back:Locator)=>{
     await hit(root.locator('.customOverlayClose'),next)
     await root.waitFor({state:'hidden'})
     if(next)await focus(back)
-    assert.equal(await page.locator('[data-swn-window]').count(),0)
+    assert.equal(await page.locator('[data-swn-window],[data-swc-deadwood]').count(),0)
   }
   const prefer=async(value:'desktop'|'mobile'|'disable')=>{
     await show('选项','options')
@@ -190,7 +190,7 @@ export async function checkDeadwood(page:Page,next:boolean,check:Check){
   await guide.waitFor()
   assert.equal(await root.getAttribute('data-overlay'),'journal')
   if(next){
-    assert.equal(await page.locator('#passages').getAttribute('data-swn-window'),'guide')
+    assert.equal(await page.locator('#passages').getAttribute('data-swc-deadwood'),'guide')
     await fits(area.locator('#deadwood-reblooms-guide-search,#modhint-content,section'))
     await fits(area)
     assert.equal(await guide.locator('nav a').count(),23)

@@ -3,14 +3,12 @@
 :is(
   #ui-bar[data-sw-next] button:is(#sw-next-settings,#sf-choose),
   #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > button.link-internal.macro-button,
-  #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > :is(.sidebarButtonSplit,.modhub-sidebar-entry) > button.link-internal.macro-button,
+  #ui-bar[data-sw-next] :is(#startCaption,#overlayButtons) > .sidebarButtonSplit > button.link-internal.macro-button,
   #passages[data-sw-next] #clothes-list[data-swn-shop] > .optionsBar > .searchGroup > button.link-internal.macro-button,
   #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button,
   #passages[data-sw-next] [data-swn-wardrobe] > #listoutfits > .outfitContainer > button.link-internal.macro-button,
-  #passages[data-sw-next] [data-swn-wardrobe] > #wardrobeList >
-    #textbox-deadwoodrebloomswardrobe-search + button.link-internal.macro-button,
   #passages[data-sw-next] [data-swn-round-summary] > button,
-  #passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > #passage-content >
+  #passages[data-sw-next] #passage-possessed-fight:has([data-swn-round-summary]) > div >
     div.justify-content-end > button.btn.btn-info.btn-icon:only-child,
   #passages[data-sw-next] > #passage-start:not(.passage-out) #settingsStart > #startOptions > .containerStart >
     :is(#startSelectionDefault,#startSelectionCustom,#startSelectionRandom) > :is(.buttonStart,.buttonStartSelected) > button.link-internal.macro-button,
@@ -29,30 +27,9 @@
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent:has(> #saveDataInput) > input[type=button],
   #passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList > .saveBorder >
     :is(input[type=button],button).saveMenuButton.saveMenuConfirm,
-  #passages[data-sw-next][data-swn-window=saves] #maplebirch-cloud-save .maplebirch-cloud-save-actions > button.saveMenuButton,
   #passages[data-sw-next][data-swn-window=options] #customOverlayContent > button.link-internal.macro-button,
   #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .settingsGrid > div:only-child > button.link-internal.macro-button,
-  #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .settingsGrid > .settingsToggleItemWide:has(#numberslider-input-optionszoom) > input[type=button],
-  #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .CE-options >
-    .settingsGrid:has(> .settingsToggleItem label > input[type=number]) > div > button:only-child,
-  #passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu])
-    #customOverlayContent #CE_settingsDiv > .dol-settings .dol-btn > button:only-child,
-  #passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu])
-    #customOverlay:has(#cheat_extended_options .CE-subtab-bar > button[data-tab-id=featUnlocker]:is(.CEbuttonBarSelected,.CEtabSelected))
-    #CE_settingsDiv .dol-section >
-    :is(.dol-btn:has(> button:first-child + button:last-child),div:has(> button:first-child + span.dol-desc + button:last-child)) > button,
-  #passages[data-sw-next][data-swn-window=guide] #customOverlayContent >
-    #deadwood-reblooms-guide-search.searchButtons > button.macro-button.link-internal,
-  #passages[data-sw-next][data-swn-window=cheats] #customOverlayContent > #cheatsShown > .settingsGrid >
-    #ConsoleCheat > details > .searchButtons > .input-row > input[id^=textbox--maplebirch-] + button.macro-button.link-internal,
-  #passages[data-sw-next][data-swn-window=cheats] #customOverlayContent > #cheatsShown > .settingsGrid >
-    .settingsToggleItemWide > .maplebirch-time-travel .maplebirch-time-travel-actions > button.maplebirch-time-travel-confirm,
-  body:has(#passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]))
-    #ui-dialog.open > #ui-dialog-body > .CE-tab-sorter
-    :is(.CE-tab-manage-add-category,.CE-tab-manage-category-row,.CE-tab-manage-tab-row) > button,
-  body:has(#passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]))
-    #ui-dialog.open > #ui-dialog-body > .CE-tab-sorter > button,
-  #passages[data-sw-next][data-swn-window=options] #customOverlayContent > details > .settingsGrid > .maplebirch-options-actions > button.link-internal.macro-button
+  #passages[data-sw-next][data-swn-window=options] #customOverlayContent > .settingsGrid > .settingsToggleItemWide:has(#numberslider-input-optionszoom) > input[type=button]
 ):not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner],[inert],[hidden],.hidden) *) {
   box-sizing:border-box;min-height:44px;max-width:100%;padding:7px 12px;
   font:500 var(--swn-action)/1.4 var(--swn-control-font);
@@ -64,21 +41,17 @@
   &:is(#sw-next-settings,#sf-choose) {color:var(--swn-accent);border-radius:var(--swn-control-radius)!important}
   &:is([data-swn-wardrobe-tools] > button:first-child,[data-swn-round-summary] > button) {color:var(--swn-accent)}
   &:is(.btn.btn-info.btn-icon) {min-width:44px;padding:8px}
-  &:is(.CE-tab-sorter button) {min-width:44px;padding-inline:8px}
-  &:is(.CE-options > .settingsGrid > div > button:only-child) {color:var(--swn-accent);border-color:var(--swn-emphasis)}
   &:is(#wardrobeList > button) {min-width:44px;margin:4px 0}
   &:is(.outfitContainer > button) {min-width:0;padding-inline:6px}
   &:is(#overlayTabs > *) {padding-inline:9px}
   &:is(.settings-intro > input[type=button],#customOverlayContent > input[type=button]) {margin-block:4px}
   &:is(#saveList button) {min-width:44px;padding-inline:7px}
   &:is(.saveButton > button,button.deleteButton) {width:auto;flex:none;white-space:nowrap}
-  &:is(.maplebirch-cloud-save-actions > button) {min-width:0;flex:1 1 7em;white-space:normal;padding-inline:6px}
   &:is(.buttonStartSelected > *,.buttonSettingsSelected > *,.tab-selected) {
     color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis);
     font-weight:650;box-shadow:inset 0 -2px var(--swn-accent)
   }
-  &:is(#customOverlayContent > button,.saves-clear,button.deleteButton,.saveBorder > input.saveMenuConfirm,
-    #CE_settingsDiv .dol-section > .dol-btn:has(> button:first-child + button:last-child) > button) {
+  &:is(#customOverlayContent > button,.saves-clear,button.deleteButton,.saveBorder > input.saveMenuConfirm) {
     color:var(--swn-danger);border-color:color-mix(in srgb,var(--swn-danger) 55%,var(--swn-raised));
   }
   &:is(:disabled,[aria-disabled=true]) {cursor:default;opacity:.58}
@@ -115,26 +88,7 @@
 }
 
 /* Text wells retain native editing, option menus and focus. */
-:is(
-  body:has(#passages[data-sw-next]:is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]))
-    #ui-dialog.open > #ui-dialog-body > .CE-tab-sorter
-    :is(.CE-tab-manage-add-category,.CE-tab-manage-category-row,.CE-tab-manage-tab-row) > :is(input[type=text],select),
-  body > #MyConfig > #MyConfig_wrapper maplebirch-control-component >
-    #maplebirch:has(> .content-container > textarea[ng-model="$ctrl.data.moduleText"][readonly]) > .content-container
-    :is(.content-container > input[type=text][readonly],textarea[readonly][ng-model="$ctrl.data.moduleText"],div > select[ng-model="$ctrl.data.Language"]),
   #passages[data-sw-next] :is(
-  [data-swn-window=options] #customOverlayContent > .CE-options > .settingsGrid > .settingsToggleItem
-    label > :is(input[type=number],select),
-  [data-swn-window=guide] #customOverlayContent >
-    #deadwood-reblooms-guide-search.searchButtons > input#textbox--deadwood-reblooms-hint-textbox,
-  [data-swn-window=cheats] #customOverlayContent > #cheatsShown > .settingsGrid >
-    #ConsoleCheat > details > .searchButtons > .input-row > input.macro-textbox[id^=textbox--maplebirch-],
-  [data-swn-window=cheats] #customOverlayContent > #cheatsShown > .settingsGrid >
-    .settingsToggleItemWide > .maplebirch-time-travel .maplebirch-time-travel-field > input[type=number][id^=maplebirch-time-travel-],
-  :is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]) #customOverlayContent
-    #CE_settingsDiv .dol-section > div:has(> input[type=text] + select) > :is(input[type=text],select),
-  [data-swn-window=modloader] #customOverlay[data-overlay=modloader] #modHubManagerControls.modhub-manager-controls
-    .modhub-manager-search-field > #modHubManagerSearch[type=search],
   #clothes-list[data-swn-shop] > .optionsBar > .searchGroup .searchBar > input#textbox--shopnamefiltertextbox,
   #clothes-list[data-swn-shop] > .optionsBar .itemsPerPageLabel > select,
   #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > .filter-block
@@ -142,8 +96,7 @@
   #clothes-list[data-swn-shop] > #shop-options.no-click-overlay > .options-div > .options-body >
     label > select.macro-listbox:is([id^=listbox-shop],#listbox-mannequinbreastssize),
   #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
-  :is(#passage-wardrobe,#passage-content)[data-swn-wardrobe] > #listoutfits > label > select,
-  [data-swn-wardrobe] > #wardrobeList > input#textbox-deadwoodrebloomswardrobe-search.macro-textbox,
+  [data-swn-wardrobe] > #listoutfits > label > select,
   #passage-possessed-fight:has([data-swn-round-summary]) #askDifficulty > select#listbox-askaction.macro-listbox,
   #passage-start:not(.passage-out) #settingsStart > #settingsExit > input#textbox-savename.macro-textbox[type=text],
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox,
@@ -153,12 +106,8 @@
   [data-swn-window=feats] #customOverlayContent > select:is(#featTypes,#featSort),
   [data-swn-window=saves] #customOverlayContent > #saveList > ul.buttons input[type=number]:is(#pageNum,#pageLen),
   [data-swn-window=saves] #customOverlayContent > :is(textarea#saveDataInput,input#saveImport[type=file]),
-  [data-swn-window=saves] #customOverlayContent > #maplebirch-cloud-save.maplebirch-cloud-save >
-    .settingsToggleItemWide :is(input[type=text],input[type=password],select,textarea),
-  [data-swn-window=options] #customOverlayContent > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox[id^=listbox-options],
-  [data-swn-window=options] #customOverlayContent > details > .settingsGrid select.macro-lanListbox[id^=lanListbox-optionsmaplebirch],
-  [data-swn-window=options] #customOverlayContent > details > .settingsGrid input.macro-numberbox[id^=numberbox-optionsmaplebirch][type=number]
-)):not([multiple],[size],[data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner],[hidden],.hidden) *) {
+  [data-swn-window=options] #customOverlayContent > .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide) > select.macro-listbox[id^=listbox-options]
+):not([multiple],[size],[data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner],[hidden],.hidden) *) {
   box-sizing:border-box;min-width:0;min-height:44px;max-width:100%;margin:0;padding:6px 12px;
   font:400 var(--swn-action)/1.4 var(--swn-control-font);border:1px solid var(--swn-stroke);
   border-radius:6px;color-scheme:dark;color:var(--swn-text);
@@ -168,12 +117,8 @@
   &:focus {border-color:var(--swn-accent);outline:2px solid var(--swn-accent);outline-offset:0}
   &:disabled {opacity:.58}
   &:is(#textbox-savename) {width:min(260px,100%)}
-  &:is(#modHubManagerSearch) {padding-inline-end:48px}
-  &:is(#maplebirch input[readonly]) {margin-block:6px}
-  &:is(#textbox-deadwoodrebloomswardrobe-search) {width:100%}
   &:is(textarea) {display:block;width:100%;resize:vertical;overflow-wrap:anywhere}
   &:is(#pageNum,#pageLen) {width:4.6em;padding-inline:6px}
-  &:is(input[id^=maplebirch-time-travel-]) {padding-inline:4px;width:4.5em;font-variant-numeric:tabular-nums}
   &:is(#saveImport) {
     padding:3px;min-height:52px;
     &::file-selector-button {
@@ -203,9 +148,7 @@
     > :is(.settingsToggleItem,.settingsToggleItemWide)
     :is(#numberslider-body--tan,#numberslider-body-settingsmalechance,#numberslider-body-genericbeastsettingsbeastmalechance),
   [data-swn-window=options] #customOverlayContent .settingsGrid
-    > :is(.settingsToggleItem,.settingsToggleItemWide) [id^=numberslider-body-options],
-  :is([data-swn-window=cheats],[data-swn-window=CEcheatMenu]) #customOverlay:is([data-overlay=cheats],[data-overlay=CEcheatMenu])
-    #CE_settingsDiv [id^=numberslider-body-ce-]
+    > :is(.settingsToggleItem,.settingsToggleItemWide) [id^=numberslider-body-options]
 ).macro-numberslider > input[type=range][id^=numberslider-input-]:not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
   &:disabled {opacity:.58;cursor:default}
   &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
@@ -246,25 +189,13 @@
     & > button {flex:1 1 16em;min-width:0}
   }
   & > hr {border:0;border-block-start:1px solid var(--swn-border-subtle);margin-block:14px}
-  & > details:has(> .settingsGrid :is(.maplebirch-options-actions,#lanListbox-optionsmaplebirchmodhint,input.macro-checkbox[id^=checkbox-optionsmaplebirch])) > summary.settingsHeader.options,
-  & > .settingsGrid > details.journal:has(input[data-char][name^=avatar_radio_]) > summary.journal {
-    min-height:44px;padding:10px 12px;color:var(--swn-text);font-family:var(--swn-control-font);
-    background:var(--swn-control);border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
-    & > span.gold:only-child {color:var(--swn-accent)}
-    &:is(details.journal[open] > summary) {background:var(--swn-current);border-color:var(--swn-emphasis)}
-    @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
-    &:active {background:var(--swn-pressed)}
-    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
-  }
 }
 
 #passages[data-sw-next] :is(
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > .settingsGrid,
   #passage-start:not(.passage-out) #settingsDiv > .settings-container > div > .settingsGrid:has(#gameModeQuick),
   [data-swn-window=options] #customOverlayContent > .settingsGrid,
-  [data-swn-window=options] #customOverlayContent > .CE-options > .settingsGrid:has(> .settingsToggleItem label > input[type=number]),
-  [data-swn-window=options] #customOverlayContent > div > .settingsGrid:has(:is(#numberslider-input-optionslightspotlight,#combatLightingToggle,#closeBreastToggle)),
-  [data-swn-window=options] #customOverlayContent > details > .settingsGrid:has(:is(.maplebirch-options-actions,#lanListbox-optionsmaplebirchmodhint,input.macro-checkbox[id^=checkbox-optionsmaplebirch]))
+  [data-swn-window=options] #customOverlayContent > div > .settingsGrid:has(:is(#numberslider-input-optionslightspotlight,#combatLightingToggle,#closeBreastToggle))
 ):not([data-sf-owner],[data-sw-owner],:is([data-sf-owner],[data-sw-owner]) *) {
   gap:9px;
   & > .settingsHeader.options:not([data-sf-owner],[data-sw-owner]) {
@@ -299,12 +230,6 @@
 }
 
 #passages[data-sw-next] :is(
-  [data-swn-window=options] #customOverlayContent .settingsGrid > details.journal
-    label:has(> input[type=radio][data-char][name^=avatar_radio_]),
-  [data-swn-window=options] #customOverlayContent > .CE-options > .settingsGrid >
-    .settingsToggleItem label:has(> input[type=checkbox]),
-  [data-swn-window=cheats] #customOverlayContent #deadwood-reblooms-mod-cheats.settingsGrid
-    label:has(> input.macro-checkbox[type=checkbox]),
   #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > .filter-block
     label:has(> input.macro-checkbox[id^=checkbox-shopclothingfilter]),
   #clothes-list[data-swn-shop] > #filters.no-click-overlay > .filters-div > .filters > #filter-traits.filter-block
@@ -320,7 +245,6 @@
   [data-swn-window=statistics] #customOverlayContent > #spoilerWarning > label:has(> #checkbox-optionsskipstatisticsconfirmation),
   [data-swn-window=feats] #customOverlayContent:has(> #featTypes):has(> #featSort) > label:has(> input[type=checkbox]),
   [data-swn-window=saves] #customOverlayContent > #saveList > ul.buttons > li > label:has(> input[type=checkbox]),
-  [data-swn-window=saves] #customOverlayContent > #maplebirch-cloud-save .maplebirch-cloud-save-auth label:has(> input[type=checkbox]),
   [data-swn-window=saves] #customOverlayContent > label:has(> input#checkbox-disableautoselect),
   [data-swn-window=saves] #customOverlayContent > div > label:has(> input[id^=radiobutton-savedetailsexportedfrequency-]),
   [data-swn-window=saves] #customOverlayContent > label:has(> input[id^=radiobutton-savedetailsexportedfrequency-]),

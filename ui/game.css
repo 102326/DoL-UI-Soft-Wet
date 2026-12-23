@@ -1,18 +1,16 @@
 /* Scope every rule to verified native roots or the one button we own. */
-/* Only scale the middle zone when MapleBirch splits the passage. Never
-   apply the percentage to both the parent and the text inside it. */
-#story > #passages[data-sw-next] > .passage:where(:not(:has(> #passage-content))),
-#story > #passages[data-sw-next] > .passage > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)) {
+/* Scale each reading area once. Exclude unrelated panels and footers. */
+#story > #passages[data-sw-next] > .passage:where(:not(:has(> div[id^="passage-"]))),
+#story > #passages[data-sw-next] > .passage > :where(div[data-swn-prose]) {
   font-size:var(--swn-font);
   line-height:var(--swn-line);
   & > p + p {margin-block-start:var(--swn-gap)}
-  /* MapleBirch can add two ordered positions after the empty insertion
-     point. Never step over a populated, visible or foreign zone. */
+  /* Only skip empty, hidden insertion points between a line break
+     and a native standalone link. Never cross a control or an owner. */
   & > :is(br, :where(
-    #passage-content > br + div#beforeLinkZone:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner]),
-    #passage-content > br + div#beforeLinkZone:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
-      + div[data-link-zone-position="-1"]:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
-      + div[data-link-zone-position="0"]:empty[style^="display: none;"]:not([data-sf-owner],[data-sw-owner])
+    br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]),
+    br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]),
+    br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role])
   )) + a:is(
     [class="link-internal macro-link"],[class="macro-link link-internal"]
   )[data-passage][tabindex][role=link]:has(+ br):not(
@@ -27,7 +25,7 @@
 }
 /* Trial only. The host normally eases every style change for 200 ms. Keep
    the current line under the reader while the slider is under their finger. */
-#story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div#passage-header + div#passage-content:has(+ div#passage-footer)) {
+#story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div[data-swn-prose]) {
   transition-property:opacity,transform;
 }
 #story > #passages[data-sw-next] > .passage[data-swn-trial] {
@@ -53,7 +51,7 @@
   /* The native sidebar sits at 300. Keep the Loader's version shortcut
      clickable in the space beside the rail, also in the wrapped footer. */
   #story > #passages[data-sw-next] > .passage > #gameVersionDisplay:not(:has(*)),
-  #story > #passages[data-sw-next] > .passage > div#passage-header + div#passage-content + div#passage-footer > div#gameVersionDisplay:not(:has(*)) {
+  #story > #passages[data-sw-next] > .passage > div[id^="passage-"] > div#gameVersionDisplay:not(:has(*)) {
     z-index:299;
   }
 }
@@ -72,8 +70,6 @@
   & #story-caption > #mobileStats {
     max-height:calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom));
     overflow-y:auto;scrollbar-width:none;
-    &:has(> input.saveMenuButton:is(.CE_sideBarIconBtn,.DeadwoodRebloomsHintMobile)[type=button]) {width:44px}
-    & > input.saveMenuButton:is(.CE_sideBarIconBtn,.DeadwoodRebloomsHintMobile)[type=button] {box-sizing:border-box;width:44px;height:44px}
   }
 }
 #ui-bar[data-sw-next] #story-title {font-size:1.2em;font-weight:600;letter-spacing:.01em}
@@ -85,23 +81,20 @@
   }
   & :is(#startCaption,#overlayButtons):not([data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner])) {
     & > button.link-internal.macro-button:not([data-sf-owner],[data-sw-owner]),
-    & > .sidebarButtonSplit:has(> button.link-internal.macro-button):not(:has([data-sf-owner],[data-sw-owner])),
-    & > .modhub-sidebar-entry > button.link-internal.macro-button {
+    & > .sidebarButtonSplit:has(> button.link-internal.macro-button):not(:has([data-sf-owner],[data-sw-owner])) {
       box-sizing:border-box;width:calc(100% - 16px);margin-inline:auto;
     }
     & > .sidebarButtonSplit:has(> button.link-internal.macro-button):not(:has([data-sf-owner],[data-sw-owner])) {
       gap:6px;
       & > button.link-internal.macro-button {flex:1;min-width:0}
     }
-    & > br:has(+ br + .modhub-sidebar-entry),& > br + br:has(+ .modhub-sidebar-entry) {display:none}
-    & > .modhub-sidebar-entry {display:block;width:100%}
   }
   & #startCaption:not(:has([data-sf-owner],[data-sw-owner])) > .sidebarButtonSplit {margin-block:6px}
   /* Grid gap already separates the rows. Double margins force the
      settings entry off screen and displace a handle docked on the left. */
-  & #overlayButtons:has(> .sidebarButtonSplit > button.link-internal.macro-button):has(> br,> .modhub-sidebar-entry):not(
+  & #overlayButtons:has(> .sidebarButtonSplit > button.link-internal.macro-button):has(> br):not(
     [hidden],.hidden,[data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner]),
-    :has(> :not(button.link-internal.macro-button,.sidebarButtonSplit,br,.modhub-sidebar-entry))
+    :has(> :not(button.link-internal.macro-button,.sidebarButtonSplit,br))
   ) {
     display:grid;gap:6px;
     & > .sidebarButtonSplit:empty,& > br {display:none}
