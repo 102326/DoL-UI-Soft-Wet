@@ -35,7 +35,10 @@ function start(){
   function render({element,signal,close}:PanelContent){
     const style=document.createElement('style')
     style.textContent=panelCss
-    const box=document.createElement('div')
+    // The Host reuses a shadow root. Keep the named radios in a form
+    // owned by this opening so the root cannot retain a retired group.
+    const box=document.createElement('form')
+    box.addEventListener('submit',e=>e.preventDefault(),{signal})
     box.className='sww-panel'
     box.innerHTML='<p role="status"></p><fieldset><legend>边缘效果</legend></fieldset>'+
       '<label class="sww-strength">边缘强度 <output></output><input type="range" min="10" max="100" step="5"></label>'+
@@ -74,7 +77,6 @@ function start(){
     feedback=describe
     signal.addEventListener('abort',()=>{
       if(feedback===describe)feedback=undefined
-      for(const input of group.querySelectorAll('input'))input.removeAttribute('name')
     },{once:true})
     sync()
     describe()

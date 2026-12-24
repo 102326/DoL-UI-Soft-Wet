@@ -304,6 +304,34 @@ try{
   await p.setViewportSize({width:1280,height:800})
   await inject('normal')
   await off(0)
+  // The panel's shadow root is shared between openings. A named radio group
+  // can retain a closed form even when the weather service never started.
+  for(let i=0;i<3;i++){
+    await control.tap()
+    const pane=p.getByRole('dialog',{name:'天气氛围'})
+    await pane.getByRole('radio',{name:'轻动态'}).check()
+    assert.equal(await pane.getByRole('radio',{checked:true}).count(),1)
+    await p.keyboard.press('Escape')
+    await pane.waitFor({state:'hidden'})
+    await weatherSettings(p,'静态')
+    await material(p,'rain')
+    await weatherSettings(p,'关闭')
+    await off(i+1)
+  }
+  const cdp=await p.context().newCDPSession(p)
+  try{
+    await cdp.send('HeapProfiler.collectGarbage')
+    const {detachedNodes}=await cdp.send('DOM.getDetachedDomNodes')
+    const stale=detachedNodes.filter(({treeNode})=>JSON.stringify(treeNode).includes('sww-panel'))
+    assert.equal(stale.length,0,'Detached weather panels after cancel and save')
+    // All image elements in this fixture have an explicit source. An
+    // abandoned image decoder remains as an empty, detached IMG.
+    const probes=detachedNodes.filter(({treeNode:n})=>n.nodeName==='IMG' && !n.attributes?.length)
+    assert.equal(probes.length,0,'Detached image decoders after shutdown')
+  }finally{await cdp.detach()}
+  console.log('PASS weather: no retired panels or image probes after repeated cancel, enable and disable')
+  await inject('normal')
+  await off(0)
   await p.evaluate(()=>{Reflect.get(window,'fixture').late=true})
   await weatherSettings(p,'静态')
   await p.waitForFunction(()=>Reflect.get(window,'fixture').read.length===1)
@@ -311,7 +339,31 @@ try{
   await p.evaluate(()=>Reflect.get(window,'fixture').unblock())
   await off(1)
   await p.evaluate(()=>{Reflect.get(window,'fixture').late=false})
-  let count=1
+  // A decode that resolves after "off" must close its own bitmap, not
+  // repaint the retired page or cancel a newer preference.
+  const delayed=await p.evaluateHandle(()=>{
+    const gate={release:()=>{},bitmap:undefined as ImageBitmap|undefined}
+    window.createImageBitmap=new Proxy(window.createImageBitmap,{
+      apply(decode,receiver,args){
+        const job=Reflect.apply(decode,receiver,args) as Promise<ImageBitmap>
+        if(!(args[0] instanceof Blob && args[0].type==='image/webp'))return job
+        window.createImageBitmap=decode
+        return job.then(bitmap=>new Promise<ImageBitmap>(resolve=>{
+          gate.bitmap=bitmap
+          gate.release=()=>resolve(bitmap)
+        }))
+      }
+    })
+    return gate
+  })
+  await weatherSettings(p,'轻动态')
+  await p.waitForFunction(gate=>gate.bitmap?.width===256,delayed)
+  await weatherSettings(p,'关闭')
+  await delayed.evaluate(gate=>gate.release())
+  await p.waitForFunction(gate=>gate.bitmap?.width===0,delayed)
+  await delayed.dispose()
+  await off(2)
+  let count=2
   for(const fault of ['missing','decode']){
     await p.evaluate(mode=>{Reflect.get(window,'fixture').corrupt=mode},fault)
     await weatherSettings(p,'轻动态')
@@ -335,5 +387,5 @@ try{
   await form.getByText(/暂时无法保存/).waitFor()
   await off(count+1)
   assert.deepEqual(errors,[])
-  console.log('PASS weather: off during decompression, missing and corrupt WebP, retry, full storage still releases effect')
+  console.log('PASS weather: off during decompression and bitmap decode, missing and corrupt WebP, retry, full storage still releases effect')
 }finally{await browser.close()}

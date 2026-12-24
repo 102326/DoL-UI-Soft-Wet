@@ -15,21 +15,21 @@ async function ribbon(kind:Effect,signal:AbortSignal){
   // original policy and decode only the selected file from our own ZIP.
   const bytes=await zip?.file('ribbons/'+kind+'.webp')?.async('base64')
   signal.throwIfAborted()
-  if(!bytes || bytes.length>350000 || !/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(bytes) ||
-    atob(bytes.slice(0,16)).slice(8)!=='WEBP')throw Error('Missing weather ribbon')
-  const url='data:image/webp;base64,'+bytes
-  const image=new Image()
-  const cancel=()=>image.removeAttribute('src')
-  signal.addEventListener('abort',cancel,{once:true})
+  if(!bytes || bytes.length>350000 || !/^UklGR[A-Za-z0-9+/]+={0,2}$/.test(bytes))
+    throw Error('Missing weather ribbon')
+  const raw=atob(bytes)
+  if(raw.slice(8,12)!=='WEBP')throw Error('Invalid weather ribbon')
+  const data=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
+  // Detached IMG probes can remain in Blink's viewport listener set even
+  // after src is cleared. Decode local bytes without creating a DOM node.
+  const image=await createImageBitmap(new Blob([data],{type:'image/webp'}))
   try{
-    image.src=url
-    await image.decode()
     signal.throwIfAborted()
-    if(image.naturalWidth!==256 || image.naturalHeight!==1024)throw Error('Unexpected weather image')
-    return url
+    if(image.width!==256 || image.height!==1024)throw Error('Unexpected weather image')
+    return 'data:image/webp;base64,'+bytes
   }finally{
-    signal.removeEventListener('abort',cancel)
-    cancel()
+    image.close()
   }
 }
 
