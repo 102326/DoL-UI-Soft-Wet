@@ -23,7 +23,7 @@
 - **混装**　整合包自带 MapleBirch 5.6.7 和枯木逢春 3.1.6。另装 ModHub、独立社交头像或 Cheat Extended 时，沿用各自入口和业务逻辑。[五项兼容与限制](docs/COMPATIBILITY.md)
 - **切换主界面**　多套界面首次并存时先显示原版。从「选择主界面」保存选择，保留游戏进度后重载。
 
-用 `SHA256SUMS.txt` 核对下载的 ZIP。参见 [Windows 与 Android 验证范围及完整摘要](docs/LOADER.md#核对当前包) · [English quick start](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md#quick-start)
+用 `SHA256SUMS.txt` 核对下载的 ZIP。参见 [Windows 与 Android 验证范围及完整摘要](docs/LOADER.md#核对-100-正式包) · [English quick start](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md#quick-start)
 
 ## 离线工作台
 
