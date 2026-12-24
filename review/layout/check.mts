@@ -17,6 +17,7 @@ import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
 import {checkShortcuts} from './shortcuts.mts'
+import {checkDeskLayers} from './layers.mts'
 import {checkImmersion} from './immersion.mts'
 import {checkHistory} from './history.mts'
 import {checkJumpEdges} from './jump-edges.mts'
@@ -61,6 +62,9 @@ try {
   const immersive=await deskPage()
   await checkImmersion(immersive,url)
   await immersive.close()
+  const returns=await deskPage()
+  await checkDeskLayers(returns,url)
+  await returns.close()
   const history=await deskPage()
   await checkHistory(history,url)
   await history.close()

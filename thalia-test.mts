@@ -6,18 +6,23 @@ import type { StoneFree } from './sdk/connect'
 
 // An optional, pinned input exercises the real callback without shipping game code
 // or substituting a successful digest. All other cases run on a neutral page.
-export async function checkThaliaBack(page:Page,host:string){
-  const url='https://thalia.invalid/'
-  await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
-  await page.goto(url)
-  await page.addScriptTag({content:host})
+export function originalThaliaScript(){
   const apk=process.env.DOL_NEXT_THALIA_APK
   if(apk){
     const code=execFileSync(process.platform==='win32'?'python':'python3',['-c',
       "import sys,zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('assets/www/custom_cordova_additions.js'))",apk])
     assert.equal(createHash('sha256').update(code).digest('hex'),'85eedca8c2c81c7d06b59f328f7ff0fab154756f4606c9c21015e8b7d1cc24ef')
-    await page.addScriptTag({content:code.toString()})
+    return code.toString()
   }
+}
+
+export async function checkThaliaBack(page:Page,host:string){
+  const url='https://thalia.invalid/'
+  await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
+  await page.goto(url)
+  await page.addScriptTag({content:host})
+  const code=originalThaliaScript()
+  if(code)await page.addScriptTag({content:code})
   await page.evaluate(async original=>{
     const api:StoneFree=Reflect.get(window,Symbol.for('stone-free.next.host'))
     const slots:Record<string,EventListener>={}
@@ -80,7 +85,7 @@ export async function checkThaliaBack(page:Page,host:string){
     Object.defineProperty(slots,'game',{writable:true})
     slots.second=other
     await verify('multiple','0.5.13.9','14.0.2','skip')
-  },!!apk)
+  },!!code)
   console.log('PASS simulated Android channel: version, platform, SHA-256, cancellation, single owner and restoration')
-  console.log(apk?'PASS original Thalia callback in offline Chrome':'SKIP original handler (set DOL_NEXT_THALIA_APK)')
+  console.log(code?'PASS original Thalia callback in offline Chrome':'SKIP original handler (set DOL_NEXT_THALIA_APK)')
 }

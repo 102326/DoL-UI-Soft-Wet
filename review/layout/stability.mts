@@ -5,6 +5,8 @@ import type {Page} from 'playwright'
 import {inventory,makeInventory,once,saveCycle} from './save-cycle.mts'
 import {exerciseRound} from './round-path.mts'
 import {exerciseOverlay} from './overlay-path.mts'
+import {enterReader} from './immersion.mts'
+import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
 import {selectMeter} from './shop-hints.mts'
 
 type Cycle=Awaited<ReturnType<typeof saveCycle>>
@@ -27,8 +29,10 @@ async function wardrobe(p:Page,change=false){
   await once(p.locator('#passage-bedroom a[data-passage=Wardrobe]'))
   await once(p.locator('#wardrobeLinks a').filter({hasText:/^\s*上装\s*$/}))
   const rows=p.locator('#wardrobeList .wardrobeItem')
-  await rows.first().waitFor()
+  await p.locator('[data-swn-inventory] .swn-rack').waitFor()
+  await rows.first().waitFor({state:'attached'})
   assert.ok(await rows.count()>=14)
+  assert.equal(await p.locator('[data-swn-inventory] .swn-rack [data-piece]:visible').count(),12)
   if(change){
     await once(p.locator('[data-swn-inventory] article').filter({hasText:'校服衬衫'}).getByRole('button',{name:'穿上'}))
     assert.equal((await inventory(p)).worn,'school shirt')
@@ -46,6 +50,55 @@ async function fight(p:Page){
   await once(choices.first())
   await exerciseRound(p,false)
   assert.equal((await inventory(p)).passage,'Possessed Fight')
+}
+
+async function moduleCycle(p:Page){
+  const dialog=p.locator('dialog.settings[open]')
+  for(const enabled of [false,true]){
+    await once(p.locator('#sw-next-settings'))
+    await once(dialog.getByRole('button',{name:'快捷工具',exact:true}))
+    for(const name of ['商店','衣柜','战斗','原生弹窗']){
+      const box=dialog.getByRole('switch',{name,exact:true})
+      assert.equal(await box.isChecked(),!enabled,name)
+      await once(box)
+      assert.equal(await box.isChecked(),enabled,name)
+    }
+    await once(dialog.getByRole('button',{name:'保存',exact:true}))
+    await dialog.waitFor({state:'hidden'})
+    assert.equal(await p.locator('style[data-swn-module]').count(),enabled?5:0)
+    assert.equal(await p.locator('#passages[data-swn-native-only]').count(),Number(!enabled))
+  }
+}
+
+async function readingCycle(p:Page,empty=false){
+  await enterReader(p)
+  const tools=p.locator('.reader-tools')
+  await once(tools.getByText('回看',{exact:true}))
+  const drawer=p.getByRole('dialog',{name:'阅读回看'})
+  await drawer.waitFor()
+  assert.equal((await drawer.locator('article').count())===0,empty)
+  assert.equal(await drawer.locator('article :is(a,button,select,input,img,canvas,script)').count(),0)
+  await once(drawer.getByRole('button',{name:'关闭',exact:true}))
+  await drawer.waitFor({state:'hidden'})
+  assert.ok(await tools.getByText('回看',{exact:true}).evaluate(n=>n.matches(':focus')))
+  await once(tools.getByText('退出沉浸'))
+  await p.locator('.grip').waitFor()
+}
+
+async function climate(p:Page,i:number){
+  await assertWeatherOff(p)
+  // Set the temporary weather only after saving. The same test slot
+  // restores the original game state at the end of this iteration.
+  const [kind,,delta]=await simulateWeather(p,'heavyPrecipitation',-15,0)
+  assert.ok(kind==='snow' && delta>=8)
+  const motion=i%2===0
+  await weatherSettings(p,motion?'轻动态':'静态')
+  await p.locator('#sw-weather-ribbons[data-effect=condensation]').waitFor()
+  const state=await weatherState(p)
+  assert.equal(state.subscriptions.length,3)
+  assert.equal(state.animations,motion && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)?2:0)
+  await weatherSettings(p,'关闭')
+  await assertWeatherOff(p)
 }
 
 async function locks(p:Page){
@@ -77,10 +130,14 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
     // Locators also inspect open shadow roots. document.querySelector
     // alone misses the settings dialog blocking a newly loaded passage.
     for(const sel of ['dialog[open],:popover-open,#customOverlayContainer:visible,#ui-overlay.open',
+      '[data-swn-immersive],[data-swn-quiet],[data-swn-history],.reading-drawer article,.reader-tools,[data-swn-peek]',
+      '#sw-weather-ribbons,style[data-sww-rules],[data-swn-inventory],[data-swn-round-plan],[data-swn-saves]',
       '.error,.saveMenuConfirm,[data-swn-window],[data-swn-trial],[data-swn-sheet],[data-swn-zoomed]',
       '[data-swn-round-summary],[data-swn-shop],[data-swn-wardrobe],[data-swn-return],.canvas-mannequin']){
       assert.equal(await p.locator(sel).count(),0,sel)
     }
+    await assertWeatherOff(p)
+    assert.equal(await p.locator('#sw-weather-settings').count(),1)
     assert.equal(await p.locator('#sw-next-settings').count(),1)
     assert.equal(await p.locator('.grip').count(),1)
     await p.locator('#passage-bedroom a[data-passage=Wardrobe]').tap({trial:true})
@@ -132,6 +189,11 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
   assert.equal(await font.inputValue(),saved)
   await once(dialog.getByText('取消',{exact:true}))
   await dialog.waitFor({state:'hidden'})
+  await enterReader(p)
+  await once(p.locator('.reader-tools').getByText('回看',{exact:true}))
+  await p.getByRole('dialog',{name:'阅读回看'}).waitFor()
+  await restore('immersive reading and history')
+  await readingCycle(p,true)
   return clean
 }
 
@@ -203,7 +265,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20){
         const values=times[key]??=[]
         values.push(Math.round(performance.now()-start))
       }
-      const phases=['save','shop','wardrobe','social','journal','settings','fight','load']
+      const phases=['save','shop','wardrobe','social','journal','settings','history','weather','modules','fight','load']
       const counts=await cycle.stats()
       await clean()
       await checkpoint(0)
@@ -233,6 +295,9 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20){
           await dialog.waitFor({state:'hidden'})
           assert.ok(await entry.evaluate(n=>n.matches(':focus')))
         })
+        await phase('history',()=>readingCycle(p))
+        await phase('weather',()=>climate(p,i))
+        await phase('modules',()=>moduleCycle(p))
         await phase('fight',()=>fight(p))
         await phase('load',()=>cycle.load('direct'))
         const elapsed=Math.round(performance.now()-ms)
@@ -254,7 +319,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20){
           assert.ok(!values.every((v,i)=>!i||v>values[i-1]!),key+' kept growing '+values.join(' → '))
         }
       }
-      report('Completed '+rounds+' uninterrupted cycles with one native write pair and one direct load per cycle')
+      report('Completed '+rounds+' uninterrupted cycles with reading, weather, four modules off and back on, one native write pair and one direct load per cycle')
     }finally{await probe.close()}
   }finally{await cycle.close()}
 }

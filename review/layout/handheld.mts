@@ -72,7 +72,11 @@ export async function heldItem(page:Page,next:boolean){
   if(next)await page.locator('#passage-content[data-swn-wardrobe]').waitFor()
   const part=page.locator('#wardrobeLinks a').filter({hasText:'手持物品'})
   await part.click()
-  if(next && await page.locator('[data-swn-inventory]').count())
+  // A missing equipment adapter no longer implies a missing UI. Use the
+  // visible item card on that path. With the adapter, also exercise the
+  // one-tap route back to the original list.
+  const rack=page.locator('[data-swn-inventory]')
+  if(next && await rack.count())
     await page.locator('.swn-shelf-head').getByText('原生清单',{exact:true}).click()
   const list=page.locator('#wardrobeList')
   const link=(text:RegExp)=>list.locator('a').filter({hasText:text})
@@ -94,7 +98,21 @@ export async function heldItem(page:Page,next:boolean){
     if(expected)return [await layer(page,0),await layer(page,1)]
   }
   await state('none')
-  await link(/^\s*撬棍\s*$/).click()
+  const card=rack.locator('article[data-piece]').filter({hasText:'撬棍'})
+  const inShelf=await rack.count()===1
+  if(inShelf){
+    const wear=card.getByRole('button',{name:'穿上',exact:true})
+    await wear.waitFor()
+    const native=await link(/^\s*撬棍\s*$/).evaluateHandle(el=>{
+      let count=0
+      el.addEventListener('click',()=>count++,true)
+      return ()=>count
+    })
+    try{
+      await wear.click()
+      assert.equal(await native.evaluate(fn=>fn()),1)
+    }finally{await native.dispose()}
+  }else await link(/^\s*撬棍\s*$/).click()
   const right=await state('right')
   await link(/换手/).click()
   // This upstream version continues to display the original right layer
@@ -102,8 +120,11 @@ export async function heldItem(page:Page,next:boolean){
   assert.deepEqual(await state('left'),right)
   await link(/换手/).click()
   assert.deepEqual(await state('right'),right)
-  await link(/脱掉/).click()
+  const off=rack.getByRole('button',{name:'脱掉',exact:true})
+  if(await off.isVisible())await off.click()
+  else await link(/脱掉/).click()
   await state('none')
-  await link(/^\s*撬棍\s*$/).waitFor()
+  if(inShelf)await card.getByRole('button',{name:'穿上',exact:true}).waitFor()
+  await link(/^\s*撬棍\s*$/).waitFor({state:inShelf?'attached':'visible'})
   assert.equal(await page.locator('#wardrobeList .error').count(),0)
 }

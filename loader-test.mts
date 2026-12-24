@@ -10,8 +10,9 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
-import { weatherName,checkWeather } from './review/layout/weather.mts'
+import { weatherName,checkWeather,weatherSettings,weatherState,assertWeatherOff } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
+import { checkLayers } from './review/layout/layers.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
 import { checkJumps } from './review/layout/jumps.mts'
 import { checkRoundPlan } from './review/layout/round-plan.mts'
@@ -47,9 +48,9 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
+const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-partners','--stability',
-  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade']
+  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
@@ -75,9 +76,10 @@ const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
 const playAppearance=scenario==='visual-play'
 const partnerAppearance=scenario==='visual-partners'
-const mixedTest=matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||playAppearance||partnerAppearance
+const rollbackTest=scenario==='rollback'
+const mixedTest=scenario==='layers'||rollbackTest||matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||playAppearance||partnerAppearance
 const visualTest=scenario==='visual'
-const upgradeTest=scenario==='upgrade'
+const upgradeTest=rollbackTest||scenario==='upgrade'
 const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||mixedTest||upgradeTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
@@ -97,7 +99,7 @@ function packages(dir:string,ids:string[]){
   })
 }
 const expected=packages(folder,[framework,ui])
-if(weatherTest)expected.push(...packages(resolve(folder,'../weather'),[weatherName]))
+if(weatherTest||stabilityTest||rollbackTest)expected.push(...packages(resolve(folder,'../weather'),[weatherName]))
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const requested:readonly Adapter[]=nativePartners?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
   avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
@@ -593,9 +595,16 @@ async function upgrade(){
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
   const incoming=files.get(ui)!
-  const order=[hub,...compat,ui]
+  // --upgrade also covers adapters left installed on 1.0. The normal
+  // --rollback route removes extras first and never removes a target Mod.
+  const retained=rollbackTest?[hub,npc,ce]:[hub,...compat]
+  const extras=rollbackTest?[...compat,weatherName]:[]
+  if(rollbackTest)assert.equal(saved[0],'1.0.0')
+  const inventory=()=>removeList.locator('option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value))
   let prefs:string|undefined,step=0
   for(const next of [old,target,old,target]){
+    const add=next===target?extras:[]
+    const order=[...retained,ui,...add]
     const archivePath:string=next===old?previous:incoming
     assert.equal(hash(readFileSync(archivePath)),next.zip)
     if(!prefs){
@@ -604,13 +613,31 @@ async function upgrade(){
       files.set(ui,incoming)
     }else{
       await manage()
+      if(rollbackTest && next===old){
+        for(const name of [...extras].reverse())await remove(name)
+        assert.deepEqual(await inventory(),[...retained,ui])
+        check('Removed weather and five adapters before switching to 1.0. All target Mods still installed')
+      }
       await remove(ui)
-      assert.equal(await removeList.locator('option[value=ModHub]').count(),1)
-      await manager.locator('#MyConfig_field_AddMod_I').setInputFiles(archivePath)
+      assert.deepEqual(await inventory(),retained)
+      await manager.locator('#MyConfig_field_AddMod_I').setInputFiles([archivePath,...add.map(id=>files.get(id)!)])
       await manager.locator('#MyConfig_field_AddMod_b').click()
-      await removeList.locator('option[value=SoftWetNext]').waitFor({state:'attached'})
+      for(const id of [ui,...add])await removeList.locator('option[value="'+id+'"]').waitFor({state:'attached'})
+      assert.deepEqual(await inventory(),order)
     }
     await start(order,true,ui,'#passage-start',next)
+    if(rollbackTest){
+      if(step===1)await weatherSettings(p,'静态',45)
+      const state=await p.evaluate(()=>localStorage.getItem('soft-wet.weather.v1'))
+      assert.deepEqual(state && JSON.parse(state),step?{mode:'static',strength:45}:null)
+      if(next===old)await assertWeatherOff(p)
+      else assert.deepEqual((await weatherState(p)).subscriptions,[':onWeatherChange',':passageend',':storyready'])
+      if(step===3){
+        await weatherSettings(p,'关闭')
+        await assertWeatherOff(p)
+        check('Weather preference retained while absent, listener set restored once and released on disable')
+      }
+    }
     if(!prefs){
       await largeText()
       await grip.press('ArrowLeft')
@@ -818,6 +845,14 @@ try{
     await bedroom(p)
     await checkLiveShortcuts(p,check)
   }
+  else if(scenario==='layers'){
+    const all=[hub,npc,ce,ui,...compat]
+    await install(all)
+    await start(all)
+    await largeText()
+    await bedroom(p)
+    await checkLayers(p,check)
+  }
   else if(scenario==='immersive'){
     await singleAt120()
     await bedroom(p)
@@ -893,7 +928,7 @@ try{
     check('Imported avatar script and images verified after cold start')
   }
   else if(stabilityTest||playAppearance||partnerAppearance){
-    const all=[hub,npc,ce,ui,...compat]
+    const all=[hub,npc,ce,ui,...compat,...(stabilityTest?[weatherName]:[])]
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
