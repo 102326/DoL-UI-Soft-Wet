@@ -244,7 +244,7 @@ export async function checkEdge(browser: Browser, url: string, dist: string) {
   await grip.tap()
   await page.evaluate('last();last()')
   assert.equal(await grip.count(),0)
-  assert.equal(await panel.count(),0)
+  assert.equal(await page.locator('.tool-frame,#shortcuts').count(),0)
   assert.deepEqual(errors,[])
   await page.close()
   console.log('PASS edge grip: real controls, geometry, tap, swipe, drag, touchCancel, keyboard, reload, hide, restore and release')
