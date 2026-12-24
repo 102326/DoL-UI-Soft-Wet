@@ -77,12 +77,21 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
 
 // Hold a real detail popup across the start of a load. A removed
 // .tooltip-popup alone cannot prove that its resize callback is gone.
-export async function interruptHint(p:Page,restore:()=>Promise<void>){
-  const icon=p.locator('#clothes-list > .clothing-details > .trait-description > span.noDivider[tooltip][tooltip-settings]:visible').first()
-  await icon.hover()
-  await p.waitForFunction(()=>document.querySelector('#clothes-list > .clothing-details > .trait-description > span[tooltip]:hover') &&
-    document.querySelector('.tooltip-popup'))
-  const probe=await icon.evaluateHandle(n=>{
+const detailTargets={
+  icon:'.trait-description > span.noDivider[tooltip][tooltip-settings]',
+  caption:'.trait-description > div > span.tooltip-anchor[tooltip]',
+  warmth:'.warmth-scale-container > img.warmth-indicator[tooltip]'
+}
+export async function interruptHint(p:Page,kind:keyof typeof detailTargets,restore:()=>Promise<void>){
+  const target=p.locator('#clothes-list > .clothing-details > '+detailTargets[kind]+':visible').first()
+  await target.hover()
+  const handle=await target.elementHandle()
+  assert.ok(handle)
+  try{
+    await p.waitForFunction(n=>n.matches(':hover') &&
+      !!Reflect.get(window,'jQuery')(n).data('tooltip-instance')?.[0]?.isConnected,handle)
+  }finally{await handle.dispose()}
+  const probe=await target.evaluateHandle(n=>{
     const $=Reflect.get(window,'jQuery')
     const own=$(n).data('resizeHandler')
     const popup=$(n).data('tooltip-instance')?.[0] as Element|undefined
@@ -124,24 +133,36 @@ export async function checkHintGuards(p:Page,url:string){
     return {restore(){Reflect.set(window,'jQuery',previous)},check(){
       const body=document.querySelector('#shop-list-pages .clothing-item > .clothing-body')!
       const detail=document.querySelector('#clothes-list > .clothing-details')!
-      const values=[]
-      for(const region of [body,detail])for(const mode of ['valid','external','reassigned','child','shape','unbound','missing']){
-        const traits=document.createElement('div')
-        traits.className=region===body?'clothing-traits':'trait-description'
-        traits.innerHTML='<span class="noDivider" tooltip-settings="" tooltip=""><img class="clothing-trait" alt=""></span>'
-        const span=traits.firstElementChild!,icon=span.firstElementChild!
-        if(mode==='shape')icon.removeAttribute('class')
-        if(mode==='external')traits.setAttribute('data-sf-owner','')
-        if(mode==='child')icon.setAttribute('data-sw-owner','')
-        state.set(span,{'tooltip-settings':mode!=='missing','tooltip-instance':true,
-          resizeHandler:mode==='unbound'?undefined:()=>{}})
-        region.append(traits)
-        icon.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))
-        if(mode==='reassigned')span.setAttribute('data-sw-owner','')
-        icon.addEventListener('click',e=>e.stopPropagation(),{once:true})
-        icon.dispatchEvent(new MouseEvent('click',{bubbles:true}))
-        traits.remove()
-        values.push(hits)
+      const values:string[]=[]
+      for(const kind of ['row','detail','caption']){
+        const modes=['valid','external','reassigned','child','shape','unbound','missing']
+        if(kind==='caption')modes.push('action','parent','markup')
+        for(const mode of modes){
+          const traits=document.createElement('div')
+          traits.className=kind==='row'?'clothing-traits':'trait-description'
+          traits.innerHTML='<span class="noDivider" tooltip-settings="" tooltip=""><img class="clothing-trait" alt=""></span>'+
+            (kind==='caption'?'<br><div><span class="tooltip-anchor" tooltip="">说明</span></div>':'')
+          const span=traits.firstElementChild!,icon=span.firstElementChild!
+          const anchor=kind==='caption'?traits.querySelector('.tooltip-anchor')!:span
+          const hit=kind==='caption'?anchor:icon
+          if(mode==='shape')icon.removeAttribute('class')
+          if(mode==='external')traits.setAttribute('data-sf-owner','')
+          if(mode==='child')icon.setAttribute('data-sw-owner','')
+          if(mode==='action')anchor.setAttribute('role','button')
+          if(mode==='parent')traits.querySelector('br')!.remove()
+          if(mode==='markup')anchor.append(document.createElement('button'))
+          state.set(anchor,{'tooltip-settings':mode!=='missing','tooltip-instance':true,
+            resizeHandler:mode==='unbound'?undefined:()=>{}})
+          const before=hits
+          const region=kind==='row'?body:detail
+          region.append(traits)
+          hit.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))
+          if(mode==='reassigned')anchor.setAttribute('data-sw-owner','')
+          hit.addEventListener('click',e=>e.stopPropagation(),{once:true})
+          hit.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+          traits.remove()
+          if(hits!==before)values.push([kind,mode,hits-before].join('/'))
+        }
       }
       return values
     }}
@@ -149,12 +170,12 @@ export async function checkHintGuards(p:Page,url:string){
   try{
     await p.getByRole('button',{name:'紧凑布局',exact:true}).click()
     await original.waitFor()
-    assert.deepEqual(await probe.evaluate(api=>api.check()),[1,1,1,1,1,1,1,2,2,2,2,2,2,2])
+    assert.deepEqual(await probe.evaluate(api=>api.check()),['row/valid/1','detail/valid/1','caption/valid/1'])
     await original.click()
-    assert.deepEqual(await probe.evaluate(api=>api.check()),Array(14).fill(2))
+    assert.deepEqual(await probe.evaluate(api=>api.check()),[])
   }finally{
     await probe.evaluate(api=>api.restore())
     await probe.dispose()
   }
-  console.log('PASS shop hints: missing handler, changed shape, foreign owner, transfer during hover and withdrawal')
+  console.log('PASS shop hints: row, detail, caption, missing handler, changed shape, foreign owner, transfer during hover and withdrawal')
 }

@@ -175,10 +175,12 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
     await restore('hovered shop meter')
     await shop(p,'hover',true)
     await restore('hovered shop trait')
-    await shop(p,'hover',true)
-    await interruptHint(p,()=>cycle.load('interrupt'))
-    await clean()
-    report('Loaded during a live detail hint · original callback removed, other resize subscriber retained')
+    for(const kind of ['icon','caption','warmth'] as const){
+      await shop(p,'hover',true)
+      await interruptHint(p,kind,()=>cycle.load('interrupt'))
+      await clean()
+      report('Loaded during a live detail '+kind+' hint · original callback removed, other resize subscriber retained')
+    }
   }
   await shop(p,'tap',true)
   await restore('tapped shop trait')

@@ -21,13 +21,19 @@ export function shopHints(root:HTMLElement,view:()=>HintsView|undefined,signal:A
   // Leave its tooltip alone until this detail is clicked or retired.
   const detail='.clothing-details > .trait-description > '+trait+
     ',.clothing-details > .warmth-scale-container > img.warmth-indicator'
-  const types=row+','+detail
+  // The text has no tooltip-settings attribute at rest. Its plug-in
+  // state appears on hover. Only recognise the stock icon, break and
+  // single, noninteractive caption together in the active detail.
+  const caption='.clothing-details > .trait-description > '+trait+
+    '[tooltip]:first-child + br + div:last-child > span.tooltip-anchor:only-child:not([id],[role],[tabindex],:has(*))'
   const foreign='[data-sf-owner],[data-sw-owner]'
   function owned(target:Element){
     const current=view()
     if(!current || !target.matches('[tooltip]') || target.closest(foreign) || target.querySelector(foreign))return false
     if(current.pages.contains(target))return target.matches(row) && !!target.closest('.clothing-item.div-link')
-    return target.matches(detail) && target.parentElement?.parentElement===current.detail
+    if(target.closest('.clothing-details')!==current.detail)return false
+    if(target.matches(detail))return true
+    return target.matches(caption) && !target.closest('.trait-description')?.querySelector(foreign)
   }
   const retire=()=>{
     const target=hovered
@@ -42,7 +48,7 @@ export function shopHints(root:HTMLElement,view:()=>HintsView|undefined,signal:A
     if(hint.data('tooltip-instance')&&typeof hint.data('resizeHandler')==='function')hint.tooltip('hide')
   }
   root.addEventListener('mouseover',event=>{
-    const target=event.target instanceof Element?event.target.closest(types):null
+    const target=event.target instanceof Element?event.target.closest('[tooltip]'):null
     if(target && owned(target))hovered=target
   },{signal})
   root.addEventListener('mouseout',event=>{
