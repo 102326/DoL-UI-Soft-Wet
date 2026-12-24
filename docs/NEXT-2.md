@@ -193,3 +193,28 @@ Chrome 159.0.8154.113。游戏 36 项预装与 3 个外加目标，另有 1 个�
 | 329 → 323 | 770 → 757 | 536 → 574 | 161 → 165 | 166 → 168 | 273 → 279 | 489 → 497 | 723 → 719 | 788 → 773 | 751 → 693 | 462 → 463 |
 
 本轮未见重复派发或普遍变慢。第 1 至第 20 轮 JS 堆增加 9.0 MiB。无 Next 的同起点对照省略 UI 专属操作，整页从 99.6 增至 108.6 MiB，不能据此确定全部来源或长期趋势。
+
+### 本地组合核对
+
+独立仓按 A 的步骤生成五个适配。主仓按下面的顺序核对。最后一条命令仅在本机汇总可选文件，不修改任何仓库的包版本，不把其他 ZIP 打进主包。
+
+```powershell
+$env:DOL_NEXT_COMPAT_DIR = (Resolve-Path '../DoL-UI-Soft-Wet-Compat/dist').Path
+npm run build:examples
+npm run build:weather
+npm run test:versions
+npm run test:examples
+npm run test:weather
+python review/candidate.py $env:DOL_NEXT_COMPAT_DIR
+```
+
+[核对工具](../review/candidate.py)从各自清单选择当前 ZIP。检查每个 ZIP 的全部成员和内容、独立与内置引擎、Vue 许可和摘要。生成时用主包版本与组合清单的摘要前缀命名目录。在相同输入上重跑会核验原文件，拒绝覆盖冲突。已有本次 `--stability` 报告时，在最后一条命令后加 `--report dist/loader-2.0.0-alpha.11-stability-f6659c9a.json`，同时核对实载记录。旧报告不能替代新构建。
+
+| 目录 | 用途 |
+| --- | --- |
+| `dist/candidates/<版本>-<摘要>/` | 主包、[玩家说明](TEST_UI.md)和 `SHA256SUMS.txt` |
+| `compat/` | 五个独立适配，仅按实际启用的目标选装 |
+| `weather/` | 独立天气包，排在主包之后 |
+| `authors/` | 作者需要时另装的独立 Stone Free，排在主包与依赖它的工具之前 |
+
+组合不含游戏、目标 Mod、测试进度、字体及运行日志。主包单独可用。
