@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {edges,material,checkGlass,unpainted,opaquePreview} from './glass-edges.mts'
+import {edges,material,checkGlass,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
 import {shortcutControls} from './shortcuts.mts'
 import {enterReader} from './immersion.mts'
 import {exerciseOverlay} from './overlay-path.mts'
@@ -136,6 +136,8 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   const first=await light.elementHandle()
   assert.ok(first)
   await opaquePreview(p,.65)
+  await savedGlass(p,.65)
+  report('Saved opaque and restored glass for the rail, journal and quick panel with one weather texture')
   const frames:[string,Awaited<ReturnType<typeof checkGlass>>][]=[]
   for(const kind of ['journal','characteristics','social','saves','options','feats'] as const){
     await exerciseOverlay(p,kind,'rail',async()=>{

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {exerciseOverlay} from './overlay-path.mts'
 
 export const edges='style[data-sww-rules]'
 export async function material(p:Page,effect:string){
@@ -69,4 +70,43 @@ export async function opaquePreview(p:Page,strength:number){
   await settings.getByRole('button',{name:'取消',exact:true}).tap()
   await settings.waitFor({state:'hidden'})
   await settle(p)
+}
+
+// Each save affects the live rail, native windows and the shadow-root
+// shortcuts, while the independent weather preference stays unchanged.
+export async function savedGlass(p:Page,strength:number){
+  const original=p.locator(edges)
+  const handle=await original.elementHandle()
+  assert.ok(handle)
+  const dialog=p.locator('dialog.settings[open]')
+  try{
+    for(const glass of [false,true]){
+      await p.locator('#sw-next-settings').tap()
+      await dialog.getByRole('button',{name:'界面外观',exact:true}).tap()
+      const control=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
+      assert.equal(await control.isChecked(),!glass)
+      await control.tap()
+      await dialog.getByRole('button',{name:'保存',exact:true}).tap()
+      await dialog.waitFor({state:'hidden'})
+      await settle(p)
+      const check=async(box:Locator,scale=1)=>{
+        await box.waitFor()
+        if(glass)await checkGlass(box,strength*scale,false)
+        else{
+          assert.equal(await box.evaluate(n=>getComputedStyle(n).backdropFilter),'none')
+          await unpainted(box)
+        }
+      }
+      await check(p.locator('#ui-bar'),.32)
+      await p.locator('.grip').tap()
+      const tray=p.locator('.tool-frame')
+      await check(tray)
+      await p.keyboard.press('Escape')
+      await tray.waitFor({state:'hidden'})
+      await exerciseOverlay(p,'journal','rail',async()=>{
+        await check(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'))
+      },close=>close.tap())
+      assert.ok(await handle.evaluate(n=>n.isConnected))
+    }
+  }finally{await handle.dispose()}
 }

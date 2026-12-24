@@ -10,7 +10,7 @@ import {condition,labels} from './conditions.ts'
 import {weatherSettings} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
-import {edges,unpainted,checkGlass,material,opaquePreview} from '../review/layout/glass-edges.mts'
+import {edges,unpainted,checkGlass,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
 
 // Compare the WebP with transparent paint on the same composited surfaces.
@@ -28,6 +28,10 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
   const capture=async()=>{
     let prior:Buffer|undefined
     for(let i=0;i<10;i++){
+      await p.evaluate(async()=>{
+        const transient=document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
+        await Promise.allSettled(transient.map(a=>a.finished))
+      })
       const next=await p.screenshot({caret:'hide'})
       if(prior?.equals(next))return next.toString('base64')
       prior=next
@@ -218,6 +222,8 @@ try{
     await unpainted(p.locator('#customOverlay'))
     await comparePixels(p,[bar,journal])
   })
+  assert.equal((await status()).loads,1)
+  await savedGlass(p,.90)
   assert.equal((await status()).loads,1)
   const signal=async(outside:number,precipitation:string,fog:number,combat=0)=>{
     await p.evaluate(data=>{
