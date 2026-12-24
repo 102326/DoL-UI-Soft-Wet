@@ -13,13 +13,12 @@ export function condition(s:Signals):Effect|undefined {
   if(s.combat!==0 || (s.outside!==0 && s.outside!==1) ||
     (s.precipitation!=='rain' && s.precipitation!=='snow' && s.precipitation!=='none'))return
   const foggy=typeof s.fog==='number' && s.fog>=.3 && s.fog<=1
-  if(s.outside===1){
-    if(s.precipitation!=='none')return s.precipitation
-    if(foggy)return 'fog'
-  }else if((s.precipitation!=='none'||foggy) &&
-    typeof s.temperature==='number' && Number.isFinite(s.temperature) &&
-    typeof s.insideTemperature==='number' && Number.isFinite(s.insideTemperature) &&
-    s.insideTemperature-s.temperature>=8)return 'condensation'
+  const sky=s.precipitation!=='none'?s.precipitation:foggy?'fog':undefined
+  if(!sky || s.outside===1)return sky
+  if(typeof s.temperature!=='number' || !Number.isFinite(s.temperature) ||
+    typeof s.insideTemperature!=='number' || !Number.isFinite(s.insideTemperature))return
+  // A cold window fogs up. Otherwise the glass still shows the weather outside.
+  return s.insideTemperature-s.temperature>=8?'condensation':sky
 }
 
 // Read the game's current precipitation. Its isSnow flag describes ground cover.
