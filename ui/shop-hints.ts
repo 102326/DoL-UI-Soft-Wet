@@ -5,19 +5,25 @@ interface HintWindow extends Window {
   }
 }
 
-// A tap on a meter generates mouseover and click in the same turn.
-// SugarCube can then discard the entire list and its jQuery data before
-// mouseleave, leaving a delayed popup with a resize handler on window.
+// A tap emits mouseover and click in the same turn. Even a trait with
+// delay 0 queues a timer. The row click can then discard the list and
+// its jQuery data before mouseleave, retaining the page via resize.
 export function shopHints(root:HTMLElement,pages:()=>HTMLElement|undefined,signal:AbortSignal){
   const win:HintWindow=window
   const $=win.jQuery
   if(typeof $!=='function'||typeof $.fn?.tooltip!=='function')return
-  let meter:Element|undefined
-  const types='.clothing-integrity,.clothing-reveal,.clothing-warmth'
+  let hovered:Element|undefined
+  const types='.clothing-integrity,.clothing-reveal,.clothing-warmth,'+
+    '.clothing-body > .clothing-traits > span.noDivider[tooltip-settings]:has(> img.clothing-trait:only-child)'
+  const foreign='[data-sf-owner],[data-sw-owner]'
+  function owned(target:Element){
+    return pages()?.contains(target) && target.matches('[tooltip]') && target.closest('.clothing-item.div-link') &&
+      !target.closest(foreign) && !target.querySelector(foreign)
+  }
   const retire=()=>{
-    const target=meter
-    meter=undefined
-    if(!target||!pages()?.contains(target)||!target.matches('[tooltip]'))return
+    const target=hovered
+    hovered=undefined
+    if(!target || !target.matches(types) || !owned(target))return
     const hint=$(target)
     if(!hint.data('tooltip-settings'))return
     const timer=hint.data('tooltip-timeout')
@@ -28,12 +34,11 @@ export function shopHints(root:HTMLElement,pages:()=>HTMLElement|undefined,signa
   }
   root.addEventListener('mouseover',event=>{
     const target=event.target instanceof Element?event.target.closest(types):null
-    if(target?.matches('[tooltip]')&&pages()?.contains(target)&&
-       target.closest('.clothing-item.div-link')&&!target.closest('[data-sf-owner],[data-sw-owner]'))meter=target
+    if(target && owned(target))hovered=target
   },{signal})
   root.addEventListener('mouseout',event=>{
-    if(meter && event.target instanceof Element && meter.contains(event.target) &&
-       !(event.relatedTarget instanceof Node&&meter.contains(event.relatedTarget)))meter=undefined
+    if(hovered && event.target instanceof Element && hovered.contains(event.target) &&
+       !(event.relatedTarget instanceof Node&&hovered.contains(event.relatedTarget)))hovered=undefined
   },{signal})
   // Keep the original hover, click, keyboard handlers and default action.
   root.addEventListener('click',retire,{capture:true,signal})

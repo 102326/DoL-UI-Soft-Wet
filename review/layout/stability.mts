@@ -7,7 +7,7 @@ import {exerciseRound} from './round-path.mts'
 import {exerciseOverlay} from './overlay-path.mts'
 import {enterReader} from './immersion.mts'
 import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
-import {selectMeter} from './shop-hints.mts'
+import {selectHint} from './shop-hints.mts'
 
 type Cycle=Awaited<ReturnType<typeof saveCycle>>
 type Report=(s:string)=>void
@@ -15,13 +15,17 @@ type Report=(s:string)=>void
 async function play(page:Page,passage:string){
   await page.evaluate(name=>{Reflect.get(window,'SugarCube').Engine.play(name)},passage)
 }
-async function shop(p:Page,via?:'hover'|'tap'){
+async function shop(p:Page,via?:'hover'|'tap',trait=false){
   await play(p,'Shopping Centre Top')
   await once(p.locator('#passage-shopping-centre-top a[data-passage="Clothing Shop"]'))
   await once(p.locator('#clothingShop-div a').filter({hasText:/查看头饰$/}))
   await p.locator('#clothes-list[data-swn-shop=browse]').waitFor()
   const row=p.locator('#clothingShop-div .clothing-item:visible').first()
-  if(via)await selectMeter(p,row,via==='hover')
+  if(via){
+    const target=trait?p.locator('#shop-list-pages .clothing-traits > span.noDivider[tooltip]:visible').first():
+      row.locator('.clothing-integrity[tooltip]')
+    await selectHint(p,target,via==='hover')
+  }
   else await once(row)
   await p.locator('#clothes-list[data-swn-shop=split] .clothing-details').waitFor()
 }
@@ -159,7 +163,11 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
   if(await p.evaluate(()=>!navigator.userAgent.includes('Android'))){
     await shop(p,'hover')
     await restore('hovered shop meter')
+    await shop(p,'hover',true)
+    await restore('hovered shop trait')
   }
+  await shop(p,'tap',true)
+  await restore('tapped shop trait')
   await shop(p,'tap')
   await p.setViewportSize({width:390,height:700})
   await p.locator('#clothes-list[data-swn-shop=sheet] [data-swn-return]').waitFor()

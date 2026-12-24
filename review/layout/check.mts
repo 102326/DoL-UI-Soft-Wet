@@ -10,6 +10,7 @@ import {chromium} from 'playwright'
 import {checkReading} from './reading.mts'
 import {checkTypeface} from './typeface.mts'
 import {checkDismissal,checkShopTaps} from './input-check.mts'
+import {checkHintGuards} from './shop-hints.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
 import {checkDrawerMotion} from './drawer-motion.mts'
@@ -55,6 +56,7 @@ try {
   await appearance.close()
   const modules=await deskPage()
   await checkModules(modules,url)
+  await checkHintGuards(modules,url)
   await modules.close()
   const toolsPage=await deskPage()
   await checkShortcuts(toolsPage,url)

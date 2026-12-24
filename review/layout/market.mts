@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {enterStore} from './native-clothes.mts'
+import {selectHint} from './shop-hints.mts'
 import {settle} from './desk-settings.mts'
 
 export async function checkShopTools(p:Page,report:(s:string)=>void){
@@ -118,6 +119,14 @@ export async function checkShopTools(p:Page,report:(s:string)=>void){
       if(!flags)assert.deepEqual(count,prior)
     }
     report('All five saved types, native apply at most once per entry, no reset. Manual override survives re-entry into a department and original layout')
+    for(const hover of [false,true]){
+      await visit()
+      await enter()
+      const prior=await values()
+      await selectHint(p,list.locator('.clothing-traits > span.noDivider[tooltip]:visible').first(),hover)
+      assert.equal(await values(),prior)
+      report((hover?'Mouse':'Tap')+' on original trait · one selection, no obsolete popup or handler, other resize subscriber retained')
+    }
   }finally{
     await counters.evaluate(c=>c.end())
     await counters.dispose()
