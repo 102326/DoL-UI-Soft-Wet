@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {inventory,makeInventory,once,saveCycle} from './save-cycle.mts'
+import {checkSaveCards} from './slot-cards.mts'
 import {exerciseRound} from './round-path.mts'
 import {exerciseOverlay} from './overlay-path.mts'
 import {enterReader} from './immersion.mts'
 import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
-import {selectHint} from './shop-hints.mts'
+import {selectHint,interruptHint} from './shop-hints.mts'
 
 type Cycle=Awaited<ReturnType<typeof saveCycle>>
 type Report=(s:string)=>void
@@ -22,6 +23,10 @@ async function shop(p:Page,via?:'hover'|'tap',trait=false){
   await p.locator('#clothes-list[data-swn-shop=browse]').waitFor()
   const row=p.locator('#clothingShop-div .clothing-item:visible').first()
   if(via){
+    // The 84-item fixture owns these hats. The native shortcut prefix
+    // arrives after paint and must not push the pointer off the trait.
+    const label=row.locator('.clothing-name:has(> a + span.white:last-child)')
+    assert.ok(await label.evaluate(n=>n.getBoundingClientRect().height+0.1>=2*parseFloat(getComputedStyle(n).lineHeight)))
     const target=trait?p.locator('#shop-list-pages .clothing-traits > span.noDivider[tooltip]:visible').first():
       row.locator('.clothing-integrity[tooltip]')
     await selectHint(p,target,via==='hover')
@@ -141,6 +146,11 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
       assert.equal(await p.locator(sel).count(),0,sel)
     }
     await assertWeatherOff(p)
+    assert.deepEqual(await p.evaluate(()=>({
+      popups:document.querySelectorAll('.tooltip-popup').length,
+      handlers:(Reflect.get(window,'jQuery')._data(window,'events')?.resize??[])
+        .filter((r:{namespace:string})=>r.namespace==='tooltip').length
+    })),{popups:0,handlers:0},'No leftover tooltip or window handler after a load')
     assert.equal(await p.locator('#sw-weather-settings').count(),1)
     assert.equal(await p.locator('#sw-next-settings').count(),1)
     assert.equal(await p.locator('.grip').count(),1)
@@ -165,6 +175,10 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
     await restore('hovered shop meter')
     await shop(p,'hover',true)
     await restore('hovered shop trait')
+    await shop(p,'hover',true)
+    await interruptHint(p,()=>cycle.load('interrupt'))
+    await clean()
+    report('Loaded during a live detail hint · original callback removed, other resize subscriber retained')
   }
   await shop(p,'tap',true)
   await restore('tapped shop trait')
@@ -251,12 +265,15 @@ const median=(values:number[])=>{
 
 // Both drivers use the same 20 iterations at 1280 × 800. Elapsed times
 // include the input driver, native transitions and actionability waits.
-export async function checkStability(p:Page,raw:Page,report:Report,rounds=20){
+export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,start:'empty'|'cards'='empty'){
   assert.ok(Number.isInteger(rounds)&&rounds>0&&rounds<=20)
   assert.deepEqual(await p.evaluate(()=>[innerWidth,innerHeight]),[1280,800])
+  if(start==='cards')return checkSaveCards(p,report,run)
   const owner=await makeInventory(p)
   const cycle=await saveCycle(p,owner)
-  try{
+  try{await run(cycle)}finally{await cycle.close()}
+
+  async function run(cycle:Cycle){
     const clean=await recovery(p,cycle,report)
     const probe=await metrics(raw)
     try{
@@ -329,5 +346,5 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20){
       }
       report('Completed '+rounds+' uninterrupted cycles with reading, weather, four modules off and back on, one native write pair and one direct load per cycle')
     }finally{await probe.close()}
-  }finally{await cycle.close()}
+  }
 }

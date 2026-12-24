@@ -116,6 +116,13 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
       & > .clothing-traits {grid-area:2/2/5/3;align-self:center;position:static;width:auto;height:auto;white-space:normal}
     }
   }
+  /* The game numbers links after painting. In the compact grid the
+     ownership count can then wrap and move every trait in that row. */
+  @media(min-width:601px){
+    &[data-swn-shop="browse"] > #shop-list-pages
+      .clothing-body:has(> .clothing-traits):has(> .clothing-integrity):has(> .clothing-price) >
+      .clothing-name:has(> a.link-internal.macro-link[role=link] + span.white:last-child) {min-block-size:2lh}
+  }
   @media(max-width:600px){
     & > #shop-list-pages .clothing-item:has(> .clothing-body > .clothing-price) {min-height:52px}
   }

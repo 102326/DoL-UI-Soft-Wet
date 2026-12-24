@@ -112,7 +112,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   let expire=0
   const events=new AbortController()
   const {signal}=events
-  shopHints(root,()=>view?.pages,signal)
+  shopHints(root,()=>view,signal)
   tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
   let activeTab:Element|undefined
   let tabWidth=0

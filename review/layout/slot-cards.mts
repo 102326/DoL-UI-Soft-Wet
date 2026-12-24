@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {inventory,makeInventory,once,saveCycle} from './save-cycle.mts'
 
-export async function checkSaveCards(p:Page,report:(s:string)=>void){
+// A single WebView can continue with its own verified slot. The owner,
+// timestamp and write observer stay live until the caller has finished.
+export async function checkSaveCards(p:Page,report:(s:string)=>void,
+  next?:(cycle:Awaited<ReturnType<typeof saveCycle>>)=>Promise<void>){
   const owner=await makeInventory(p)
   // SugarCube saves the passage-entry history. Commit the synthetic
   // collection through actual navigation before asking the game to save.
@@ -91,5 +94,6 @@ export async function checkSaveCards(p:Page,report:(s:string)=>void){
     assert.deepEqual(await inventory(p),start)
     assert.deepEqual(await cycle.stats(),{saves:3,details:3,displays:2})
     report('Same disposable slot, original overwrite confirm, cancel and direct modes. 3 completed saves, 2 loads with no duplicate action')
+    await next?.(cycle)
   }finally{await cycle.close()}
 }
