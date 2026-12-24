@@ -29,14 +29,25 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
       remove()
       remaining=bindings().length
     },{capture:true,signal:observe.signal})
-    const detailHover=()=>{
+    // Following a touch, the browser can restore a desktop cursor to
+    // its last coordinates. Require a *new* mouseover after the click,
+    // and the live owner of both the actual popup and its resize callback.
+    let next:Element|null=null
+    document.addEventListener('mouseover',e=>{
+      if(clicks)next=e.target instanceof Element?e.target.closest('[tooltip]'):null
+    },{capture:true,signal:observe.signal})
+    const currentHover=()=>{
       const tip=document.querySelector('.tooltip-popup')
-      if(!tip)return false
-      const icon=document.querySelector('#clothes-list[data-swn-shop=split] > .clothing-details > .trait-description > span.noDivider[tooltip][tooltip-settings]:hover:has(> img.clothing-trait:only-child)')
-      if(!icon || icon===n || !icon.getClientRects().length || $(icon).data('tooltip-instance')?.[0]!==tip)return false
-      return bindings().some((b:{handler:unknown})=>b.handler===$(icon).data('resizeHandler'))
+      if(!tip || !next || next===n || !next.matches('[tooltip]:hover') || !next.getClientRects().length ||
+        next.closest('[data-sf-owner],[data-sw-owner]') || $(next).data('tooltip-instance')?.[0]!==tip)return false
+      const root='#clothes-list[data-swn-shop=split] > '
+      const icon=root+'.clothing-details > .trait-description > span.noDivider[tooltip-settings]:has(> img.clothing-trait:only-child)'
+      const meter=root+'#shop-list-pages .clothing-item.div-link > .clothing-body > :is(.clothing-integrity,.clothing-reveal,.clothing-warmth)'
+      const handler=$(next).data('resizeHandler')
+      return (next.matches(icon) || next.matches(meter)) && typeof handler==='function' &&
+        bindings().some((b:{handler:unknown})=>b.handler===handler)
     }
-    return {n,stop:()=>{observe.abort();remove()},read:()=>({detailHover:detailHover(),
+    return {n,stop:()=>{observe.abort();remove()},read:()=>({currentHover:currentHover(),
       initial,remaining,intact,attached:n.isConnected,enters,clicks,bindings:bindings().length,retained:retained(),
       popup:!!anchor.data('tooltip-instance'),visible:document.querySelectorAll('.tooltip-popup').length
     })}
@@ -64,11 +75,16 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
     assert.ok(result.enters>0&&result.clicks===1&&!result.attached,
       'Expected the original hint target and one native selection '+JSON.stringify({hover,...result}))
     assert.ok(result.intact&&result.remaining===result.initial,'Other resize handlers at click '+JSON.stringify(result))
-    // A touch can leave a stationary pointer over the newly rendered
-    // detail. Only its own live instance may contribute one new handler.
-    const fresh=!hover && result.detailHover && result.visible===1 && result.bindings===result.initial+1
+    const fresh=!hover && result.currentHover && result.visible===1 && result.bindings===result.initial+1
     assert.ok(!result.popup && (fresh || (!result.visible && result.bindings<=result.initial)),
       'Retained shop tooltip after redraw '+JSON.stringify(result))
+    if(fresh){
+      await p.mouse.move(1,1)
+      await p.waitForFunction(s=>{
+        const r=s.read()
+        return !r.popup && !r.visible && r.bindings<=r.initial
+      },state)
+    }
   }finally{
     await state.evaluate(s=>s.stop())
     await state.dispose()
