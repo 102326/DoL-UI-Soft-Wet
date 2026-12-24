@@ -18,7 +18,23 @@ function controls(p:Page){
     await dialog.waitFor({state:'hidden'})
     await settle(p)
   }
-  const layout=(name:string)=>dialog.getByRole('radio',{name,exact:true}).check()
+  const fitLabels=async()=>{
+    const space=await dialog.getByRole('radiogroup',{name:'入口布局'}).locator('label').evaluateAll(labels=>
+      labels.map(label=>{
+        const box=label.getBoundingClientRect()
+        const text=document.createRange()
+        text.selectNodeContents(label.lastChild!)
+        const r=text.getBoundingClientRect()
+        return {label:label.textContent,width:box.width,height:box.height,text:r.width,
+          inset:Math.min(r.left-box.left,box.right-r.right)}
+      }))
+    assert.ok(space.length===2 && space.every(b=>b.width>=44 && b.height>=44 && b.text>0 && b.inset>=4),JSON.stringify(space))
+  }
+  const layout=async(name:string)=>{
+    await fitLabels()
+    await dialog.getByRole('radio',{name,exact:true}).check()
+    await fitLabels()
+  }
   const move=(name:string)=>dialog.getByRole('button',{name,exact:true}).tap()
   const names=()=>bar.locator('button').evaluateAll(list=>list.map(n=>n.getAttribute('aria-label')||n.textContent.trim()))
   const usable=async()=>{

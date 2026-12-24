@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
+import {checkPartSpacing} from './shelf-edges.mts'
 import {settle} from './desk-settings.mts'
 
 // The same synthetic profile as the long run. No imported records.
@@ -37,6 +38,7 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   await once(item('睡衣衬衫').getByRole('button',{name:'对比 B'}))
   assert.ok(await shelf.locator('td.changed').count()>=2)
   assert.match(await shelf.locator('table').innerText(),/-100/)
+  await checkPartSpacing(p)
   await once(button('清除对比'))
   assert.equal(await shelf.locator('table').count(),0)
   await shelf.getByLabel('衣物颜色').selectOption('white')
@@ -73,6 +75,7 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
       await p.evaluate(async()=>Promise.allSettled([...document.querySelectorAll('#story,#ui-bar')]
         .flatMap(n=>n.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished))).then(()=>{}))
       await settle(p)
+      await checkPartSpacing(p)
       const overflow=await shelf.evaluate(n=>[n,...n.querySelectorAll('article,.swn-card-actions,.swn-worn,.swn-order,.swn-find')]
         .filter(a=>a.scrollWidth>a.clientWidth+1).map(a=>[a.className,a.scrollWidth,a.clientWidth]))
       assert.deepEqual(overflow,[],width+'px')
@@ -113,6 +116,7 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   await item('夏日连衣裙').first().waitFor()
   await settle(p)
   assert.equal(await wearing(),'school shirt')
+  await checkPartSpacing(p)
   const frames=await watch.evaluate(end=>end())
   await watch.dispose()
   assert.deepEqual(frames.seen,['校服衬衫'])

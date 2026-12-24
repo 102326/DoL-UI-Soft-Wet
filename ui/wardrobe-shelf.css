@@ -8,8 +8,17 @@
     & > #wardrobeExits {order:-5}
     & > [data-swn-wardrobe-tools] {order:-4}
     & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory]) {order:-3}
-    &[data-swn-wardrobe=wide] > #wardrobeLinks {order:-2}
-    & > #clotheson {height:clamp(74px,5.5em,116px);box-sizing:border-box;overflow:auto;scrollbar-width:thin}
+    --swn-worn-height:clamp(74px,5.5em,116px);
+    & > #clotheson {height:var(--swn-worn-height);box-sizing:border-box;overflow:auto;scrollbar-width:thin}
+    &[data-swn-wardrobe=wide] {
+      /* Keep the worn summary in one fixed row. Put the optional exit
+         and the tools before it, so only the row below grows with A/B. */
+      grid-template-rows:var(--swn-worn-height);
+      & > #wardrobeExits {grid-row:-4}
+      & > [data-swn-wardrobe-tools] {grid-row:-3}
+      & > #clotheson {height:100%}
+      & > #wardrobeLinks {order:-2}
+    }
     & > #wardrobewear {order:-1;max-height:5lh;overflow:auto}
     & > br {display:none}
     & > #wardrobeLinks[data-swn-dividers] {font-size:0;gap:4px}

@@ -2,6 +2,20 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 
+// The rack and the fitting portrait span two rows on wide screens. A tall
+// comparison card must not move the category links away from the summary.
+export async function checkPartSpacing(p:Page){
+  const result=await p.locator('[data-swn-inventory]').evaluate(n=>{
+    const region=n.parentElement!
+    const summary=region.querySelector(':scope > #clotheson')!.getBoundingClientRect()
+    const tabs=region.querySelector(':scope > #wardrobeLinks')!.getBoundingClientRect()
+    return {mode:region.dataset.swnWardrobe,actual:tabs.top-summary.bottom,
+      expected:parseFloat(getComputedStyle(region).rowGap),overlap:Math.min(summary.right,tabs.right)-Math.max(summary.left,tabs.left)}
+  })
+  assert.ok(result.overlap>0 && result.expected>0 && result.expected<=12 &&
+    Math.abs(result.actual-result.expected)<=1,'Wardrobe category gap '+JSON.stringify(result))
+}
+
 // Deliberately replace both the list and its children. Nothing in this
 // fixture is a gameplay action, inventory mutation or real save load.
 export async function checkShelfEdges(p:Page,url:string){
@@ -60,12 +74,18 @@ export async function checkShelfEdges(p:Page,url:string){
   })
   const shelf=p.locator('[data-swn-inventory]')
   await shelf.waitFor()
+  await checkPartSpacing(p)
   const retained=await shelf.elementHandle()
   const card=(title:string)=>shelf.locator('article').filter({hasText:title})
   const wear=(i:number)=>card('值班外套 '+i).first().getByRole('button',{name:'穿上'})
   assert.ok(await shelf.locator('.warning').isVisible())
   assert.equal(await card('同名外套').count(),2)
   assert.equal(await card('同名外套').getByRole('button',{name:'穿上'}).count(),0)
+  await card('值班外套 3').getByText('固定 A').tap()
+  await card('值班外套 6').getByText('对比 B').tap()
+  await shelf.locator('table').waitFor()
+  await checkPartSpacing(p)
+  await shelf.getByText('清除对比').tap()
   await p.getByRole('button',{name:'扩展原件'}).tap()
   assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:0,foreign:1})
   await wear(4).evaluate(n=>{(n as HTMLElement).click();(n as HTMLElement).click()})
