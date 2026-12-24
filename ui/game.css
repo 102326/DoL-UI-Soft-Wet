@@ -1,3 +1,4 @@
+@import "./glass-edges.css";
 html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:hidden}
 /* Scope every rule to verified native roots or the one button we own. */
 /* Scale each reading area once. Exclude unrelated panels and footers. */

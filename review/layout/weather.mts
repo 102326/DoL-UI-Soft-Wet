@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {edges,material,checkGlass,unpainted,opaquePreview} from './glass-edges.mts'
+import {shortcutControls} from './shortcuts.mts'
+import {enterReader} from './immersion.mts'
+import {exerciseOverlay} from './overlay-path.mts'
 
 export const weatherName='SoftWetWeather'
 export async function weatherSettings(p:Page,mode:'关闭'|'静态'|'轻动态',strength=60){
@@ -24,15 +28,18 @@ export async function weatherState(p:Page){
     const events=$._data(document,'events')
     const subscriptions=Object.entries(events).filter(([key])=>key.startsWith(':')).flatMap(([key,all])=>
       (all as any[]).filter(e=>e.namespace==='sww').map(()=>key)).sort()
-    const node=document.getElementById('sw-weather-ribbons')
-    return {subscriptions,rules:document.querySelectorAll('style[data-sww-rules]').length,
-      effect:node?.dataset.effect??'',mode:node?.dataset.mode??'',opacity:node?getComputedStyle(node).opacity:'',
-      animations:node?.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation).length??0}
+    const rules=document.querySelectorAll<HTMLStyleElement>('style[data-sww-rules]')
+    const node=rules[0],rule=node?.sheet?.cssRules[0]
+    const opacity=rule instanceof CSSStyleRule?rule.style.getPropertyValue('--sww-strength'):''
+    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName==='swn-glass-drift').length
+    return {subscriptions,rules:rules.length,effect:node?.dataset.swwRules??'',mode:node?.dataset.mode??'',opacity,animations}
   })
 }
 
 export async function assertWeatherOff(p:Page){
   assert.deepEqual(await weatherState(p),{subscriptions:[],rules:0,effect:'',mode:'',opacity:'',animations:0})
+  assert.equal(await p.locator('#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
+  await unpainted(p.locator('#ui-bar,#passages,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
 }
 
 // Only called from an opted-in disposable run. The real Weather service
@@ -49,25 +56,45 @@ export async function simulateWeather(p:Page,name:string,temp:number,fog:number)
   },{name,temp,fog})
 }
 
-export async function checkWeather(p:Page,report:(line:string)=>void){
-  const light=p.locator('#sw-weather-ribbons')
-  const wait=async(effect:string)=>{
-    await p.locator('#sw-weather-ribbons[data-effect="'+effect+'"]').waitFor()
+export async function checkWeatherOpening(p:Page,report:(line:string)=>void){
+  await weatherSettings(p,'静态')
+  for(const [name,next] of [['Start','Start2'],['Start2','Orphanage Intro'],['Orphanage Intro','Bedroom']] as const){
+    const current=p.locator('#passages > .passage:not(.passage-out)[data-passage="'+name+'"]')
+    await current.waitFor()
     await settle(p)
     const state=await weatherState(p)
+    assert.equal(state.rules,0)
+    assert.equal(state.subscriptions.length,3)
+    const action=name==='Start'?current.locator('button').filter({hasText:/开始游戏[！!]$/}):
+      current.locator('[data-passage="'+next+'"]:visible')
+    await action.tap()
+  }
+  await p.locator('#passage-bedroom').waitFor()
+  await weatherSettings(p,'关闭')
+  await assertWeatherOff(p)
+  report('Title, new game and introduction have no weather surface even when enabled')
+}
+
+export async function checkWeather(p:Page,report:(line:string)=>void){
+  const light=p.locator(edges),bar=p.locator('#ui-bar')
+  const wait=async(effect:string)=>{
+    await material(p,effect)
+    const state=await weatherState(p)
     assert.equal(state.rules,1)
+    assert.equal(state.effect,effect)
     assert.deepEqual(state.subscriptions,[':onWeatherChange',':passageend',':storyready'])
-    assert.equal(await light.count(),1)
-    assert.ok(await light.evaluate(el=>{
-      const left=getComputedStyle(el.firstElementChild!,'::before')
-      const sides=[...el.children].map(c=>c.getBoundingClientRect())
-      return el instanceof HTMLElement && el.inert && el.getAttribute('aria-hidden')==='true' &&
-        getComputedStyle(el).pointerEvents==='none' && left.backgroundImage.startsWith('url("data:image/webp;base64,') &&
-        sides.every(r=>r.width>0 && r.width<=128 && r.y===0 && r.bottom===innerHeight) &&
-        getComputedStyle(el.firstElementChild!).maskImage!=='none' &&
-        !el.contains(document.elementFromPoint(innerWidth-8,innerHeight/2))
-    }))
+    const motion=state.mode==='light' && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    await checkGlass(bar,Number(state.opacity)*.32,motion)
     return state
+  }
+  const excluded=async()=>{
+    await light.waitFor({state:'detached'})
+    await settle(p)
+    const state=await weatherState(p)
+    assert.equal(state.rules,0)
+    assert.equal(state.animations,0)
+    assert.equal(state.subscriptions.length,3)
+    await unpainted(p.locator('#ui-bar,#story,#passages,.passage,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
   }
   const enter=async(page:string)=>{
     await p.evaluate(name=>Reflect.get(window,'SugarCube').Engine.play(name),page)
@@ -91,11 +118,11 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
     }
     document.addEventListener('click',collect,true)
     const added=new MutationObserver(()=>{
-      if(!values.start || !document.getElementById('sw-weather-ribbons'))return
+      if(!values.start || !document.querySelector('style[data-sww-rules]'))return
       added.disconnect()
       requestAnimationFrame(()=>requestAnimationFrame(()=>{values.frames=performance.now()-values.start}))
     })
-    added.observe(document.body,{childList:true})
+    added.observe(document.head,{childList:true})
     return values
   })
   await weatherSettings(p,'静态',65)
@@ -106,6 +133,67 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   report('First condensation image, save click to second frame '+ms+' ms, '+JSON.stringify(frost))
   assert.equal(frost.animations,0)
   assert.equal(frost.opacity,'0.65')
+  const first=await light.elementHandle()
+  assert.ok(first)
+  await opaquePreview(p,.65)
+  const frames:[string,Awaited<ReturnType<typeof checkGlass>>][]=[]
+  for(const kind of ['journal','characteristics','social','saves','options','feats'] as const){
+    await exerciseOverlay(p,kind,'rail',async()=>{
+      const frame=p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay')
+      await p.locator('#passages[data-swn-window]').waitFor()
+      frames.push([kind,await checkGlass(frame,.65,false)])
+      await unpainted(p.locator('div#customOverlayContainer,dialog#customOverlayContainer > #customOverlay'))
+      await material(p,'condensation')
+    },close=>close.tap())
+    assert.ok(await first.evaluate(n=>n.isConnected))
+  }
+  await p.locator('.grip').tap()
+  const tray=p.locator('.tool-frame')
+  frames.push(['quick',await checkGlass(tray,.65,false)])
+  await p.locator('#shortcuts .hide').tap({trial:true})
+  await p.keyboard.press('Escape')
+  await tray.waitFor({state:'hidden'})
+  assert.ok(await first.evaluate(n=>n.isConnected))
+  const shortcut=shortcutControls(p)
+  await shortcut.edit()
+  await shortcut.layout('底栏')
+  await shortcut.save()
+  await p.setViewportSize({width:390,height:520})
+  await settle(p)
+  if(!await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+  await p.locator('#ui-bar.stowed').waitFor({state:'attached'})
+  await unpainted(bar)
+  await shortcut.usable()
+  await shortcut.more.tap()
+  frames.push(['more',await checkGlass(tray,.65,false)])
+  await unpainted(shortcut.bar)
+  await shortcut.menu.locator('.hide').scrollIntoViewIfNeeded()
+  await shortcut.menu.locator('.hide').tap({trial:true})
+  await checkGlass(tray,.65,false)
+  await shortcut.action('日志').tap()
+  await tray.waitFor({state:'hidden'})
+  const close=p.locator('#customOverlay .customOverlayClose')
+  await close.waitFor()
+  frames.push(['narrow journal',await checkGlass(p.locator('div#customOverlayContainer:not(.hidden) > #customOverlay'),.65,false)])
+  await close.tap()
+  await close.waitFor({state:'hidden'})
+  await shortcut.more.waitFor()
+  assert.ok(await shortcut.more.evaluate(n=>n.matches(':focus')))
+  await p.setViewportSize({width:1280,height:800})
+  await settle(p)
+  if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+  await shortcut.edit()
+  await shortcut.layout('侧边工具柄')
+  await shortcut.save()
+  await shortcut.grip.waitFor()
+  assert.ok(await first.evaluate(n=>n.isConnected))
+  await first.dispose()
+  report('Glass controls and real open/close taps, one texture throughout '+JSON.stringify(frames))
+  await enterReader(p)
+  await excluded()
+  await p.locator('.reader-tools').getByText('退出沉浸').tap()
+  await p.locator('.grip').waitFor()
+  await wait('condensation')
   await p.locator('#passage-bedroom a[data-passage="Domus Street"]').first().tap()
   const snow=await wait('snow')
   assert.equal(snow.animations,0)
@@ -122,27 +210,38 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   await enter('Domus Street')
   assert.equal((await wait('rain')).animations,2)
   assert.ok(await previous.evaluate(n=>n.isConnected))
-  await p.locator('#overlayButtons button').filter({hasText:/^日志$/}).tap()
-  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#sw-weather-ribbons')!).opacity==='0')
-  assert.ok(await light.evaluate(n=>n.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation).every(a=>a.playState==='paused')))
-  await p.locator('#customOverlay .customOverlayClose').tap()
-  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#sw-weather-ribbons')!).opacity==='0.45')
+  await exerciseOverlay(p,'journal','rail',async()=>{
+    await checkGlass(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'),.45,true)
+    assert.equal((await weatherState(p)).animations,4)
+  },close=>close.tap())
+  assert.equal((await wait('rain')).animations,2)
   assert.ok(await previous.evaluate(n=>n.isConnected))
   await previous.dispose()
-  report('Simulated native signals in 0.5.13.8: condensation indoors, outdoor snow and rain, same node through passage refresh and journal, two animated edges, reduced motion')
+  report('Simulated native signals in 0.5.13.8, indoor condensation and outdoor snow and rain, single material through refresh, two animated edges per frame, reduced motion')
   await simulateWeather(p,'clear',14,.65)
   await wait('fog')
   await simulateWeather(p,'clear',14,0)
-  await light.waitFor({state:'detached'})
-  assert.equal((await weatherState(p)).rules,0)
-  await simulateWeather(p,'heavyPrecipitation',20,0)
-  await wait('rain')
+  await excluded()
+  await simulateWeather(p,'heavyPrecipitation',-15,0)
+  await wait('snow')
+  await enter('Bedroom')
+  await wait('condensation')
+  await p.locator('#passage-bedroom a[data-passage=Wardrobe]').tap()
+  await p.locator('#wardrobeLinks').waitFor()
+  await excluded()
+  await enter('Bedroom')
+  await wait('condensation')
+  await enter('Shopping Centre Top')
+  await p.locator('#passage-shopping-centre-top a[data-passage="Clothing Shop"]').tap()
+  await p.locator('#clothingShop-div').waitFor()
+  await excluded()
+  await enter('Bedroom')
+  await wait('condensation')
   await enter('Possessed Fight Test')
   await p.locator('a[data-passage="Possessed Fight"]').first().tap()
   await p.locator('#next a[data-passage]').first().waitFor()
-  await light.waitFor({state:'detached'})
-  assert.equal((await weatherState(p)).rules,0)
+  await excluded()
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
-  report('Outdoor fog, clear weather and controlled combat withdrawal, off removes all weather hooks, styles and animation')
+  report('Outdoor fog, no material in clear weather, immersion, wardrobe, shop or combat. Off removes all weather hooks, styles and animation')
 }

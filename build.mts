@@ -7,7 +7,7 @@ import { relative, isAbsolute, resolve } from 'node:path'
 const framework='StoneFreeNext'
 const product='SoftWetNext'
 const hostVersion='0.1.7'
-const uiVersion='2.0.0-alpha.14'
+const uiVersion='2.0.0-alpha.15'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'weather'|'review/layout', entry: string, name: string, version=uiVersion) {
@@ -44,7 +44,7 @@ const source = (file:string) => readFile(resolve(root,file),'utf8')
 const desk = process.argv.includes('--desk')
 await mkdir(out, {recursive:true})
 if(process.argv.includes('--weather')){
-  const id='SoftWetWeather',version='0.1.0',script='soft-wet-weather.js'
+  const id='SoftWetWeather',version='0.2.0',script='soft-wet-weather.js'
   const {code,modules}=await compile('weather','entry.ts',id+'Entry',version)
   const folder=resolve(out,'weather')
   const dir=resolve(folder,id)

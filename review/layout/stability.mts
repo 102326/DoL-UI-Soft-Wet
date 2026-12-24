@@ -7,6 +7,7 @@ import {checkSaveCards} from './slot-cards.mts'
 import {exerciseRound} from './round-path.mts'
 import {exerciseOverlay} from './overlay-path.mts'
 import {enterReader} from './immersion.mts'
+import {material,checkGlass} from './glass-edges.mts'
 import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
 import {selectHint,interruptHint} from './shop-hints.mts'
 
@@ -102,10 +103,12 @@ async function climate(p:Page,i:number){
   assert.ok(kind==='snow' && delta>=8)
   const motion=i%2===0
   await weatherSettings(p,motion?'轻动态':'静态')
-  await p.locator('#sw-weather-ribbons[data-effect=condensation]').waitFor()
+  await material(p,'condensation')
+  const moving=motion && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)
+  await checkGlass(p.locator('#ui-bar'),.6*.32,moving)
   const state=await weatherState(p)
   assert.equal(state.subscriptions.length,3)
-  assert.equal(state.animations,motion && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)?2:0)
+  assert.equal(state.animations,moving?2:0)
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
 }

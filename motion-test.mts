@@ -14,7 +14,7 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   const dialog=page.locator('dialog')
   const sheet=dialog.locator('.sheet')
   const grip=page.locator('.grip')
-  const menu=page.locator('#shortcuts')
+  const menu=page.locator('.tool-frame:has(> #shortcuts)')
   const settle=async()=>page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   const closed=async()=>{
     await dialog.waitFor({state:'hidden'})
@@ -95,16 +95,16 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
 
   const edge=await grip.evaluate(node=>{
     const key=node as HTMLButtonElement
-    const nav=(key.getRootNode() as ShadowRoot).querySelector('nav')!
+    const panel=(key.getRootNode() as ShadowRoot).querySelector('.tool-frame:has(> nav#shortcuts)')!
     key.click()
-    const track=nav.getAnimations()[0]!
+    const track=panel.getAnimations()[0]!
     track.currentTime=44
-    const position=getComputedStyle(nav).translate
+    const position=getComputedStyle(panel).translate
     key.click()
     const backwards=track.playbackRate<0
     key.click()
-    return {backwards,forward:track.playbackRate>0,same:nav.getAnimations()[0]===track,
-      continuous:position===getComputedStyle(nav).translate && track.currentTime===44}
+    return {backwards,forward:track.playbackRate>0,same:panel.getAnimations()[0]===track,
+      continuous:position===getComputedStyle(panel).translate && track.currentTime===44}
   })
   assert.deepEqual(edge,{backwards:true,forward:true,same:true,continuous:true})
   await menu.evaluate(async n=>Promise.all(n.getAnimations().map(a=>a.finished)))

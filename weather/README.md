@@ -1,11 +1,16 @@
-# Soft & Wet Weather 0.1.0
+# Soft & Wet Weather 0.2.0
 
-可选的天气氛围包。先装 SoftWetNext 2.0，将 `SoftWetWeather-0.1.0.mod.zip` 排在它后面，重载游戏。缺少主包或顺序颠倒时不接管。主包不需要天气包。若另装 StoneFreeNext，将它放在最前。
+这个可选包在玻璃窗边缘显示雨、雪、雾和凝水。只装 SoftWetNext 即可游玩。
 
-在原生侧栏打开「天气氛围」。默认关闭。选静态或轻动态，边缘强度可调 10% 到 100%，点「保存」。系统选择减少动态时，轻动态自动退到静态。关闭会卸载图层、资源和天气监听。要彻底移除入口，停用天气包并重载。不会改天气、存档或主界面偏好。
+1. 启用带玻璃窗边缘支持的 SoftWetNext 2.0，导入 `SoftWetWeather-0.2.0.mod.zip`，排在主包后面并重载。升级时先撤下旧天气包，保留一个版本。若另装 StoneFreeNext，将它放在最前。
+2. 在「界面设置 → 界面外观」开启「Acrylic 玻璃」。从原生侧栏打开「天气氛围」，选择静态或轻动态，调整边缘强度（10% 到 100%），点「保存」。首次安装默认关闭。系统要求减少动态时只显示静态。
+3. 在合适的天气下，打开界面设置、日志、属性、社交、存档或快捷面板查看。纹理沿窗口内侧显示，展开的角色侧栏更淡。收起窗口后正文保持干净。标题、开局、商店、衣柜、战斗和沉浸阅读中隐藏。
+4. 在「天气氛围」里选择「关闭」并保存，会释放纹理、样式、动画和天气监听。停用天气包并重载可移除入口。天气包不改游戏天气、存档和主界面偏好。
 
-室外先看当前降水，没有降水且原生雾量达到 0.3 时显示雾。室内凝水是视觉推断，室外正在降水或雾量达到 0.3 且室内温度比室外高至少 8 °C 时显示。战斗、未识别页面、衣柜和服装店列表不显示。图片损坏会关闭效果。只从本包按需读取 WebP。
+室外先看当前降水，没有降水且原生雾量达到 0.3 时显示雾。室内凝水是视觉推断，需要室外有降水或雾量达到 0.3，同时室内比室外高至少 8 °C。信号不明时隐藏。图片只从本包按需读取，缺失或损坏时自动关闭。主包缺失或顺序颠倒时没有天气入口。
 
 ## English
 
-Optional add-on. Load SoftWetWeather after SoftWetNext 2.0, then reload the game. In the sidebar open 天气氛围, select 关闭 (off), 静态 (still) or 轻动态 (gentle motion), adjust the edge intensity and press 保存. The default is off. Reduced motion uses still images. To remove the entry, disable the add-on and reload.
+Replace any previous weather ZIP with `SoftWetWeather-0.2.0.mod.zip`. Load it after a SoftWetNext 2.0 build with glass edge support and reload. Enable Acrylic 玻璃 in 界面设置 → 界面外观. In the sidebar open 天气氛围, choose 关闭 (off, the default), 静态 (still) or 轻动态 (gentle motion), adjust intensity and press 保存. Reduced motion uses still images.
+
+Look for rain, snow, fog or condensation along the inside of glass windows and the quick panel. The expanded character sidebar uses a softer effect. The text area stays clear. Effects are hidden on the title and introduction pages, in shops, wardrobes, combat and immersive reading. Turning the effect off releases the material and listeners. Disable the add-on and reload to remove its entry.

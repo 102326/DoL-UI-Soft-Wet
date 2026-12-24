@@ -10,6 +10,77 @@ import {condition,labels} from './conditions.ts'
 import {weatherSettings} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
+import {edges,unpainted,checkGlass,material,opaquePreview} from '../review/layout/glass-edges.mts'
+import {exerciseOverlay} from '../review/layout/overlay-path.mts'
+
+// Compare the WebP with transparent paint on the same composited surfaces.
+// Checking full withdrawal is separate, as tearing layers down can also
+// change the browser's text antialiasing.
+async function comparePixels(p:import('playwright').Page,surfaces:import('playwright').Locator[]){
+  const rects=await Promise.all(surfaces.map(s=>s.evaluate(async n=>{
+    await Promise.allSettled(n.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished))
+    const b=n.getBoundingClientRect()
+    return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,band:parseFloat(getComputedStyle(n,'::before').width)}
+  })))
+  const style=p.locator(edges)
+  // A top-layer opening also dims controls *behind* it. The last frames
+  // composited by the browser can lag the end of the CSS transition.
+  const capture=async()=>{
+    let prior:Buffer|undefined
+    for(let i=0;i<10;i++){
+      const next=await p.screenshot({caret:'hide'})
+      if(prior?.equals(next))return next.toString('base64')
+      prior=next
+    }
+    throw Error('Glass pixel comparison needs two identical frames')
+  }
+  await settle(p)
+  const on=await capture()
+  const swap=await style.evaluateHandle(n=>{
+    const r=((n as HTMLStyleElement).sheet!.cssRules[0] as CSSStyleRule).style
+    const old=r.getPropertyValue('--swn-panel-edge')
+    r.setProperty('--swn-panel-edge','linear-gradient(transparent,transparent)')
+    return ()=>{r.setProperty('--swn-panel-edge',old)}
+  })
+  let off:string
+  try{await settle(p);off=await capture()}
+  finally{await swap.evaluate(restore=>restore());await swap.dispose()}
+  await settle(p)
+  const result=await p.evaluate(async({on,off,rects})=>{
+    async function pixels(png:string){
+      const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'}))
+      const ctx=document.createElement('canvas').getContext('2d')!
+      ctx.canvas.width=bitmap.width;ctx.canvas.height=bitmap.height
+      ctx.drawImage(bitmap,0,0)
+      bitmap.close()
+      return ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)
+    }
+    const a=await pixels(on),b=await pixels(off)
+    const changed=rects.map(()=>[0,0])
+    let outside=0
+    const extent=[a.width,a.height,0,0]
+    for(let i=0;i<a.data.length;i+=4){
+      if(Math.abs(a.data[i]!-b.data[i]!)+Math.abs(a.data[i+1]!-b.data[i+1]!)+Math.abs(a.data[i+2]!-b.data[i+2]!)<6)continue
+      const y=Math.floor(i/4/a.width),x=(i/4)%a.width
+      const hit=rects.findIndex(r=>y>=r.top-1&&y<=r.bottom+1&&x>=r.left-1&&x<=r.right+1&&
+        Math.min(x-r.left,r.right-x)<=r.band+6)
+      if(hit<0){
+        extent[0]=Math.min(extent[0]!,x)
+        extent[1]=Math.min(extent[1]!,y)
+        extent[2]=Math.max(extent[2]!,x)
+        extent[3]=Math.max(extent[3]!,y)
+        outside++;continue
+      }
+      const c=changed[hit]!,r=rects[hit]!,side=x<(r.left+r.right)/2?0:1
+      c[side]=c[side]!+1
+    }
+    return {outside,changed,extent:outside?extent:undefined}
+  },{on,off,rects})
+  assert.equal(result.outside,0,JSON.stringify({rects,result}))
+  assert.ok(result.changed.at(-1)!.every(n=>n>8),JSON.stringify({rects,result}))
+  console.log('Glass edge pixels',JSON.stringify(result))
+}
+
 const dir=resolve(import.meta.dirname,'../dist/weather')
 const product='SoftWetWeather'
 const root=resolve(dir,product)
@@ -90,16 +161,19 @@ try{
     await settle(p)
   }
   const control=p.locator('#sw-weather-settings')
-  const layer=p.locator('#sw-weather-ribbons')
+  const layer=p.locator(edges)
+  const bar=p.locator('#ui-bar'),grip=p.locator('.grip')
   const status=()=>p.evaluate(()=>{
     const r=Reflect.get(window,'fixture')
-    const n=document.getElementById('sw-weather-ribbons')
-    return {hooks:r.hooks,loads:r.read.length,layer:!!n,css:document.querySelectorAll('style[data-sww-rules]').length,
-      animations:n?.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation).length??0}
+    const sheets=document.querySelectorAll('style[data-sww-rules]')
+    return {hooks:r.hooks,loads:r.read.length,css:sheets.length,
+      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName==='swn-glass-drift').length}
   })
   const off=async(loads:number)=>{
     await settle(p)
-    assert.deepEqual(await status(),{hooks:0,loads,layer:false,css:0,animations:0})
+    assert.deepEqual(await status(),{hooks:0,loads,css:0,animations:0})
+    assert.equal(await p.locator('#sw-weather-ribbons').count(),0)
+    await unpainted(p.locator('#ui-bar,#passages,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
   }
   for(const order of ['early','missing'] as const){
     await inject(order)
@@ -111,9 +185,9 @@ try{
   assert.equal(await control.count(),1)
   await off(0)
   await weatherSettings(p,'轻动态',70)
-  await layer.waitFor()
-  await settle(p)
-  assert.deepEqual(await status(),{hooks:3,loads:1,layer:true,css:1,animations:2})
+  await material(p,'rain')
+  await checkGlass(bar,.224,true)
+  assert.deepEqual(await status(),{hooks:3,loads:1,css:1,animations:2})
   await p.evaluate(()=>{for(let i=0;i<100;i++)document.dispatchEvent(new Event(':onWeatherChange'))})
   await settle(p)
   assert.equal((await status()).loads,1)
@@ -121,10 +195,30 @@ try{
   assert.equal((await status()).animations,0)
   assert.equal((await status()).loads,1)
   await inject('normal')
-  await layer.waitFor()
-  await settle(p)
+  await material(p,'rain')
   assert.equal(await layer.getAttribute('data-mode'),'static')
-  assert.equal(await layer.evaluate(n=>getComputedStyle(n).opacity),'0.9')
+  await checkGlass(bar,.288,false)
+  await comparePixels(p,[bar])
+  await grip.tap()
+  const tray=p.locator('.tool-frame')
+  await checkGlass(tray,.90,false)
+  await comparePixels(p,[bar,tray])
+  await p.keyboard.press('Escape')
+  await tray.waitFor({state:'hidden'})
+  await opaquePreview(p,.90)
+  await p.locator('#sw-next-settings').tap()
+  const pane=p.locator('dialog.settings[open] > .sheet')
+  await checkGlass(pane,.90,false)
+  await comparePixels(p,[bar,pane])
+  await p.keyboard.press('Escape')
+  await pane.waitFor({state:'hidden'})
+  await exerciseOverlay(p,'journal','rail',async()=>{
+    const journal=p.locator('#customOverlayContainer:modal')
+    await checkGlass(journal,.9,false)
+    await unpainted(p.locator('#customOverlay'))
+    await comparePixels(p,[bar,journal])
+  })
+  assert.equal((await status()).loads,1)
   const signal=async(outside:number,precipitation:string,fog:number,combat=0)=>{
     await p.evaluate(data=>{
       const f=Reflect.get(window,'fixture')
@@ -135,45 +229,77 @@ try{
       document.dispatchEvent(new Event(':onWeatherChange'))
     },{outside,precipitation,fog,combat})
   }
-  for(const [w,h] of [[1280,800],[320,480],[844,390]] as const){
-    await p.setViewportSize({width:w,height:h})
+  for(const [width,height] of [[1280,800],[320,480],[844,390],[568,300]] as const){
+    await p.setViewportSize({width,height})
     await settle(p)
-    if(await p.locator('[data-swn-shade]').count())await p.locator('#ui-bar-toggle').tap()
+    const toggle=p.locator('#ui-bar-toggle')
+    if(await p.locator('#ui-bar.stowed').count())await toggle.tap()
     await settle(p)
-    const geometry=await layer.evaluate(el=>{
-      const r=el.getBoundingClientRect(),edge=[...el.children].map(n=>n.getBoundingClientRect())
-      const text=document.getElementById('passages')!.getBoundingClientRect()
-      return {width:innerWidth,height:innerHeight,usable:document.body.getBoundingClientRect().right,ribbon:[r.width,r.height],scrollWidth:document.documentElement.scrollWidth,
-        left:edge[0]!.right-text.left,right:text.right-edge[1]!.left,
-        through:edge.every(b=>!el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))}
-    })
-    assert.ok(geometry.width===w && geometry.height===h && geometry.ribbon[0]===geometry.usable && geometry.ribbon[1]===h &&
-      geometry.scrollWidth<=w && geometry.left<=11 && geometry.right<=11 && geometry.through,JSON.stringify(geometry))
+    await checkGlass(bar,.288,false)
+    await toggle.tap()
+    await p.locator('#ui-bar.stowed').waitFor({state:'attached'})
+    await unpainted(bar)
+    await grip.tap()
+    await checkGlass(tray,.9,false)
+    await p.locator('#shortcuts .hide').scrollIntoViewIfNeeded()
+    await p.locator('#shortcuts .hide').tap({trial:true})
+    await checkGlass(tray,.9,false)
+    if(height===300)assert.ok(await p.locator('#shortcuts').evaluate(n=>n.scrollTop>0))
+    await p.keyboard.press('Escape')
+    await tray.waitFor({state:'hidden'})
+    await material(p,'rain')
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
+  assert.equal((await status()).loads,1)
+  // A recognised signal never authorises a full-viewport layer.
+  for(const name of ['Start','Start2','Orphanage Intro','Clothing Shop','School Library Shop','Farm Wardrobe','Possessed Fight']){
+    await p.evaluate(name=>{
+      const f=Reflect.get(window,'fixture')
+      f.state.passage=name
+      document.querySelector<HTMLElement>('.passage')!.dataset.passage=name
+      document.dispatchEvent(new Event(':passageend'))
+    },name)
+    await layer.waitFor({state:'detached'})
+    await unpainted(bar)
+  }
+  await p.evaluate(()=>{
+    Reflect.get(window,'fixture').state.passage='Harbour'
+    document.querySelector<HTMLElement>('.passage')!.dataset.passage='Harbour'
+    document.dispatchEvent(new Event(':passageend'))
+  })
+  await material(p,'rain')
+  await p.evaluate(()=>document.getElementById('passages')!.setAttribute('data-swn-immersive',''))
+  await layer.waitFor({state:'detached'})
+  await p.evaluate(()=>document.getElementById('passages')!.removeAttribute('data-swn-immersive'))
+  await material(p,'rain')
   await signal(1,'none',.6)
-  await p.locator('[data-effect=fog]').waitFor()
+  await material(p,'fog')
   await signal(1,'snow',0)
-  await p.locator('[data-effect=snow]').waitFor()
+  await material(p,'snow')
   await signal(0,'rain',0)
-  await p.locator('[data-effect=condensation]').waitFor()
+  await material(p,'condensation')
   await signal(0,'rain',0,1)
   await layer.waitFor({state:'detached'})
   await signal(1,'rain',0)
-  await layer.waitFor()
+  await layer.waitFor({state:'attached'})
   await p.evaluate(()=>document.getElementById('passages')!.removeAttribute('data-sw-next'))
   await layer.waitFor({state:'detached'})
   await p.evaluate(()=>document.getElementById('passages')!.setAttribute('data-sw-next',''))
-  await layer.waitFor()
+  await layer.waitFor({state:'attached'})
   const retired=await layer.elementHandle()
   assert.ok(retired)
+  const rule=await retired.evaluateHandle(n=>((n as HTMLStyleElement).sheet!.cssRules[0] as CSSStyleRule).style)
+  assert.ok((await rule.evaluate(s=>s.getPropertyValue('--swn-panel-edge').length))>100)
   const loads=(await status()).loads
   await weatherSettings(p,'关闭')
   await off(loads)
-  assert.ok(await retired.evaluate(n=>!n.isConnected && !n.getAttribute('style')?.includes('base64')))
+  assert.ok(await retired.evaluate(n=>!n.isConnected && !n.textContent?.includes('base64')))
+  assert.equal(await rule.evaluate(s=>s.getPropertyValue('--swn-panel-edge')),'')
+  await rule.dispose()
   await retired.dispose()
   await signal(1,'snow',0)
   await off(loads)
-  console.log('PASS weather: package isolation, missing or early, corrupt preference, three sizes, four signals, no replay on 100 events or intensity, static, reduced area, navigation and off')
+  console.log('PASS weather: package isolation, missing or early, corrupt preference, four sizes, four signals, no replay on 100 events or intensity, glass edges only, navigation and off')
 
   await p.setViewportSize({width:1280,height:800})
   await inject('normal')
@@ -200,7 +326,7 @@ try{
   }
   await p.evaluate(()=>{Reflect.get(window,'fixture').corrupt=''})
   await weatherSettings(p,'静态')
-  await layer.waitFor()
+  await layer.waitFor({state:'attached'})
   await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Unavailable','QuotaExceededError')}})
   await control.tap()
   const form=p.getByRole('dialog',{name:'天气氛围'})

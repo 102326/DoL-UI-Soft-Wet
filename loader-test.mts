@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
-import { weatherName,checkWeather,weatherSettings,weatherState,assertWeatherOff } from './review/layout/weather.mts'
+import { weatherName,checkWeatherOpening,checkWeather,weatherSettings,weatherState,assertWeatherOff } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
 import { checkLayers } from './review/layout/layers.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
@@ -837,7 +837,7 @@ try{
     check('Missing main, weather before main and main alone: no weather entry')
     await install([weatherName])
     await start([ui,weatherName])
-    await bedroom(p)
+    await checkWeatherOpening(p,check)
     await checkWeather(p,check)
   }
   else if(scenario==='shortcuts'){

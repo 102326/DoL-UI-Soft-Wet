@@ -39,7 +39,7 @@ function start(){
     box.className='sww-panel'
     box.innerHTML='<p role="status"></p><fieldset><legend>边缘效果</legend></fieldset>'+
       '<label class="sww-strength">边缘强度 <output></output><input type="range" min="10" max="100" step="5"></label>'+
-      '<p>室外随雨、雪和雾变化。室内湿冷时可见窗上凝水。战斗中隐藏，系统减少动态时只显示静态。</p>'+
+      '<p>仅在玻璃窗口边缘显示，角色侧栏更淡。室外随雨、雪和雾变化，室内湿冷时可见凝水。沉浸阅读时隐藏，减少动态时保持静态。</p>'+
       '<button type="button" class="sww-save">保存</button>'
     const status=box.querySelector<HTMLElement>('[role=status]')!
     const group=box.querySelector('fieldset')!
@@ -65,8 +65,11 @@ function start(){
     intensity.addEventListener('input',sync,{signal})
     function describe(){
       const shown=effect?.active
+      const bar=document.querySelector('#ui-bar[data-sw-next]')
       status.textContent=failure?'资源读取失败，已关闭效果。请检查天气包。':
-        preference.mode==='off'?'天气氛围已关闭':shown?'当前效果 · '+labels[shown]:'当前页面没有可显示的天气'
+        preference.mode==='off'?'天气氛围已关闭':
+        bar && getComputedStyle(bar).getPropertyValue('--swn-blur').trim()==='none'?
+          '在界面设置中开启玻璃后可见':shown?'玻璃边缘 · '+labels[shown]:'当前页面没有可显示的天气'
     }
     feedback=describe
     signal.addEventListener('abort',()=>{

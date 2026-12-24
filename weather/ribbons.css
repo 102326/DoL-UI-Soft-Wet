@@ -1,33 +1,10 @@
-#sw-weather-ribbons[data-sf-owner="SoftWetWeather"] {
-  position:fixed;inset:0;pointer-events:none;overflow:hidden;user-select:none;z-index:1;contain:strict;
-  opacity:var(--sww-strength);
-  & > div {
-    position:absolute;top:0;bottom:0;pointer-events:none;
-    mask-image:linear-gradient(to right,#000 0%,#000b 34%,#0003 70%,transparent 100%);
-  }
-  & > div:first-child {left:var(--sww-x);width:var(--sww-left)}
-  & > div:last-child {right:0;width:var(--sww-right);transform:scaleX(-1)}
-  & > div::before {
-    content:"";position:absolute;inset:-512px 0 0;background:var(--sww-tile) repeat-y;
-    background-size:128px 512px;background-position:0 0;pointer-events:none
-  }
-  & > div:last-child::before {background-position:right 173px}
-  &[data-effect=rain] {--sww-period:4.8s}
-  &[data-effect=rain] > div:last-child::before {scale:-1 1}
-  &[data-effect=snow] {--sww-period:30s}
-  &[data-effect=fog] {--sww-period:92s}
-  &[data-effect=condensation] {--sww-period:160s}
-  @media (prefers-reduced-motion:no-preference){
-    transition:opacity 180ms ease-out;
-    &[data-mode=light] > div::before {
-      animation:sww-weather-drift var(--sww-period) linear infinite;
-      animation-play-state:var(--sww-play,running)
-    }
-  }
+/* Only supply the glass material. The surface owns its bounds and
+   stacking context, including in a shadow tree or a top-layer dialog. */
+body > #ui-bar[data-sw-next],
+body > #story > #passages[data-sw-next] #customOverlayContainer,
+body > [data-sw-next-tools] {
+  --swn-panel-opacity:var(--sww-strength)
 }
-body:has(> #story[aria-hidden=true],> #story[inert],> #ui-bar.gateBlur,#customOverlayContainer[open],#ui-overlay.open,
-  #customOverlayContainer.customOverlayContainer:not(.hidden,[hidden]) > #customOverlay[data-overlay]:not(.hidden,[hidden]))
-  > #sw-weather-ribbons[data-sf-owner="SoftWetWeather"] {
-  opacity:0;--sww-play:paused
+body > #ui-bar[data-sw-next] {
+  --swn-panel-opacity:calc(var(--sww-strength) * .32)
 }
-@keyframes sww-weather-drift {to{transform:translateY(512px)}}

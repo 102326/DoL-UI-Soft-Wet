@@ -8,7 +8,7 @@ export async function checkEdge(browser: Browser, url: string, dist: string) {
   const errors:string[] = []
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(url)
-  const grip=page.locator('.grip'), panel=page.locator('#shortcuts')
+  const grip=page.locator('.grip'), panel=page.locator('.tool-frame:has(> #shortcuts)')
   const tool=(name:string)=>panel.getByRole('button',{name,exact:true})
   const popup=page.getByRole('dialog',{name:'界面设置'})
   const section=popup.getByRole('button',{name:'快捷工具'})

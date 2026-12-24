@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settings,settle} from './desk-settings.mts'
 
-function controls(p:Page){
+export function shortcutControls(p:Page){
   const grip=p.locator('.grip'),bar=p.locator('.dock'),menu=p.locator('#shortcuts')
   const dialog=p.getByRole('dialog',{name:'界面设置'})
   const more=bar.locator('.more')
@@ -59,7 +59,7 @@ function controls(p:Page){
 
 export async function checkShortcuts(p:Page,url:string){
   await p.goto(url+'?rail')
-  const {grip,bar,more,menu,dialog,action,common,save,layout,move,names,edit,usable}=controls(p)
+  const {grip,bar,more,menu,dialog,action,common,save,layout,move,names,edit,usable}=shortcutControls(p)
   const pressed=()=>dialog.getByRole('button',{name:'显示快捷项角色信息'}).getAttribute('aria-pressed')
   const focus=()=>p.evaluate(()=>document.querySelector('[data-sw-next-tools] > div')?.shadowRoot?.activeElement?.textContent?.trim())
   await settings(p,150,140)
@@ -174,7 +174,7 @@ export async function checkShortcuts(p:Page,url:string){
 
 // An inert sample can delay or replace a binding without navigating a game.
 async function changedDoor(p:Page){
-  const {grip,action,menu}=controls(p)
+  const {grip,action,menu}=shortcutControls(p)
   const state=await p.evaluateHandle(()=>{
     const page=document.querySelector<HTMLElement>('.passage')!
     page.id='passage-bedroom'
@@ -236,7 +236,7 @@ async function changedDoor(p:Page){
 // Keep the game and original click handlers untouched. Count outgoing
 // activations at the native link and wait for its actual destination.
 export async function checkLiveShortcuts(p:Page,report:(message:string)=>void){
-  const {grip,bar,more,menu,action,common,edit,save,layout,move,names,usable}=controls(p)
+  const {grip,bar,more,menu,action,common,edit,save,layout,move,names,usable}=shortcutControls(p)
   const room=p.locator('#passage-bedroom:not(.passage-out)')
   const hits=await p.evaluateHandle(()=>{
     const events=new AbortController()

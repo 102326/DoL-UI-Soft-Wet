@@ -24,13 +24,14 @@ export function condition(s:Signals):Effect|undefined {
 
 // Read the game's current precipitation. Its isSnow flag describes ground cover.
 export function scene(passages:HTMLElement|undefined){
-  if(!passages?.matches('#passages[data-sw-next]') || !passages.isConnected ||
+  if(!passages?.matches('#passages[data-sw-next]:not([data-swn-immersive])') || !passages.isConnected ||
     typeof Reflect.get(passages,Symbol.for('soft-wet.next.bindTheme'))!=='function')return
   const pages=passages.querySelectorAll<HTMLElement>(':scope > .passage:not(.passage-out)')
   const page=pages[0]
   if(!page || pages.length!==1 || !page.dataset.passage ||
     page.matches('[hidden],[data-sw-owner],[data-sf-owner],#passage-start,#passage-start2') ||
-    page.querySelector('.error,#wardrobeList,#clothingShop-div,#next a[data-passage]'))return
+    /^(?:start\d*|title|intro|orphanage intro)$|\b(?:wardrobe|shops?|shopping|store|market|boutique|fight|combat)\b/i.test(page.dataset.passage) ||
+    page.querySelector('.error,#wardrobeList,#clothingShop-div,#clothes-list,#next a[data-passage]'))return
   try{
     const state=Reflect.get(window,'SugarCube')?.State
     const game=state?.variables

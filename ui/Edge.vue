@@ -19,7 +19,7 @@ const panel = ref<HTMLElement>()
 const open = ref(false)
 const visible = ref(false)
 function slide(show:boolean) {
-  const node=panel.value
+  const node=panel.value?.parentElement
   if (!node) return
   motion.to(node,show,{
     enterMs:115,exitMs:85,x:side.value==='left'?-6:6,opacity:.55
@@ -379,15 +379,17 @@ onBeforeUnmount(()=>{
     </button>
     <span id="instructions" hidden>点按开合，方向键移动，拖过中线换边。可在界面设置中找回。</span>
     <div v-show="visible" class="anchor" :inert="!open">
-      <nav ref="panel" id="shortcuts" class="tools sw-surface sw-glass" aria-label="快捷工具">
-        <header>快捷工具</header>
-        <button v-for="item in choices" :key="item.key" class="sw-action" @click="activate(item,$event)">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.path"/></svg>{{item.label}}
-        </button>
-        <button class="sw-action hide" @click="hide">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M3 9l-1 3q6 9 14 6M8 6q8-3 14 6l-3 4M10 10a3 3 0 0 0 4 4"/></svg>{{prefs.shortcutLayout==='bottom'?'隐藏底栏':'隐藏工具柄'}}
-        </button>
-      </nav>
+      <div class="tool-frame sw-surface sw-glass">
+        <nav ref="panel" id="shortcuts" class="tools" aria-label="快捷工具">
+          <header>快捷工具</header>
+          <button v-for="item in choices" :key="item.key" class="sw-action" @click="activate(item,$event)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.path"/></svg>{{item.label}}
+          </button>
+          <button class="sw-action hide" @click="hide">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M3 9l-1 3q6 9 14 6M8 6q8-3 14 6l-3 4M10 10a3 3 0 0 0 4 4"/></svg>{{prefs.shortcutLayout==='bottom'?'隐藏底栏':'隐藏工具柄'}}
+          </button>
+        </nav>
+      </div>
     </div>
     <span v-if="failure" role="alert">保存失败，位置与偏好未变</span>
   </div>

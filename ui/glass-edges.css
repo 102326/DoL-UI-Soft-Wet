@@ -1,0 +1,35 @@
+/* Optional decoration on a recognised, non-scrolling glass surface.
+   No generated box without an image, or during an opaque draft. */
+@supports (backdrop-filter:blur(1px)) {
+  #ui-bar[data-sw-next]:not(.stowed,[data-swn-quiet],[hidden]),
+  #passages[data-sw-next][data-swn-window] div#customOverlayContainer:not(.hidden,[hidden]) > #customOverlay:not(.hidden,[hidden]),
+  #passages[data-sw-next][data-swn-window] > dialog#customOverlayContainer:modal,
+  :host dialog.settings[open] > .sheet.sw-glass,
+  :host .anchor:not([inert]) > .tool-frame.sw-glass {
+    @container style(--swn-panel-edge) and style(--swn-blur) and (not style(--swn-blur:none)) {
+      &::before,&::after {
+        content:"";position:absolute;inset-block:24px;z-index:-1;
+        width:min(14%,96px);pointer-events:none;user-select:none;
+        background:var(--swn-panel-edge) 0 50% / 96px 384px repeat-y;
+        mask-image:linear-gradient(to var(--swn-fade-to,right),#000,#0008 38%,transparent),
+          linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);
+        mask-composite:intersect;
+        opacity:var(--swn-panel-opacity,.5);
+      }
+      &::before {left:2px}
+      &::after {right:2px;--swn-fade-to:left;background-position:right 117px}
+      @media (prefers-reduced-motion:no-preference){
+        @container style(--swn-panel-period) {
+          &::before,&::after {animation:swn-glass-drift var(--swn-panel-period) linear infinite}
+          &::after {animation-delay:calc(-.45 * var(--swn-panel-period))}
+        }
+      }
+    }
+  }
+}
+/* Move only the two narrow bands. Their travel stays inside the frame. */
+@keyframes swn-glass-drift {
+  from {translate:0 -8px;opacity:0}
+  20%,80% {opacity:var(--swn-panel-opacity,.5)}
+  to {translate:0 8px;opacity:0}
+}

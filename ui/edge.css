@@ -1,5 +1,6 @@
 @layer controls, edge;
 @import "./controls.css" layer(controls);
+@import "./glass-edges.css" layer(edge);
 @layer edge {
   :host {all:initial;position:fixed;inset:0;pointer-events:none;z-index:12}
   .edge,.edge * {box-sizing:border-box}
@@ -28,9 +29,13 @@
   .anchor {position:absolute;inset:8px 46px 8px auto;display:flex;flex-direction:column;width:min(188px,100vw - 58px)}
   [data-side=left] .anchor {left:46px;right:auto}
   .anchor::before {content:'';flex:0 1 max(0px,var(--center) - 173px)}
+  .tool-frame {
+    display:flex;position:relative;flex:none;max-height:100%;min-height:0;
+    border-radius:20px;box-shadow:0 8px 30px #0004
+  }
   .tools {
-    flex:none;pointer-events:auto;max-height:100%;overflow:auto;scrollbar-width:thin;
-    overscroll-behavior:contain;padding:8px;border-radius:20px;box-shadow:0 8px 30px #0004;
+    flex:1;min-width:0;pointer-events:auto;overflow:auto;scrollbar-width:thin;
+    overscroll-behavior:contain;padding:8px;border-radius:inherit;
   }
   .tools header{font-size:13px;letter-spacing:.08em;padding:6px 12px 9px;color:var(--swn-muted)}
   .tools .sw-action {width:100%;min-height:46px;justify-content:start;gap:12px;padding-inline:12px;line-height:1.3}
@@ -54,6 +59,6 @@
     width:var(--dock-width);align-items:end;justify-content:end
   }
   .bottom .anchor::before {display:none}
-  .bottom .tools {width:min(100%,210px)}
+  .bottom .tool-frame {width:min(100%,210px)}
   .edge [role=alert]{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#29262a;color:#ffd0bc;border-radius:10px}
 }

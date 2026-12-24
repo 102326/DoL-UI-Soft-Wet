@@ -42,65 +42,46 @@ export function weather(p:Preference,failed:()=>void){
   const lifetime=new AbortController()
   const {signal}=lifetime
   let active:Effect|undefined,request:AbortController|undefined
-  let layer:HTMLElement|undefined,style:HTMLStyleElement|undefined
+  let style:HTMLStyleElement|undefined
   let passages:HTMLElement|undefined,rail:HTMLElement|undefined
   let queued=false
 
-  function layout(){
-    if(!layer || !passages || !rail)return
-    const paper=passages.getBoundingClientRect(),bar=rail.getBoundingClientRect()
-    // Stay in the gutters. Fade out within 10px of either text boundary.
-    const x=bar.left<=0 && bar.right>0 && bar.right<=paper.left+1?bar.right:0
-    // A reserved scrollbar gutter is part of clientWidth on the root,
-    // but not part of the actual fixed-position containing block.
-    const viewport=layer.clientWidth
-    const width=(gap:number)=>Math.min(128,Math.max(0,gap+10),viewport*.17)+'px'
-    layer.style.setProperty('--sww-x',x+'px')
-    layer.style.setProperty('--sww-left',width(paper.left-x))
-    layer.style.setProperty('--sww-right',width(viewport-paper.right))
-  }
-  const sizes=new ResizeObserver(layout)
   function clear(){
     active=undefined
     request?.abort()
     request=undefined
-    sizes.disconnect()
-    layer?.style.removeProperty('--sww-tile')
-    layer?.remove()
-    style?.remove()
-    layer=style=undefined
+    if(style){
+      const rule=style.sheet?.cssRules[0]
+      if(rule instanceof CSSStyleRule)rule.style.removeProperty('--swn-panel-edge')
+      style.remove()
+      style.textContent=''
+      style=undefined
+    }
   }
   function pause(){
-    if(layer)layer.hidden=document.hidden
+    if(style)style.media=document.hidden?'not all':'all'
   }
   function paint(url:string,kind:Effect){
-    if(document.getElementById('sw-weather-ribbons'))throw Error('Weather layer already exists')
-    const node=document.createElement('div')
-    node.id='sw-weather-ribbons'
-    node.inert=true
-    node.setAttribute('aria-hidden','true')
-    node.dataset.sfOwner='SoftWetWeather'
-    node.dataset.mode=p.mode
-    node.dataset.effect=kind
-    node.style.setProperty('--sww-tile','url("'+url+'")')
-    node.append(document.createElement('div'),document.createElement('div'))
+    if(document.querySelector('style[data-sww-rules]'))throw Error('Weather material already present')
     style=document.createElement('style')
-    style.dataset.swwRules=''
+    style.dataset.swwRules=kind
     style.textContent=css
-    layer=node
     pause()
-    update()
     document.head.append(style)
-    document.body.append(node)
-    layout()
-    sizes.observe(node)
-    if(passages)sizes.observe(passages)
-    if(rail)sizes.observe(rail)
+    const rule=style.sheet?.cssRules[0]
+    if(!(rule instanceof CSSStyleRule))throw Error('Missing surface rule')
+    rule.style.setProperty('--swn-panel-edge','url("'+url+'")')
+    update()
   }
   function update(){
-    if(!layer)return
-    layer.dataset.mode=p.mode
-    layer.style.setProperty('--sww-strength',String(p.strength/100))
+    const rule=style?.sheet?.cssRules[0]
+    if(!style || !active || !(rule instanceof CSSStyleRule))return
+    style.dataset.mode=p.mode
+    rule.style.setProperty('--sww-strength',String(p.strength/100))
+    if(p.mode==='light'){
+      const period={rain:1.6,snow:5.4,fog:17,condensation:32}
+      rule.style.setProperty('--swn-panel-period',period[active]+'s')
+    }else rule.style.removeProperty('--swn-panel-period')
   }
   const anchor=new MutationObserver(schedule)
   function refresh(){
@@ -113,14 +94,11 @@ export function weather(p:Preference,failed:()=>void){
       anchor.disconnect()
       passages=root
       rail=bar
-      if(root)anchor.observe(root,{attributes:true,attributeFilter:['data-sw-next'],childList:true})
-      if(bar)anchor.observe(bar,{attributes:true,attributeFilter:['data-sw-next','class']})
+      if(root)anchor.observe(root,{attributes:true,attributeFilter:['data-sw-next','data-swn-immersive'],childList:true})
+      if(bar)anchor.observe(bar,{attributes:true,attributeFilter:['data-sw-next']})
     }
     const kind=bar?.hasAttribute('data-sw-next')?scene(root):undefined
-    if(active===kind){
-      layout()
-      return
-    }
+    if(active===kind)return
     clear()
     if(!kind)return
     active=kind
@@ -150,10 +128,9 @@ export function weather(p:Preference,failed:()=>void){
   }
   hooks.on(events,schedule)
   document.addEventListener('visibilitychange',pause,{signal})
-  window.addEventListener('resize',layout,{signal})
   window.addEventListener('pagehide',e=>{if(!e.persisted)dispose()},{signal})
   schedule()
-  return {dispose,get active(){return layer?active:undefined},update(next:Preference){
+  return {dispose,get active(){return style?active:undefined},update(next:Preference){
     p=next
     update()
     schedule()
