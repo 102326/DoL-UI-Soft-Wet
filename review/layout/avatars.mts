@@ -37,8 +37,13 @@ async function style(page:Page,value:'default'|'limbo'){
   const radio=form.locator(input+'[value='+value+']')
   const label=radio.locator('..')
   for(const target of [summary,label]){
-    const r=await target.boundingBox()
-    assert.ok(r && r.width>=44 && r.height>=44)
+    // CDP subtracts rounded screen coordinates. At 2.5x a 44 CSS px
+    // label below the fold came back as 43.999939. Read the box directly.
+    const size=await target.evaluate(n=>{
+      const {width,height}=n.getBoundingClientRect()
+      return {width,height}
+    })
+    assert.ok(await target.isVisible() && size.width>=44 && size.height>=44,JSON.stringify(size))
   }
   await label.tap()
   assert.ok(await radio.isChecked())
