@@ -81,6 +81,46 @@ function render(){
       ctx.fill()
     })
   }
+  // The side of the glass can be just 39 CSS pixels wide with the
+  // strongest part of its mask in the first 10. Give that strip a few
+  // legible drops and slanted highlights, leaving the reading area clear.
+  const afterRain=seed
+  for(const side of [0,1]){
+    for(let i=0;i<74;i++){
+      const inset=3+random()**1.4*42
+      const x=side?w-inset:inset,y=h*random()
+      const depth=random()**2,len=15+depth*78,width=1.4+depth*2.9
+      const tilt=.14+random()*.09,light=.5+random()*.48
+      repeat(x,y,()=>{
+        ctx.rotate(tilt)
+        const streak=ctx.createLinearGradient(0,-len,0,0)
+        streak.addColorStop(0,'rgba(144,195,240,0)')
+        streak.addColorStop(.74,'rgba(160,208,247,'+light*.56+')')
+        streak.addColorStop(1,'rgba(225,248,255,'+light+')')
+        ctx.fillStyle=streak
+        ctx.beginPath();ctx.moveTo(0,-len);ctx.lineTo(width*.5,-1)
+        ctx.quadraticCurveTo(0,width*.68,-width*.5,-1);ctx.fill()
+      })
+    }
+    for(let i=0;i<51;i++){
+      const r=1.6+random()**2*5.9
+      const inset=r+random()**1.5*31,x=side?w-inset:inset
+      const aspect=1.1+random()*.7,y=h*random()
+      repeat(x,y,()=>{
+        ctx.scale(1,aspect)
+        const glass=ctx.createLinearGradient(0,-r,0,r)
+        glass.addColorStop(0,'rgba(186,223,255,.65)')
+        glass.addColorStop(.42,'rgba(15,43,78,.83)')
+        glass.addColorStop(.74,'rgba(101,178,225,.55)')
+        glass.addColorStop(1,'rgba(223,245,255,.99)')
+        ctx.fillStyle=glass
+        ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill()
+        ctx.fillStyle='#e0f6ff'
+        ctx.beginPath();ctx.arc(-.28*r,-.38*r,r*.27,0,tau);ctx.fill()
+      })
+    }
+  }
+  seed=afterRain
   store('rain')
 
   cloud(47,[116,152,186])

@@ -61,6 +61,7 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
     }
     const a=await pixels(on),b=await pixels(off)
     const changed=rects.map(()=>[0,0])
+    const highlights=rects.map(()=>[0,0])
     let outside=0
     const extent=[a.width,a.height,0,0]
     for(let i=0;i<a.data.length;i+=4){
@@ -77,11 +78,19 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
       }
       const c=changed[hit]!,r=rects[hit]!,side=x<(r.left+r.right)/2?0:1
       c[side]=c[side]!+1
+      // Restrict the visibility check to the actual window rim. Count
+      // brighter rain flecks separately from very faint background haze.
+      const lit=highlights[hit]!
+      if(Math.min(x-r.left,r.right-x)<=18 && a.data[i+1]!-b.data[i+1]!>=18)
+        lit[side]=lit[side]!+1
     }
-    return {outside,changed,extent:outside?extent:undefined}
+    return {outside,changed,highlights,extent:outside?extent:undefined}
   },{on,off,rects})
   assert.equal(result.outside,0,JSON.stringify({rects,result}))
   assert.ok(result.changed.at(-1)!.every(n=>n>8),JSON.stringify({rects,result}))
+  // This fixture tests rain. Check the frontmost surface only, since
+  // opening a dialog dims everything behind it.
+  assert.ok(result.highlights.at(-1)!.every(n=>n>=30),'Rain nearly invisible '+JSON.stringify(result))
   console.log('Glass edge pixels',JSON.stringify(result))
 }
 
@@ -205,6 +214,9 @@ try{
   await p.evaluate(()=>{for(let i=0;i<100;i++)document.dispatchEvent(new Event(':onWeatherChange'))})
   await settle(p)
   assert.equal((await status()).loads,1)
+  await weatherSettings(p,'静态',60)
+  await checkGlass(bar,.192,false)
+  await comparePixels(p,[bar])
   await weatherSettings(p,'静态',90)
   assert.equal((await status()).animations,0)
   assert.equal((await status()).loads,1)
