@@ -91,13 +91,28 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     const v=game.State.variables
     const state=()=>[v.money,v.worn.head?.name,v.tryOn.tryingOn.head?.name,v.shopPage]
     const initial=state()
+    const jq=Reflect.get(window,'jQuery')
+    type Handler={handler:unknown}
+    const handlers=(node:Window|Element,type:'click'|'resize'):Handler[]=>jq._data(node,'events')?.[type]??[]
+    const items=[...n.querySelectorAll('.clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link')]
+    const targets=items.flatMap(row=>[row,row.querySelector('.clothing-name > a')!])
+    const unchanged=(get:()=>Handler[])=>{
+      const original=get().map(s=>s.handler)
+      return ()=>{
+        const current=get()
+        return original.length>0 && current.length===original.length && current.every((s,i)=>s.handler===original[i])
+      }
+    }
+    const clicks=targets.map(el=>unchanged(()=>handlers(el,'click')))
+    const pager=unchanged(()=>handlers(window,'resize').filter(s=>String(s.handler).includes('#shop-pagination')))
+    const stable=()=>pager() && targets.length>0 && targets.every((el,i)=>el.isConnected && clicks[i]!())
     let paints=0
     const watch=new MutationObserver(entries=>{
       for(const entry of entries)for(const node of entry.addedNodes)
         if(node instanceof HTMLElement && node.matches('.try-buttons'))paints++
     })
     watch.observe(n.querySelector('.clothing-details')!,{childList:true})
-    return {watch,read:()=>({
+    return {watch,stable,read:()=>({
       live:nodes.every(el=>el?.isConnected),safe:game.Macro.get('updateclotheslist').handler===renderer,
       unchanged:JSON.stringify(initial)===JSON.stringify(state()),paints
     })}
@@ -133,7 +148,8 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     await list.locator('[data-swn-fitting]').waitFor()
     const expected={live:true,safe:true,unchanged:true,paints:16}
     assert.deepEqual(await read(),expected)
-    report('Clothing Shop · 12 more selections, same rows, one detail each. Click to second animation frame median '+median+' ms')
+    assert.ok(await ledger.evaluate(l=>l.stable()),'row clicks or pagination listeners changed during selection')
+    report('Clothing Shop · 12 more selections, same rows, click and pagination handlers, one detail each. Click to second animation frame median '+median+' ms')
     const tab=(name:string)=>root.locator('#shopCategories .category-tab[title="'+name+'"]')
     for(const name of ['套装','上装','内衣套装']){
       await once(tab(name))
@@ -205,4 +221,55 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     await ledger.evaluate(l=>l.watch.disconnect())
     await ledger.dispose()
   }
+  if(!fixed){
+    await once(back)
+    await list.locator('[data-swn-fitting]').waitFor()
+    await checkNativeRoutes(list,entry)
+    report('Clothing Shop · an extra click subscriber ran once. Always return to shop reopened the department menu')
+  }
+}
+
+// In the disposable desktop profile, also cover changes that leave the
+// catalogue DOM intact. Neither case can use the local detail repaint.
+async function checkNativeRoutes(list:Locator,entry:Locator){
+  const row=list.locator(active).first()
+  const trial=list.locator('.clothing-details > .try-buttons')
+  const back=list.locator(':scope > .button-back-to-shop')
+  const probe=await row.evaluateHandle(el=>{
+    let calls=0
+    const target=Reflect.get(window,'jQuery')(el)
+    const listener=()=>{calls++}
+    target.on('click.catalogAudit',listener)
+    return {read:()=>[calls,el.isConnected],clear:()=>{target.off('click.catalogAudit',listener)}}
+  })
+  try{
+    await once(row)
+    await trial.waitFor()
+    assert.deepEqual(await probe.evaluate(p=>p.read()),[1,false])
+  }finally{
+    await probe.evaluate(p=>p.clear())
+    await probe.dispose()
+  }
+  await once(back)
+  await trial.waitFor({state:'hidden'})
+  await once(list.locator('.clothingshop-options-button'))
+  const options=list.locator('#shop-options')
+  const field=options.locator('input[type=checkbox][id$="alwaysbacktoshopbutton"]')
+  assert.equal(await field.isChecked(),false)
+  await once(field)
+  await once(options.locator('#options-buttons .button-apply'))
+  await options.waitFor({state:'hidden'})
+  assert.equal(await list.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.shopDefaults.alwaysBackToShopButton),true)
+  await settle(list.page())
+  const before=await row.elementHandle()
+  try{
+    await once(row)
+    await trial.waitFor()
+    assert.equal(await before!.evaluate(el=>el.isConnected),false)
+  }finally{await before?.dispose()}
+  assert.match(await back.innerText(),/返回到商店/)
+  await once(back)
+  await entry.waitFor()
+  assert.equal(await list.page().locator('#clothes-list,#passages .error').count(),0)
+  assert.equal(await entry.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.money),500)
 }
