@@ -15,8 +15,10 @@ const settle=(p:Page)=>p.waitForTimeout(420)
 export async function checkHubTop(p:Page){
   const labels='#gameVersionDisplay,#CE-cheatExtended-version'
   const clip=await p.locator(labels).evaluateAll(nodes=>{
-    const area=document.querySelector('#passages[data-swc-hub=modloader] #customOverlayContainer')!
-    const x=Math.ceil(area.getBoundingClientRect().left)
+    const area=document.querySelector('#passages[data-sw-next] #customOverlayContainer:has(> #customOverlay[data-overlay=modloader])')!
+    // The native narrow log starts to the left of its desktop-sized holder.
+    const panel=area.querySelector('#customOverlay')!
+    const x=Math.max(0,Math.ceil(Math.min(area.getBoundingClientRect().left,panel.getBoundingClientRect().left)))
     const boxes=nodes.map(n=>n.getBoundingClientRect())
     if(boxes.length!==2 || boxes.some(r=>r.width<=0 || r.height<=0 || r.right<=x))throw Error('Expected both version labels')
     return {x,y:0,width:innerWidth-x,height:Math.ceil(Math.max(...boxes.map(r=>r.bottom)))+3}
@@ -24,6 +26,34 @@ export async function checkHubTop(p:Page){
   const actual=await p.screenshot({clip})
   const masked=await p.screenshot({clip,style:'#gameVersionDisplay,#CE-cheatExtended-version{visibility:hidden!important}'})
   assert.ok(actual.equals(masked),'Version text crosses ModHub header at '+JSON.stringify(clip))
+}
+
+// In the pinned mixed profile a fresh title can present ModHub's native
+// loader diagnostics without a click. Painting the header must not claim
+// the entry's back/focus route. Dismiss only this recognised log.
+export async function checkStartupLog(p:Page){
+  const root=p.locator('#passage-start #customOverlay[data-overlay=modloader]:visible')
+  const logs=root.locator('.modhub-log-row').first()
+  // Automatic opening depends on upstream diagnostics and timing. Exercise
+  // the very same no-click entry if startup did not produce an error.
+  await settle(p)
+  const automatic=await logs.count()>0
+  if(!automatic){
+    assert.equal(await p.locator('#customOverlay:visible,#ui-overlay.open').count(),0)
+    assert.ok(await p.evaluate(()=>Reflect.get(window,'modHubOpenManager')('加载日志',{scrollToError:true})))
+  }
+  await logs.waitFor({state:'attached'})
+  for(const size of [desktop,narrow]){
+    await p.setViewportSize(size)
+    await settle(p)
+    assert.equal(await p.locator('#passages[data-swc-hub]').count(),0)
+    await checkHubTop(p)
+  }
+  await p.setViewportSize(desktop)
+  await settle(p)
+  await tap(root.locator('button.customOverlayClose'))
+  await root.waitFor({state:'hidden'})
+  return automatic?'automatic startup log':'native log without entry click'
 }
 
 async function hub(p:Page,c:Colors){

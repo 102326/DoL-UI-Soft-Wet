@@ -33,6 +33,7 @@ import { checkModHubImport } from './review/layout/modhub-import.mts'
 import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkPlayAppearance } from './review/layout/visual-play.mts'
 import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
+import { checkStartupLog } from './review/layout/visual-management.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -930,7 +931,13 @@ try{
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
-    else if(partnerAppearance)await checkPartnerAppearance(p,check,[540,640,900])
+    else if(partnerAppearance){
+      await checkPartnerAppearance(p,check,[540,640,900])
+      await freshTab()
+      await start(all,false)
+      const log=await checkStartupLog(p)
+      check('ModHub · '+log+' masks both version labels at 1280 and 320 px, native close retained')
+    }
     else await checkPlayAppearance(p,check)
   }
   else if(firstTest)await adaptersFirst()
