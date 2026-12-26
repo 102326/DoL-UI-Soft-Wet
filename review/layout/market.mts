@@ -2,7 +2,42 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {enterStore} from './native-clothes.mts'
 import {selectHint} from './shop-hints.mts'
-import {settle} from './desk-settings.mts'
+import {settings,settle} from './desk-settings.mts'
+
+// A native select can clip its value even with scrollWidth === clientWidth.
+// Keep room for the widest option and the arrow at the largest action size.
+async function checkNarrowShop(p:Page){
+  await settings(p,150,140)
+  await p.setViewportSize({width:320,height:568})
+  await settle(p)
+  if(!await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+  await p.locator('#ui-bar.stowed').waitFor({state:'attached'})
+  await settle(p)
+  const list=p.locator('#clothes-list[data-swn-shop=browse]')
+  const selector=list.getByRole('combobox',{name:'本页筛选'})
+  const bounds=await list.evaluate(async n=>{
+    await document.fonts.ready
+    const back=n.querySelector('.button-back-to-shop > a')!
+    const tools=n.querySelector('[data-swn-shop-tools]')!
+    const select=tools.querySelector('select')!,button=tools.querySelector('button')!
+    const style=getComputedStyle(select),ctx=document.createElement('canvas').getContext('2d')!
+    ctx.font=style.font
+    const widest=Math.max(...Array.from(select.options,o=>ctx.measureText(o.text).width))
+    const width=select.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)
+    const a=select.getBoundingClientRect(),b=button.getBoundingClientRect()
+    return {font:parseFloat(style.fontSize),room:width-widest,lines:back.getBoundingClientRect().height/parseFloat(getComputedStyle(back).lineHeight),
+      fits:a.height>=44&&b.height>=44&&a.right<=b.left&&b.right<=innerWidth&&a.top<b.bottom&&a.bottom>b.top,
+      spill:Math.max(button.scrollHeight-button.clientHeight,button.scrollWidth-button.clientWidth,document.documentElement.scrollWidth-innerWidth)}
+  })
+  assert.ok(bounds.font>=22&&bounds.room>=16&&bounds.lines<=2.05&&bounds.fits&&bounds.spill<=1,JSON.stringify(bounds))
+  await selector.selectOption('integrity')
+  await settle(p)
+  assert.equal(await selector.inputValue(),'integrity')
+  const restore=list.getByRole('button',{name:'原始布局'})
+  await restore.tap()
+  await list.waitFor({state:'detached'})
+  await p.locator('#clothes-list > .optionsBar').waitFor()
+}
 
 export async function checkShopTools(p:Page,report:(s:string)=>void){
   await enterStore(p,'title')
@@ -127,6 +162,12 @@ export async function checkShopTools(p:Page,report:(s:string)=>void){
       assert.equal(await values(),prior)
       report((hover?'Mouse':'Tap')+' on original trait · one selection, no obsolete popup or handler, other resize subscriber retained')
     }
+    await visit()
+    await enter()
+    const original=await values()
+    await checkNarrowShop(p)
+    assert.equal(await values(),original)
+    report('Shop · 320px, 150% text and 140% actions. Full filter values, two-line return and original layout')
   }finally{
     await counters.evaluate(c=>c.end())
     await counters.dispose()

@@ -11,6 +11,7 @@ npm run test:loader -- --isolated-adult-test --layout
 npm run test:loader -- --isolated-adult-test --visual-rooms
 npm run test:loader -- --isolated-adult-test --visual-glass
 npm run test:loader -- --isolated-adult-test --visual-play
+npm run test:loader -- --isolated-adult-test --market
 npm run test:loader -- --isolated-adult-test --visual-journey
 npm run test:loader -- --isolated-adult-test --visual-partners
 npm run test:loader -- --isolated-adult-test --retention-control
@@ -21,6 +22,7 @@ npm run test:loader -- --isolated-adult-test --stability
 - `--appearance` 检查十条状态的颜色和高度、收栏提示的九点命中、竖屏抽屉及紧凑模式。在 320 × 505 视口将收栏图标滚至末端，核对最后一个图标和提示。先把鼠标移到正文，再触摸图标边缘，确认旧指针位置不会带走提示。移动鼠标后，检查触摸标记已清除，原生悬停仍生效。末尾只在临时进度中构造高数值和关闭说明的样本，不保存。实测外观另看平板系统截图，WebView 的局部截取可能漏掉背景模糊。
 - `--visual` 从开局进入存档、日志等七个原生窗口，缩到 320 像素宽，检查窗口底边与原生版本行的间距。`--visual-play` 的横滑还核对手势起点是否落在页签条上、滚动方向和实际移动距离。
 - `--layout` 和 `npm run test:desk` 在收栏和展开时短暂隐藏侧栏再恢复。核对遮罩、按钮点击次数、立绘及原始 `window.error`。平板另测游戏原生加载遮罩和返回标题。
+- `--market` 核对服装店筛选、进店默认类型和原生操作。末尾在 320 像素宽、正文 150%、按钮 140% 下核对返回链接不超过两行，按最长选项和下拉箭头检查可用宽度。选择「耐久 ≥ 100」后点「原始布局」，核对游戏筛选、金额和穿戴状态。
 - `--visual-rooms` 区分自定义开局、游戏内设置和镜子。另查状态条对比度、单选项圆点与首行对齐、遇敌率读数和分组开关。`--visual-glass` 只在截图时隐藏字形，在可见的文字区域读取合成后背景，按文字颜色计算最小对比度。低于 4.5 时报告背景、主题、档位和文本。只对采样到的可用文字负责。
 - `--visual-journey` 从空档进卧室。先定位购物中心，经原入口到服装店，依次点图标、名称、按回车、点卡片，再连续选 12 次头饰。核对同一批商品节点、原点击及分页回调、位置、页码、试穿、余额和详情更新次数。记录点击到第二次动画帧回调的中位数，耗时只供同条件下比较。再测套装与单件切换、长分页、外来控件和退出美化。Windows 另在临时环境中加一个点击处理函数，确认只执行一次，并从游戏选项开启始终返回商店，实点返回至分类入口。
 - 同一趟回到卧室进厨房。先检查未学烹饪时的入口，随后只给临时进度添加三项食谱知识，在 1280、601、390、320 像素宽下检查选项、详情与关闭，实际制作一次面包。最后经卧室、街道进入新手初战。在游戏菜单中切换四种操作方式，各检查一轮首屏定位、六组安排、改选、撤回和单次提交。测试战斗房间和这条教学路径分别验收。

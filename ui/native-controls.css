@@ -81,6 +81,10 @@
   }
   &:is(#wardrobeList > button) {min-width:44px;margin:4px 0}
   &:is(.outfitContainer > button) {min-width:0;padding-inline:6px}
+  &:is([data-swn-shop-tools] > button) {
+    min-width:min(100%,calc(2em + 16px));height:auto;
+    padding:3px 6px;line-height:1.25;text-wrap:balance
+  }
   &:is(#overlayTabs > *) {padding-inline:9px}
   &:is(.settings-intro > input[type=button],#customOverlayContent > input[type=button]) {margin-block:4px}
   &:is(#saveList button) {min-width:44px;padding-inline:7px}

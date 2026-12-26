@@ -85,10 +85,12 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:is(:focus-within,[
   &[data-swn-shop=split] > .optionsBar > .searchGroup {order:2}
   & > .optionsBar > [data-swn-shop-tools] {
     display:flex;gap:5px;align-items:center;flex:0 0 auto;max-width:100%;flex-wrap:wrap;
-    & > select {flex:1;min-width:90px;max-width:10em;padding-inline:5px}
+    /* Keep the intrinsic width of the longest option. The native menu
+       clips text silently, whereas the adjacent action can wrap. */
+    & > select {flex:none;max-width:100%;align-self:stretch;height:auto}
     & > span {color:var(--swn-secondary);font:500 .875rem/1.4 var(--swn-control-font)}
     & > span:empty {display:none}
-    & > button {padding-inline:6px;flex:none}
+    & > button {flex:1 1 0}
     & > span:not(:empty) {order:2}
   }
   & > #shop-list-pages .clothing-shop-page {gap:7px;align-content:start}
@@ -283,6 +285,11 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:is(:focus-within,[
       & > .button-back-to-shop {min-width:0;line-height:1.3;gap:5px}
       & > .button-back-to-shop::before {flex:none}
       & > .button-back-to-shop > a {min-width:0}
+    }
+    @media (max-width:360px) {
+      /* The numbered link needs the whole space beside the three icons. */
+      & > .button-back-to-shop {max-width:calc(100% - 150px)}
+      & > .button-back-to-shop::before {display:none}
     }
   }
 
