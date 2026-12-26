@@ -25,11 +25,14 @@ export async function checkPartTargets(p:Page){
     const midpoint=parseFloat(s.left)+parseFloat(s.marginLeft)+parseFloat(s.width)/2
     const summary=document.querySelector('#clotheson')!
     const frame=document.querySelector('#ui-bar')!
-    const aux=document.querySelector('[data-swn-more],#wardrobeList[data-swn-aux]')
+    const aux=[...document.querySelectorAll('[data-swn-more],#wardrobeList[data-swn-aux]')]
     return {names,blocked,mode:frame.getAttribute('data-swn-overview'),height:summary.clientHeight,
       compact:summary.textContent.trim().length>15 || summary.clientHeight<=parseFloat(getComputedStyle(summary).lineHeight)+22,
       centered:getComputedStyle(selected).justifyContent==='center' && parseFloat(s.width)>0 && Math.abs(midpoint-selected.clientWidth/2)<=1,
-      outside:!aux || !aux.getClientRects().length || aux.getBoundingClientRect().top>=rect.bottom-1,
+      outside:aux.every(n=>{
+        const r=n.getBoundingClientRect()
+        return !r.height || r.bottom<=rect.top+1 || r.top>=rect.bottom-1 || r.left>=rect.right-1 || r.right<=rect.left+1
+      }),
       clear:!frame.matches('.stowed[data-swn-fitting]') || getComputedStyle(frame).backgroundColor==='rgba(0, 0, 0, 0)'}
   })
   assert.equal(sample.names.length,11,JSON.stringify(sample))

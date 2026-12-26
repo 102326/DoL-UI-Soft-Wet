@@ -9,6 +9,13 @@ export const partName=(s:string)=>Object.hasOwn(labels,s)?labels[s]!:s
 const colors:Record<string,string>={white:'白色',black:'黑色',red:'红色',blue:'蓝色',green:'绿色',grey:'灰色',
   gray:'灰色',pink:'粉色',purple:'紫色',orange:'橙色',brown:'棕色',yellow:'黄色',gold:'金色',silver:'银色',
   'light blue':'浅蓝色','dark blue':'深蓝色',denim:'牛仔蓝','pale white':'浅白色',tan:'浅棕色',teal:'青色',navy:'藏青色',wine:'酒红色',custom:'自定义'}
+const swatches:Record<string,string>={
+  white:'#f5f6fc',black:'#16181d',red:'#d84951',blue:'#5c91e5',green:'#55a877',grey:'#90949f',gray:'#90949f',
+  pink:'#f5a2c6',purple:'#ad80d0',orange:'#ef9142',brown:'#916544',yellow:'#f2d567',gold:'#d9b454',
+  silver:'#c0c9d4','light blue':'#9cd2f8','dark blue':'#274582',denim:'#4777a8','pale white':'#e2e2dd',
+  tan:'#c09b71',teal:'#2c969d',navy:'#293661',wine:'#9c3349'
+}
+export const swatch=(name:string)=>Object.hasOwn(swatches,name)?swatches[name]:undefined
 const categories:Record<string,string>={school:'校服',normal:'日常',formal:'正式',business:'商务',
   swim:'泳装',athletic:'运动',sleep:'睡衣',event:'活动',dance:'舞蹈',costume:'扮装',rainproof:'防雨',
   bellyShow:'露腹',constricting:'贴身',hatshade:'遮阳',glasses:'眼镜',mask:'面罩',face_covering:'遮面',

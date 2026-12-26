@@ -77,7 +77,7 @@ export async function heldItem(page:Page,next:boolean){
   // one-tap route back to the original list.
   const rack=page.locator('[data-swn-inventory]')
   if(next && await rack.count())
-    await page.locator('.swn-shelf-head').getByText('原生清单',{exact:true}).click()
+    await page.locator('[data-swn-more] summary').click()
   const list=page.locator('#wardrobeList')
   const link=(text:RegExp)=>list.locator('a').filter({hasText:text})
   async function state(side:'none'|'left'|'right'){

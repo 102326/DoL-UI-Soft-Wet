@@ -42,7 +42,8 @@ async function wardrobe(p:Page,change=false){
   await p.locator('[data-swn-inventory] .swn-rack').waitFor()
   await rows.first().waitFor({state:'attached'})
   assert.ok(await rows.count()>=14)
-  assert.equal(await p.locator('[data-swn-inventory] .swn-rack [data-piece]:visible').count(),12)
+  const wide=await p.evaluate(()=>matchMedia('(min-width:960px) and (min-height:700px)').matches)
+  assert.equal(await p.locator('[data-swn-inventory] .swn-rack [data-piece]:visible').count(),wide?14:12)
   if(change){
     await once(p.locator('[data-swn-inventory] article').filter({hasText:'校服衬衫'}).getByRole('button',{name:'穿上'}))
     assert.equal((await inventory(p)).worn,'school shirt')

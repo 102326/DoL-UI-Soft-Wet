@@ -121,9 +121,9 @@ export async function checkSheetOwnership(page:Page,url:string){
   }
 
   // A retired wardrobe control must not create a new sheet or revive a layout.
-  for(const label of ['套装详情','原始布局','分栏布局']){
+  for(const label of ['套装详情','切换原版','分栏布局']){
     await page.goto(url+'?wardrobe')
-    if(label==='分栏布局')await page.getByRole('button',{name:'原始布局',exact:true}).tap()
+    if(label==='分栏布局')await page.getByRole('button',{name:'切换原版',exact:true}).tap()
     const button=page.getByRole('button',{name:label,exact:true})
     await button.evaluate(n=>n.addEventListener('click',()=>{
       document.dispatchEvent(new Event(':passageinit'))

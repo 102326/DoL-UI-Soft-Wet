@@ -1,4 +1,5 @@
-#passages[data-sw-next][data-swn-window=saves] #customOverlayContent > #saveList {
+#passages[data-sw-next][data-swn-window=saves] #customOverlay[data-overlay=saves] > #customOverlayContent > #saveList {
+  & > #saves-export-reminder:has(~ [data-swn-saves]) {padding-inline:0;margin-inline:0;text-indent:0}
   & > #saves-list-container[data-swn-slots],& > ul.buttons > li > button[data-swn-clear=hidden] {display:none}
   & > [data-swn-saves] {
     font:400 1rem/1.45 var(--swn-control-font);color:var(--swn-text);text-align:left;
@@ -13,7 +14,20 @@
       color:var(--swn-accent);border-color:var(--swn-emphasis)
     }
     & input {flex:1 1 155px;user-select:text}
-    & select {flex:0 1 auto}
+    & .swn-time-filter {
+      display:grid;place-items:center end;max-width:100%;min-width:0;
+      &::after {
+        content:'';pointer-events:none;grid-area:1/1;width:6px;height:6px;margin:0 16px 4px 0;
+        border:solid var(--swn-secondary);border-width:0 2px 2px 0;rotate:45deg
+      }
+      & > select[aria-label] {
+        grid-area:1/1;appearance:none;cursor:pointer
+      }
+      @media(forced-colors:active) {
+        & > select[aria-label] {appearance:auto}
+        &::after {display:none}
+      }
+    }
     & h3 {display:flex;align-items:center;gap:8px;font:600 1.03rem/1.4 var(--swn-control-font);margin:14px 0 6px}
     & :is(small,time,.swn-info) {font-size:.91rem;color:var(--swn-secondary);font-weight:400}
     & .swn-info:not(:empty) {color:var(--swn-accent);margin:6px auto}
@@ -23,7 +37,10 @@
       margin:0 0 6px;background:var(--swn-raised);float:none;
       &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
       &.latest {border-color:var(--swn-emphasis);background:var(--swn-current)}
-      &.empty {box-sizing:border-box;min-height:44px;padding-block:4px}
+      &.empty {
+        box-sizing:border-box;min-height:44px;padding-block:2px;
+        background:var(--swn-fill-subtle);border-style:dashed;
+      }
       &.empty .swn-slot-line span {color:var(--swn-secondary)}
       &:not(.expanded) .swn-slot-text {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     }
@@ -31,7 +48,15 @@
     & .swn-slot-line b {color:var(--swn-accent);font-size:.83rem}
     & .swn-slot-line strong {letter-spacing:.02em;min-width:1.8em;font-variant-numeric:tabular-nums}
     & .swn-slot-text {font-size:.94rem}
-    & .swn-slot-actions {justify-content:flex-end}
+    @container (min-width:36rem){
+      & .swn-slot-deck {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;
+        & > * {grid-column:1/-1;min-width:0}
+        & > article.empty {grid-column:span 1}
+        & > button {justify-self:start}
+      }
+    }
+    & .swn-slot-actions {justify-content:flex-end;gap:8px}
     & .swn-slot-actions:empty {display:none}
     & button.swn-read {margin-inline-end:6px}
     & .swn-slot-extra {grid-column:1/-1;justify-content:flex-end;border-top:1px solid var(--swn-stroke);padding-top:5px}
@@ -39,7 +64,7 @@
     & .swn-slot-diff > div {padding:7px;background:var(--swn-well);border-radius:8px}
     & .swn-slot-diff strong {color:var(--swn-accent)}
     & footer {grid-column:1/-1;justify-content:space-between}
-    @container (max-width:36rem){
+    @container (width < 36rem){
       & article:not(.empty) {grid-template-columns:minmax(0,1fr)}
       & .swn-slot-actions {justify-content:flex-start}
       & button.swn-read {margin-inline-end:auto}

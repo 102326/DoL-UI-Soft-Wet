@@ -1,6 +1,33 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {inventory,makeInventory,once,saveCycle} from './save-cycle.mts'
+import {contrast,one} from './visual-style.mts'
+
+export async function checkSlotLayout(p:Page){
+  const cards=p.locator('[data-swn-saves]')
+  const top=cards.locator('article[data-slot="1"]')
+  const read=await one(top.locator('.swn-read'))
+  const replace=await one(top.locator('.swn-replace'))
+  const more=await one(top.locator('.swn-slot-more'))
+  contrast(read)
+  contrast(replace)
+  assert.notEqual(read.fill,replace.fill)
+  assert.equal(more.fill,'00000000')
+  assert.ok([read,replace,more].every(s=>s.width>=44 && s.height>=44 && s.overflow<=1))
+  const layout=await cards.evaluate(n=>{
+    const r=n.getBoundingClientRect()
+    const notice=n.parentElement!.querySelector<HTMLElement>('#saves-export-reminder')!
+    const indent=notice.getBoundingClientRect().left+parseFloat(getComputedStyle(notice).paddingLeft)-r.left
+    const empty=[...n.querySelectorAll('article.empty:not([data-slot="0"])')].map(a=>a.getBoundingClientRect())
+    const select=n.querySelector('select')!
+    const pad=parseFloat(getComputedStyle(select).paddingRight)
+    const paired=empty[0]!.right<empty[1]!.left && Math.abs(empty[0]!.top-empty[1]!.top)<1
+    return {indent,pad,paired,wide:r.width>=36*parseFloat(getComputedStyle(document.documentElement).fontSize),
+      overflow:n.scrollWidth-n.clientWidth}
+  })
+  assert.ok(Math.abs(layout.indent)<=1 && layout.pad>=30 && layout.overflow<=1 && layout.wide===layout.paired,JSON.stringify(layout))
+  return layout
+}
 
 // A single WebView can continue with its own verified slot. The owner,
 // timestamp and write observer stay live until the caller has finished.
@@ -37,6 +64,7 @@ export async function checkSaveCards(p:Page,report:(s:string)=>void,
     assert.deepEqual(await cards.locator('h3').allTextContents(),['自动存档','手动存档第 1 页'])
     assert.equal(await raw.isVisible(),false)
     assert.equal(await panel.locator('.saves-clear').isVisible(),false)
+    report('Save card actions and empty slots '+JSON.stringify(await checkSlotLayout(p)))
     await search.fill('卧室')
     assert.equal(await cards.locator('article').count(),1)
     await search.fill('不存在的地名')
@@ -67,6 +95,7 @@ export async function checkSaveCards(p:Page,report:(s:string)=>void,
     await first.locator('.swn-replace').waitFor()
     assert.ok(await first.evaluate(n=>n.matches(':focus')))
     await p.setViewportSize({width:320,height:520})
+    await checkSlotLayout(p)
     await first.locator('.swn-replace').tap()
     const diff=first.locator('.swn-slot-diff')
     await diff.waitFor()

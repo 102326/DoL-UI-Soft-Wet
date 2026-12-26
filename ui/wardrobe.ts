@@ -183,7 +183,8 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
     shelf=wardrobeShelf(view,tools)
-    mode.textContent='原始布局'
+    mode.textContent='切换原版'
+    mode.dataset.swnOriginal=''
     release=()=>{
       resize.disconnect()
       shelf?.dispose()
@@ -195,6 +196,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       restore()
       delete body.dataset.swnWardrobe
       mode.textContent='分栏布局'
+      delete mode.dataset.swnOriginal
       release=undefined
     }
   }

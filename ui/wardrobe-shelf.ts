@@ -6,6 +6,7 @@ type Area={body:HTMLElement;parts:HTMLElement;list:HTMLElement}
 export interface Shelf extends Closet {
   recent:ReadonlySet<number>
   available:ReadonlySet<number>
+  icons:ReadonlyMap<number,{src:string;filter:string}>
   parts:ReadonlySet<string>
   takeOff:boolean
   pending:boolean
@@ -74,6 +75,22 @@ function active(area:Area,view:Closet){
   return {matches,groups,capacity}
 }
 
+// Copy only the resolved raster and colour filter of the exact native
+// row. A cross-part search, duplicate name or external URL gets a glyph.
+function rowIcons(links:Map<number,Link>){
+  const icons=new Map<number,{src:string;filter:string}>()
+  for(const [id,link] of links){
+    const icon=link.parentElement?.querySelector<HTMLImageElement>(':scope > img.icon')
+    if(!icon || !id)continue
+    const src=icon.currentSrc || icon.src
+    if(!/^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(src) && !src.startsWith('blob:'))continue
+    const style=getComputedStyle(icon).filter
+    const filter=/^(?:(?:brightness|saturate|contrast|hue-rotate|grayscale|sepia|invert)\([-+.\d%]+(?:deg)?\)\s*)+$/.test(style)?style:'none'
+    icons.set(id,{src,filter})
+  }
+  return icons
+}
+
 function samePiece(a:Piece|undefined,b:Piece|undefined){
   return a?.id===b?.id && a?.name===b?.name && a?.title===b?.title && a?.color===b?.color &&
     a?.integrity===b?.integrity && a?.warmth===b?.warmth && a?.reveal===b?.reveal && a?.set===b?.set
@@ -89,14 +106,22 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   const pane=document.createElement('section')
   pane.dataset.swnInventory=''
   pane.setAttribute('aria-label','紧凑衣柜')
-  const restore=document.createElement('button')
-  restore.type='button'
-  restore.textContent='紧凑清单'
-  restore.hidden=true
+  // The list is replaced in place by the game and has to remain a direct
+  // child. Let a disclosure control it by id without reparenting it.
+  const more=document.createElement('details')
+  more.dataset.swnMore=''
+  const summary=document.createElement('summary')
+  summary.setAttribute('aria-controls','wardrobeList')
+  summary.textContent='整理模式'
+  summary.title='展开原生操作与扩展'
+  more.append(summary)
   const marked=new Set<HTMLElement>()
   let app:ReturnType<typeof createApp>|undefined
   function unmark(){
-    for(const row of marked)row.removeAttribute('data-swn-listed')
+    for(const row of marked){
+      row.removeAttribute('data-swn-listed')
+      row.removeAttribute('data-swn-source')
+    }
     marked.clear()
     delete area.list.dataset.swnAux
     delete area.parts.dataset.swnDividers
@@ -109,14 +134,13 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     targets=undefined
     pending=undefined
     pane.remove()
-    restore.hidden=!original
-    if(original)tools.insertBefore(restore,tools.lastElementChild)
-    else restore.remove()
+    if(!original)more.remove()
   }
   function raw(){
     original=true
+    more.open=true
     hide()
-    restore.focus({preventScroll:true})
+    summary.focus({preventScroll:true})
     area.list.scrollIntoView({block:'nearest',behavior:'instant'})
   }
   function read(){
@@ -152,7 +176,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       if(stopped || original)return
       const records=changes.takeRecords()
       if(!link.isConnected || to || records.length)sync()
-      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待原生清单更新，也可切换到原生清单。'}
+      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待清单更新，也可展开整理模式。'}
     }finally{
       if(row && marked.has(row) && row.isConnected)row.dataset.swnListed=''
     }
@@ -182,7 +206,8 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     targets=live
     for(const link of live.matches.values()){
       const row=link.parentElement!
-      if(row.hasAttribute('data-swn-listed'))continue
+      if(row.hasAttribute('data-swn-listed') || row.hasAttribute('data-swn-source'))continue
+      row.dataset.swnSource=''
       marked.add(row)
       row.dataset.swnListed=''
     }
@@ -191,11 +216,11 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       node instanceof HTMLAnchorElement && node.matches('a[id^=dynamic-]') && !node.closest(foreign)))
       area.parts.dataset.swnDividers=''
     snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
-      available:new Set(live.matches.keys()),parts:new Set(live.groups.keys()),
+      available:new Set(live.matches.keys()),icons:rowIcons(live.matches),parts:new Set(live.groups.keys()),
       takeOff:live.matches.has(0),pending:false,notice}
     if(!pane.isConnected || pane.nextElementSibling!==area.list)area.list.before(pane)
     if(!app){
-      restore.remove()
+      tools.insertBefore(more,tools.lastElementChild)
       app=createApp({render:()=>h(WardrobeShelf,{view:snapshot.value!,activate,original:raw})})
       app.mount(pane)
     }
@@ -205,15 +230,16 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     changes.disconnect()
     for(const group of [area.list,area.parts])changes.observe(group,{
       subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['class','id','disabled','hidden','aria-hidden','aria-disabled','data-sf-owner','data-sw-owner']
+      attributeFilter:['class','id','src','disabled','hidden','aria-hidden','aria-disabled','data-sf-owner','data-sw-owner']
     })
     sync()
   }
-  restore.onclick=()=>{
+  more.ontoggle=()=>{
+    if(stopped || !more.isConnected || more.open===original)return
+    if(more.open)return raw()
     original=false
-    restore.remove()
     sync()
-    pane.querySelector<HTMLElement>('input[type=search]')?.focus({preventScroll:true})
+    if(more.isConnected)summary.focus({preventScroll:true})
   }
   function changed(e:Event){if(e.target instanceof Node && area.list.contains(e.target))sync()}
   area.body.addEventListener('change',changed)
@@ -224,7 +250,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     area.body.removeEventListener('change',changed)
     hide()
     recent.clear()
-    restore.onclick=null
-    restore.remove()
+    more.ontoggle=null
+    more.remove()
   }}
 }

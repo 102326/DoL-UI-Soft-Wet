@@ -67,7 +67,7 @@
 }
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=compact] {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:8px 12px;
-  & > #clotheson {grid-column:1/-1;padding:7px 10px}
+  & > #clotheson {grid-column:1/-1;padding:7px 10px;max-height:calc(2lh + 16px)}
   & > #wardrobeLinks {grid-column:1/-1}
   & > #wardrobeList {grid-column:1/-1;grid-row:auto;max-height:clamp(160px,40dvh,420px)}
 }

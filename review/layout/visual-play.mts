@@ -170,7 +170,13 @@ async function details(p:Page,c:Colors){
 }
 
 async function wardrobe(p:Page,c:Colors){
-  await controls(p.locator('[data-swn-wardrobe-tools] > button'),c)
+  const tools=p.locator('[data-swn-wardrobe-tools]')
+  await controls(tools.locator('button:not([data-swn-original])'),c)
+  const weak=await one(tools.locator('button[data-swn-original]'))
+  assert.ok(weak.height>=44 && weak.fill==='00000000',JSON.stringify(weak))
+  const disclosure=tools.locator('[data-swn-more] summary')
+  await tap(disclosure)
+  await p.locator('[data-swn-inventory]').waitFor({state:'detached'})
   await controls(p.locator('#listoutfits > .outfitContainer > button'),c)
   await controls(p.locator('#wardrobeList > #textbox-deadwoodrebloomswardrobe-search + button'),c)
   field(await one(p.locator('#textbox-deadwoodrebloomswardrobe-search')),c.well)
@@ -182,6 +188,9 @@ async function wardrobe(p:Page,c:Colors){
   assert.equal(selected.fill,c.selected)
   assert.equal(selected.color,c.ink)
   assert.match(selected.shadow,/inset/)
+  await fits(p)
+  await tap(disclosure)
+  await p.locator('[data-swn-inventory]').waitFor()
   await fits(p)
 }
 

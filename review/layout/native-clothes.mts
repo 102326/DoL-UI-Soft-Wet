@@ -148,7 +148,7 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   assert.ok(await upper.evaluate(n=>n.matches('.selected:focus')),'category focus after native redraw')
   // Keep the original 1.0 list scroller and native focus checks. The new
   // compact projection has its own per-frame and dispatch assertions.
-  await page.locator('[data-swn-inventory]').getByRole('button',{name:'原生清单',exact:true}).first().click()
+  await page.locator('[data-swn-more] summary').click()
   await page.locator('[data-swn-inventory]').waitFor({state:'detached'})
   const shirt=page.locator('#wardrobeList .wardrobeItem a').filter({hasText:/^\s*校服衬衫\s*$/})
   await scrollToShirt(page,shirt)

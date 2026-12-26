@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import {computed,nextTick,reactive,ref,shallowRef,watch} from 'vue'
-import {categoryName,choosePieces,colorName,partName,type Filter,type Piece} from './wardrobe-index'
+import {categoryName,choosePieces,colorName,partName,swatch,type Filter,type Piece} from './wardrobe-index'
 import type {Shelf} from './wardrobe-shelf'
 
 const props=defineProps<{view:Shelf;activate:(id:number)=>void;original:()=>void}>()
 const filter=reactive<Filter>({search:'',all:false,color:'',category:'',order:'recent',reverse:false})
 const page=ref(0)
-const pageSize=12
+// Keep the same page boundaries during a fold, keyboard or rotation.
+const pageSize=matchMedia('(min-width:960px) and (min-height:700px)').matches?18:12
+const filtersOpen=ref(false)
+const filtered=computed(()=>!!filter.color || !!filter.category || filter.order!=='recent')
 const rack=ref<HTMLElement>()
 const pin=shallowRef<Piece>(),compare=shallowRef<Piece>()
 const caption=computed(()=>partName(props.view.slot))
@@ -38,6 +41,16 @@ function home(){
 function reset(){
   filter.search=filter.color=filter.category=''
   filter.all=false
+  filter.order='recent'
+  filter.reverse=false
+}
+function compareTo(item:Piece){
+  if(!pin.value)mark(item)
+  else if(pin.value.id===item.id)mark()
+  else compare.value=item
+}
+function compareLabel(item:Piece){
+  return !pin.value?'固定 A':pin.value.id===item.id?'取消固定 A':'对比 B'
 }
 watch(filter,()=>{page.value=0;home()})
 watch(()=>props.view.slot,()=>{page.value=0;filter.all=false;home()})
@@ -45,7 +58,7 @@ watch(last,n=>{page.value=Math.min(page.value,n)})
 watch(page,home)
 function action(item:Piece){
   if(item.slot!==props.view.slot)return props.view.parts.has(item.slot)?'转到部位':'查看原生'
-  return props.view.available.has(item.id)?'穿上':'原生清单'
+  return props.view.available.has(item.id)?'穿上':'查看原生'
 }
 function choose(item:Piece){
   if(item.slot!==props.view.slot?props.view.parts.has(item.slot):props.view.available.has(item.id))props.activate(item.id)
@@ -85,7 +98,6 @@ watch(()=>props.view,async (next,old)=>{
     <span :class="{warning:view.capacity && total*10>=view.capacity*9}">
       {{total}}{{view.capacity?' / '+view.capacity:' 件'}}<b v-if="view.capacity && total*10>=view.capacity*9" aria-label="容量将满"> !</b>
     </span>
-    <button type="button" @click="original">原生清单</button>
   </div>
   <div class="swn-worn">
     <span>已穿戴</span>
@@ -103,14 +115,16 @@ watch(()=>props.view,async (next,old)=>{
         <td :class="{changed:show(pin,key)!==show(compare,key)}">{{show(compare,key)}}{{delta(pin,compare,key)}}</td>
       </tr></tbody>
     </table>
-    <small v-else>选择另一件的「对比 B」查看差异。</small>
+    <small v-else>点另一件右侧的对比图标，查看两件衣物的差异。</small>
   </div>
   <div class="swn-find">
     <input type="search" v-model="filter.search" maxlength="100" aria-label="搜索衣物" :placeholder="filter.all?'搜索所有部位':'搜索'+caption"/>
     <button type="button" :aria-pressed="filter.all" @click="filter.all=!filter.all">全部部位</button>
-    <button type="button" aria-label="清除衣物筛选" @click="reset">清除</button>
+    <button type="button" class="swn-refine" :aria-expanded="filtersOpen" :class="{filtered}" @click="filtersOpen=!filtersOpen">
+      筛选与排序<span aria-hidden="true"></span>
+    </button>
   </div>
-  <div class="swn-order">
+  <div class="swn-order" v-if="filtersOpen">
     <select v-model="filter.color" aria-label="衣物颜色">
       <option value="">颜色</option><option v-for="c in colors" :key="c" :value="c">{{colorName(c)}}</option>
     </select>
@@ -122,19 +136,35 @@ watch(()=>props.view,async (next,old)=>{
       <option v-for="(name,key) in metrics" :key="key" :value="key">{{name}}</option>
     </select>
     <button type="button" :disabled="filter.order==='recent'||filter.order==='native'" @click="filter.reverse=!filter.reverse">{{filter.reverse?'降序':'升序'}}</button>
+    <button type="button" class="swn-weak" aria-label="清除衣物筛选" @click="reset">清除</button>
   </div>
   <p v-if="view.notice" role="status">{{view.notice}}</p>
   <section class="swn-rack" aria-label="衣物清单" ref="rack" tabindex="-1" :aria-busy="view.pending">
     <article v-for="item in visible" :key="item.id" :data-piece="item.id">
+      <span class="swn-art" aria-hidden="true">
+        <img v-if="view.icons.has(item.id)" :src="view.icons.get(item.id)!.src"
+          :style="{filter:view.icons.get(item.id)!.filter}" width="30" height="30" alt="" draggable="false"/>
+        <svg v-else viewBox="0 0 24 24"><path d="M10 6a2 2 0 1 1 2 2v2l9 6v2H3v-2l9-6"/></svg>
+        <i :style="{backgroundColor:swatch(item.color)}"></i>
+      </span>
       <div class="swn-card-text">
-        <b v-if="filter.all">{{partName(item.slot)}} · </b><strong>{{item.title}}</strong>
-        <span v-if="view.recent.has(item.id)" class="swn-recent">最近脱下</span>
-        <small>{{show(item,'color')}} · 保暖 {{show(item,'warmth')}} · 暴露 {{show(item,'reveal')}} · 耐久 {{show(item,'integrity')}}</small>
+        <div class="swn-name">
+          <small v-if="filter.all">{{partName(item.slot)}}</small>
+          <strong>{{item.title}}</strong>
+          <small v-if="item.color">{{colorName(item.color)}}</small>
+          <span v-if="view.recent.has(item.id)" class="swn-recent">最近脱下</span>
+        </div>
+        <small class="swn-values">
+          <span>保暖 {{show(item,'warmth')}}</span><span>暴露 {{show(item,'reveal')}}</span><span>耐久 {{show(item,'integrity')}}</span>
+        </small>
       </div>
       <div class="swn-card-actions">
-        <button type="button" :aria-pressed="pin?.id===item.id" @click="mark(item)">固定 A</button>
-        <button type="button" v-if="pin && pin.id!==item.id" @click="compare=item">对比 B</button>
         <button type="button" class="swn-wear" :disabled="view.pending" @click="choose(item)">{{action(item)}}</button>
+        <button type="button" class="swn-compare" :aria-pressed="pin?.id===item.id || compare?.id===item.id"
+          :aria-label="compareLabel(item)" :title="compareLabel(item)" @click="compareTo(item)">
+          <span v-if="pin?.id===item.id">A</span><span v-else-if="compare?.id===item.id">B</span>
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 6H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4M16 7h4a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-4"/></svg>
+        </button>
       </div>
     </article>
     <p v-if="!visible.length" role="status">{{view.items.length?'没有匹配的衣物':'衣柜里暂无衣物'}}</p>

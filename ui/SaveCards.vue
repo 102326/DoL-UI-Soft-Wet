@@ -73,10 +73,12 @@ onMounted(()=>{
     <div v-if="view.locked" class="swn-info">本次会话内锁定卡片写入和删除。自动存档和原始布局仍由游戏控制。</div>
     <div class="swn-slot-filters">
       <input v-model="query" type="search" aria-label="筛选存档" placeholder="地点、摘要或存档名" autocomplete="off" />
-      <select v-model="days" aria-label="存档时间">
-        <option :value="0">全部时间</option><option :value="1">24 小时内</option>
-        <option :value="7">7 天内</option><option :value="30">30 天内</option>
-      </select>
+      <div class="swn-time-filter">
+        <select v-model="days" aria-label="存档时间">
+          <option :value="0">全部时间</option><option :value="1">24 小时内</option>
+          <option :value="7">7 天内</option><option :value="30">30 天内</option>
+        </select>
+      </div>
       <button v-if="active" type="button" @click="days=0;query=''">清除</button>
     </div>
     <div role="status" class="swn-info">
@@ -106,7 +108,7 @@ onMounted(()=>{
               <button v-if="c.slot && !c.data" type="button" :disabled="view.busy||!view.allow||view.locked||!c.save" @click="activate('save',c.slot)">保存</button>
               <button v-if="c.slot && c.data" type="button" class="swn-replace" :aria-expanded="compare===c.slot"
                 :disabled="view.busy||!view.allow||view.locked||!c.save" @click="toggle(compare===c.slot?undefined:c.slot)">对比覆盖</button>
-              <button v-if="c.data" type="button" :aria-expanded="more===c.slot" :disabled="view.busy" @click="expand(c.slot)">更多</button>
+              <button v-if="c.data" type="button" class="swn-slot-more" :aria-expanded="more===c.slot" :disabled="view.busy" @click="expand(c.slot)">更多</button>
             </template>
           </div>
           <div v-if="more===c.slot" class="swn-slot-extra">

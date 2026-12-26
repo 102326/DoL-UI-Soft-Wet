@@ -6,7 +6,7 @@ import {visibleCoat} from './wardrobe-edges.mts'
 // A neutral delegate records only entry and release. Thalia itself is
 // needed to check the visible popup, its content and the real redraw.
 async function checkCaptionRelay(page:Page,version:string|null){
-  const original=page.getByRole('button',{name:'原始布局',exact:true})
+  const original=page.getByRole('button',{name:'切换原版',exact:true})
   const split=page.getByRole('button',{name:'分栏布局',exact:true})
   const fixture=await page.evaluateHandle(version=>{
     const canvas=document.querySelector<HTMLCanvasElement>('#img > canvas.mainCanvas')!
@@ -261,7 +261,7 @@ export async function checkPortraitZoom(page:Page,url:string,shot:(name:string)=
   assert.deepEqual(await probe.evaluate(({calls,item,hint})=>[calls,item.isConnected,hint.isConnected]),
     [{item:2,temperature:2,portrait:1},true,true])
   await probe.dispose()
-  await page.getByRole('button',{name:'原始布局',exact:true}).click()
+  await page.getByRole('button',{name:'切换原版',exact:true}).click()
   for(const version of [null,'1.0.0','1.0.1','1.1.0'])await checkCaptionRelay(page,version)
   await page.getByRole('button',{name:'分栏布局',exact:true}).click()
   // With temperature disabled the two original nodes disappear together.
@@ -356,7 +356,7 @@ export async function checkPortraitZoom(page:Page,url:string,shot:(name:string)=
   await page.getByRole('button',{name:'套装详情'}).tap()
   await page.keyboard.press('Escape')
   assert.ok(await page.getByRole('button',{name:'套装详情'}).evaluate(n=>n.matches(':focus')))
-  await page.getByRole('button',{name:'原始布局'}).tap()
+  await page.getByRole('button',{name:'切换原版'}).tap()
   assert.equal(await enlarge.count(),0)
   await page.getByRole('button',{name:'分栏布局'}).tap()
   await enlarge.tap()

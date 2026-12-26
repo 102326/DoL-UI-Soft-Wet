@@ -133,7 +133,7 @@ export async function checkWrappedWardrobe(page:Page){
 async function restoredWardrobe(page:Page){
   // Mount while a parent hides the entire passage. No outfit mutation or
   // window resize follows when the loader reveals the existing controls.
-  await page.getByRole('button',{name:'原始布局'}).click()
+  await page.getByRole('button',{name:'切换原版'}).click()
   const root=page.locator('#passages')
   const button=page.locator('[data-swn-wardrobe-tools] button[aria-haspopup]')
   await root.evaluate(n=>{
@@ -410,7 +410,7 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
   await open.waitFor()
   // An explicit return to original layout lasts for the visit, even when
   // a Mod replaces one of the four regions.
-  await page.getByRole('button',{name:'原始布局'}).tap()
+  await page.getByRole('button',{name:'切换原版'}).tap()
   await source.evaluate(n=>n.replaceWith(n.cloneNode(true)))
   assert.equal(await page.locator('[data-swn-wardrobe]').count(),0)
   await page.locator('#listoutfits').evaluate((n,original)=>n.replaceWith(original),source)

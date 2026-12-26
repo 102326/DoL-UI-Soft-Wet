@@ -1,5 +1,18 @@
-/* Keep the native options, filters, unknown controls and their handlers
-   together. Only rows with a positively identified twin are suppressed. */
+/* The native disclosure controls a sibling by id. The source list stays
+   where the game redraws it, and never becomes an extra focus stop. */
+#passages[data-sw-next] [data-swn-wardrobe-tools] > details[data-swn-more] {
+  margin:0;padding:0;border:0;color:var(--swn-secondary);background:none;
+  & summary {
+    display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding-inline:10px;
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);border-radius:var(--swn-control-radius);
+    list-style:none;cursor:pointer;touch-action:manipulation;
+    &::before {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;rotate:-45deg}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    @media(hover:hover){&:hover {background:var(--swn-hover)}}
+  }
+  &[open] summary {background:var(--swn-current);color:var(--swn-accent)}
+  &[open] summary::before {rotate:45deg}
+}
 #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button[hidden] {display:none}
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe] {
   /* Keep every part in the document flow, including the last two.
@@ -30,17 +43,19 @@
   }
   & > [data-swn-inventory] {grid-column:2;grid-row:span 2}
   &[data-swn-wardrobe=compact] > [data-swn-inventory] {grid-column:1/-1;grid-row:auto}
-  &:has(> [data-swn-inventory]) > #wardrobeList[data-swn-aux] {
-    grid-column:1/-1;grid-row:auto;order:-1;max-height:min(42dvh,300px);
-    border-top:1px solid var(--swn-stroke);padding-top:4px;
-    &::before {content:"原生操作与扩展";color:var(--swn-secondary);font:600 14px/2 var(--swn-control-font)}
+  /* The existing dispatch makes just its matched row measurable for one
+     synchronous visibility check. Never reveal it in the layout or tab order. */
+  & > #wardrobeList[data-swn-aux] {
+    display:none;
+    &:has(> [data-swn-source]:not([data-swn-listed])) {
+      display:block;position:absolute;overflow:clip;clip-path:inset(50%);max-height:1px
+    }
     & > .wardrobeItem[data-swn-listed] {display:none}
   }
 }
 body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded]))
 #passages :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=wide] {
   & > [data-swn-inventory] {grid-column:3}
-  &:has(> [data-swn-inventory]) > #wardrobeList[data-swn-aux] {grid-column:1/-1;grid-row:auto}
 }
 #passages[data-sw-next] [data-swn-inventory] {
   color:var(--swn-text);font:400 15px/1.45 var(--swn-control-font);overflow-wrap:anywhere;
@@ -60,28 +75,66 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     &:enabled:active {background:var(--swn-pressed)}
   }
   & input[type=search] {min-width:80px;flex:1;background:var(--swn-well);user-select:text}
-  & .swn-shelf-head {margin-bottom:5px;font-size:16px}
+  & .swn-shelf-head {margin-bottom:7px;font-size:15px;gap:10px}
+  & .swn-shelf-head span {font-variant-numeric:tabular-nums;color:var(--swn-secondary)}
   & .swn-shelf-head strong {font-size:1.14em}
-  & .swn-shelf-head button {margin-inline-start:auto}
   & .swn-worn {background:var(--swn-current);border-radius:12px;padding:5px 8px}
   & .swn-worn strong {margin-inline-end:auto}
   & .swn-worn > span,& small,& footer {color:var(--swn-secondary);font-size:14px}
   & :is(.swn-recent,.changed,.swn-worn > span:first-child,.swn-ref b) {color:var(--swn-accent)}
-  & .swn-recent {margin-left:6px;font-size:13px}
-  & .warning {color:var(--swn-danger)}
-  & .swn-find {margin-block:7px 5px}
-  & .swn-order {display:grid;grid-template-columns:1fr 1fr 1.45fr auto;gap:5px;margin-bottom:7px}
-  & .swn-order select {width:100%;padding-inline:5px}
-  & .swn-rack {max-height:clamp(215px,45dvh,500px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-  & article {
-    display:flex;justify-content:space-between;gap:5px;align-items:center;
-    min-width:0;padding:6px 7px 6px 10px;background:var(--swn-raised);
-    border-radius:10px;border:1px solid var(--swn-border-subtle);margin-bottom:5px
+  & .swn-shelf-head .warning {color:var(--swn-danger)}
+  & .swn-find {margin-block:8px 6px;gap:6px}
+  & .swn-find button {white-space:nowrap}
+  & .swn-find .swn-refine {
+    display:inline-flex;gap:7px;align-items:center;padding-inline:10px;font-size:14px;
+    border-radius:24px;background:transparent;color:var(--swn-secondary);
+    & span {width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg}
+    &:is(.filtered,[aria-expanded=true]) {color:var(--swn-accent);background:var(--swn-current)}
+    &[aria-expanded=true] span {rotate:225deg}
   }
-  & article:focus-within {border-color:var(--swn-emphasis)}
-  & .swn-card-text {flex:1;min-width:100px}
-  & .swn-card-text small {display:block}
-  & .swn-card-actions {justify-content:end;margin-left:auto}
+  & .swn-order {display:grid;grid-template-columns:1fr 1fr 1.45fr auto auto;gap:5px;margin-bottom:7px}
+  & .swn-order select {width:100%;padding-inline:5px}
+  & .swn-rack {
+    max-height:clamp(215px,45dvh,500px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+    @media(min-width:960px) and (min-height:700px){max-height:clamp(350px,60dvh,720px)}
+  }
+  & article {
+    display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;
+    min-width:0;padding:6px 4px 6px 8px;background:var(--swn-raised);
+    border-radius:12px;border:1px solid var(--swn-border-subtle);margin-bottom:5px;
+    &:focus-within {border-color:var(--swn-emphasis)}
+  }
+  & svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+  & .swn-art {
+    position:relative;display:grid;place-items:center;width:36px;height:36px;
+    border-radius:10px;background:var(--swn-well);color:var(--swn-secondary);
+    & img {display:block;object-fit:contain;width:30px;height:30px;pointer-events:none}
+    & i {
+      position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;
+      border:1px solid #d9e4ff99;box-shadow:0 0 0 2px var(--swn-raised);
+      background:linear-gradient(135deg,transparent 43%,currentColor 44% 56%,transparent 57%)
+    }
+    & i[style] {background-image:none}
+  }
+  & .swn-card-text {min-width:0;line-height:1.4}
+  & .swn-name,& .swn-values {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
+  & .swn-name strong {min-width:0;font-weight:620}
+  & :is(.swn-name small,.swn-recent,.swn-values) {font-size:13px}
+  & .swn-values {margin-top:3px;font-variant-numeric:tabular-nums}
+  & .swn-card-actions {justify-content:end;flex-wrap:nowrap;gap:5px}
+  & .swn-card-actions button {white-space:nowrap;font-size:min(var(--swn-action),17px)}
+  & button.swn-wear:enabled {
+    background:var(--swn-accent);color:var(--swn-primary-text);border-color:transparent;
+    min-width:54px;font-weight:620;
+    @media (hover:hover){&:hover {background:color-mix(in srgb,var(--swn-accent) 84%,white)}}
+    &:active {background:color-mix(in srgb,var(--swn-accent) 90%,black)}
+    &:focus-visible {outline-color:var(--swn-primary-text);outline-offset:-4px}
+  }
+  & button:is(.swn-weak,.swn-compare,.swn-worn > button:first-of-type):not([aria-pressed=true],:focus-visible,:active) {
+    background:transparent;color:var(--swn-secondary);border-color:transparent;
+    @media(hover:hover){&:hover {background:var(--swn-hover);color:var(--swn-accent)}}
+  }
+  & .swn-compare {display:grid;place-items:center;padding:0;width:44px}
   & footer {justify-content:end;margin:3px 0 0;max-width:none;padding:0;border:0}
   & footer span:first-child {margin-inline-end:auto}
   & .swn-ref {padding:5px 9px 9px;background:var(--swn-well);border-radius:10px;margin-top:6px}
@@ -92,13 +145,19 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & tr {border-bottom:1px solid var(--swn-border-subtle);background:none}
   & .changed {font-weight:650;background:var(--swn-current)}
   & p {margin:8px 0}
-  @container (max-width:365px) {
-    & .swn-order {grid-template-columns:repeat(2,minmax(0,1fr))}
-    & article {flex-wrap:wrap}
-    & .swn-card-text {flex:1 0 100%}
-    & .swn-card-actions {width:100%}
-    & .swn-card-actions > button {flex:1;min-width:52px;padding-inline:4px}
+  @container (max-width:440px) {
+    & .swn-order {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+    & .swn-order select:nth-child(2) {grid-column:span 2}
     & .swn-worn {row-gap:3px}
+    & .swn-card-actions button {padding-inline:5px}
+  }
+  @container (max-width:330px) {
+    & .swn-find .swn-refine {min-width:44px}
+    & .swn-order {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .swn-order select:nth-child(2) {grid-column:auto}
+    & .swn-order .swn-weak {grid-column:1/-1}
+    & article {grid-template-columns:36px minmax(0,1fr);gap:4px 8px}
+    & .swn-card-actions {grid-column:1/-1;justify-self:end}
   }
 }
 

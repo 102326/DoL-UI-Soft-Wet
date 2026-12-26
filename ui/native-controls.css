@@ -48,11 +48,25 @@
   &:is(#sw-next-settings,#sf-choose) {color:var(--swn-accent);border-radius:var(--swn-control-radius)!important}
   &:is([data-swn-wardrobe-tools] > button:first-child,[data-swn-round-summary] > button) {color:var(--swn-accent)}
   &:is(.btn.btn-info.btn-icon) {min-width:44px;padding:8px}
+  &:is([data-swn-wardrobe-tools] > button[data-swn-original]) {
+    color:var(--swn-secondary);border-color:transparent;background:transparent;box-shadow:none
+  }
   &:is(#wardrobeList > button) {min-width:44px;margin:4px 0}
   &:is(.outfitContainer > button) {min-width:0;padding-inline:6px}
   &:is(#overlayTabs > *) {padding-inline:9px}
   &:is(.settings-intro > input[type=button],#customOverlayContent > input[type=button]) {margin-block:4px}
   &:is(#saveList button) {min-width:44px;padding-inline:7px}
+  /* Use the same selector weight as native slot controls. Keep the
+     secondary action neutral and reserve the solid accent for loading. */
+  &:is(#saveList [data-swn-saves] button.swn-read):enabled {
+    min-width:4em;font-weight:650;background:var(--swn-accent);color:var(--swn-primary-text);
+    border-color:transparent;
+    @media(hover:hover){&:hover {background:color-mix(in srgb,var(--swn-accent) 85%,white)}}
+    &:active {background:color-mix(in srgb,var(--swn-accent) 90%,black)}
+  }
+  &:is(#saveList [data-swn-saves] button.swn-slot-more[aria-expanded=false]):not(:hover,:active,:focus-visible) {
+    background:transparent;border-color:transparent;color:var(--swn-secondary);box-shadow:none
+  }
   &:is(.saveButton > button,button.deleteButton) {width:auto;flex:none;white-space:nowrap}
   &:is(.buttonStartSelected > *,.buttonSettingsSelected > *,.tab-selected) {
     color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis);
@@ -132,6 +146,7 @@
   @media (hover:hover) {&:enabled:hover {border-color:var(--swn-secondary)}}
   &:focus {border-color:var(--swn-accent);outline:2px solid var(--swn-accent);outline-offset:0}
   &:disabled {opacity:.58}
+  &:is(#saveList [data-swn-saves] .swn-time-filter select) {padding-inline-end:36px}
   &:is(#textbox-savename) {width:min(260px,100%)}
   &:is(textarea) {display:block;width:100%;resize:vertical;overflow-wrap:anywhere}
   &:is(#pageNum,#pageLen) {width:4.6em;padding-inline:6px}
