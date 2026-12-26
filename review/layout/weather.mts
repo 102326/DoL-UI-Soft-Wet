@@ -62,7 +62,7 @@ export async function simulateWeather(p:Page,name:string,temp:number,fog:number)
     w.FogGeneration.setFog(fog)
     const $=Reflect.get(window,'jQuery')
     $.event.trigger(':onWeatherChange')
-    return [w.precipitation,w.fog,Math.round(w.insideTemperature-w.temperature)]
+    return [w.precipitation,w.fog,w.insideTemperature-w.temperature]
   },{name,temp,fog})
 }
 
@@ -204,7 +204,10 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   report('Glass controls and real open/close taps, one texture throughout '+JSON.stringify(frames))
   // Reported on a tablet during ordinary indoor rain. Light/100% still
   // had no material because the room was less than 8 degrees warmer.
-  const mild=await simulateWeather(p,'heavyPrecipitation',16.64,0)
+  // setTemperature is a base input. A 16.64 input produced 12.19°C
+  // outside and 20.94°C inside on the tablet, correctly giving condensation.
+  const mildBase=22.5
+  const mild=await simulateWeather(p,'heavyPrecipitation',mildBase,0)
   assert.equal(mild[0],'rain')
   assert.ok(mild[2]!<8)
   await weatherSettings(p,'轻动态',100)
@@ -218,11 +221,12 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
     assert.equal((await weatherState(p)).animations,4)
   },close=>close.tap())
   await wait('rain')
-  await simulateWeather(p,'clear',16.64,0)
+  await simulateWeather(p,'clear',mildBase,0)
   await excluded()
-  await simulateWeather(p,'heavyPrecipitation',16.64,0)
+  const again=await simulateWeather(p,'heavyPrecipitation',mildBase,0)
+  assert.ok(again[0]==='rain' && again[2]!<8,JSON.stringify(again))
   await wait('rain')
-  report('Indoor rain at 100%, both journal and character edges, clear then rain. Rounded temperature gap '+mild[2]+' C')
+  report('Indoor rain at 100%, both journal and character edges, clear then rain. Temperature gaps '+[mild[2],again[2]].map(Number).map(d=>d.toFixed(2)).join(', ')+' C')
   await enterReader(p)
   await excluded()
   await p.locator('.reader-tools').getByText('退出沉浸').tap()
