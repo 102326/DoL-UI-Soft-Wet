@@ -34,11 +34,16 @@
       font-size:0;gap:0;
       & > :where(a + a) {margin-block-start:5px}
     }
-    /* Leave room for a multi-line native message on shorter tablets. */
-    @media (max-height:849px),(max-width:760px) {
+    /* Reserve space for all 11 rows, including at 150% text and 140%
+       buttons. At tablet height two large or three normal lines fit
+       above them. Shorter screens keep the taller message and wrap parts. */
+    @media (872px <= height < 940px) {
+      &[data-swn-wardrobe=wide] > #clotheson {max-height:clamp(72px,5lh,90px)}
+    }
+    @media (height < 872px),(max-width:760px) {
       & > #wardrobeLinks[data-swn-dividers] {
         flex-flow:row wrap;align-items:stretch;justify-content:space-between;row-gap:5px;
-        & > a {flex:1 0 calc(50% - 6px);min-width:min(100%,5em);margin:0 2px;padding-inline:3px}
+        & > a {flex:1 0 calc(50% - 6px);min-width:44px;margin:0 2px;padding-inline:3px;text-wrap:balance}
       }
     }
   }

@@ -91,11 +91,21 @@ export async function checkShelfEdges(p:Page,url:string){
   const size=p.viewportSize()!
   const message=p.locator('#clotheson')
   const extra=await message.evaluateHandle(n=>n.appendChild(document.createTextNode('整理完毕。'.repeat(35))))
+  await p.setViewportSize({width:1280,height:800})
+  await checkPartTargets(p)
+  assert.ok(await message.evaluate(n=>n.scrollHeight>n.clientHeight && getComputedStyle(n).overflowY==='auto'))
+  const enlarged=await p.addStyleTag({content:
+    '#passages[data-sw-next]{--swn-font:150%!important;--swn-action:1.4rem!important;--swn-line:2.1!important;--swn-gap:32px!important}'})
   try{
-    await p.setViewportSize({width:1280,height:800})
-    await checkPartTargets(p)
-    assert.ok(await message.evaluate(n=>n.scrollHeight>n.clientHeight && getComputedStyle(n).overflowY==='auto'))
+    for(const height of [800,850,871,872,876,940]){
+      await p.setViewportSize({width:1280,height})
+      const {height:summary}=await checkPartTargets(p)
+      assert.ok(await message.evaluate(n=>n.scrollHeight>n.clientHeight && getComputedStyle(n).overflowY==='auto'))
+      if(height>=872 && height<940)assert.ok(summary<=90)
+    }
   }finally{
+    await enlarged.evaluate(n=>{n.parentNode?.removeChild(n)})
+    await enlarged.dispose()
     await extra.evaluate(n=>n.remove())
     await extra.dispose()
     await p.setViewportSize(size)
