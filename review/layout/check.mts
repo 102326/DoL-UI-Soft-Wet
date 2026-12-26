@@ -23,6 +23,7 @@ import {checkImmersion} from './immersion.mts'
 import {checkHistory} from './history.mts'
 import {checkJumpEdges} from './jump-edges.mts'
 import {checkPlanEdges} from './plan-edges.mts'
+import {checkFormEdges} from './form-edges.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
@@ -55,6 +56,7 @@ try {
   await appearanceNext(appearance,url)
   await appearance.close()
   const modules=await deskPage()
+  await checkFormEdges(modules,url)
   await checkModules(modules,url)
   await checkHintGuards(modules,url)
   await modules.close()

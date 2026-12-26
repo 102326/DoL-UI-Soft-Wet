@@ -21,8 +21,9 @@ export async function paint(nodes:Locator){
         radius:s.borderRadius,border:parseFloat(s.borderTopWidth),dpr:devicePixelRatio,stroke:rgb(s.borderTopColor),
         color:rgb(s.color),fill:rgb(s.backgroundColor),opacity:Number(s.opacity),
         outline:parseFloat(s.outlineWidth),ring:rgb(s.outlineColor),accent:rgb(s.accentColor),
-        shadow:s.boxShadow,disabled:n.matches(':disabled,[aria-disabled=true]'),
-        selected:n.matches('.tab-selected,.buttonStartSelected > *,.buttonSettingsSelected > *,[aria-pressed=true]'),
+        shadow:s.boxShadow,disabled:n.matches(':disabled,[aria-disabled=true],.buttonDisabled'),
+        rail:rgb('rgb('+s.getPropertyValue('--swn-rail')+')'),
+        selected:n.matches('.tab-selected,.tab-selected > button,.bodywritingSelected > button,.buttonStartSelected > *,.buttonSettingsSelected > *,[aria-pressed=true]'),
         label:n.closest('label')?.getBoundingClientRect().height??0
       }
     })
@@ -51,7 +52,7 @@ export function contrast(s:Paint){
   return ratio
 }
 
-export function action(s:Paint,size:number){
+function target(s:Paint,size:number){
   assert.equal(s.font,'system-ui')
   assert.ok(Math.abs(s.size-size)<.05,'Button size '+s.size+' vs '+size)
   assert.equal(s.radius,'10px')
@@ -60,7 +61,19 @@ export function action(s:Paint,size:number){
   assert.ok(Math.abs(s.border*s.dpr-Math.max(1,Math.floor(s.dpr)))<.01,'Border '+s.border+' at '+s.dpr+'×')
   assert.ok(s.width>=44&&s.height>=44&&s.overflow<=1,JSON.stringify(s))
   if(s.disabled)assert.ok(s.opacity<1)
-  else contrast(s)
+}
+
+export function action(s:Paint,size:number){
+  target(s,size)
+  if(!s.disabled)contrast(s)
+}
+
+export function navigation(s:Paint,size:number){
+  target(s,size)
+  assert.equal(s.fill,'00000000')
+  assert.equal(s.stroke,'00000000')
+  assert.equal(s.shadow,'none')
+  if(!s.disabled)contrast({...s,fill:s.rail})
 }
 
 export function field(s:Paint,well:string){

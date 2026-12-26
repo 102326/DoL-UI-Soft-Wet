@@ -1,0 +1,95 @@
+// Run once per fresh Chrome context with and without Next. The two routes
+// use exactly the same native targets except for the first empty save slot.
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+import {makeInventory,once} from './save-cycle.mts'
+import {metrics} from './stability.mts'
+
+export async function checkRetention(p:Page,active:boolean,report:(s:string)=>void){
+  assert.equal(await p.locator('#passages[data-sw-next]').count(),Number(active))
+  const owner=await makeInventory(p)
+  const panel=p.locator('#customOverlayContainer:not(.hidden) #customOverlay')
+  const rail=p.locator('#overlayButtons button')
+  const home=p.locator('#passage-bedroom:not(.passage-out)')
+  const probe=await metrics(p)
+  const collect=async(tag:string)=>{
+    const sample=await probe.sample()
+    report('Retention '+tag+' '+JSON.stringify(sample))
+    return sample
+  }
+  const social=async()=>{
+    const offset=await p.evaluate(()=>Reflect.get(window,'modModLoadController').logRecordBeforeAnyLogHookRegister.length)
+    await once(rail.filter({hasText:/^社交$/}))
+    await panel.waitFor()
+    const sample=await panel.evaluate((host,offset)=>{
+      const entries:{message:string}[]=Reflect.get(window,'modModLoadController').logRecordBeforeAnyLogHookRegister.slice(offset)
+      return {errors:host.querySelectorAll('#customOverlayContent .error').length,added:entries.length,
+        alias:entries.filter(e=>String(e.message).includes('setup.loveAlias[T.npcData.nam] is not a function')).length}
+    },offset)
+    await once(panel.locator('.customOverlayClose'))
+    await panel.waitFor({state:'hidden'})
+    return sample
+  }
+  try{
+    const initial=await collect('start')
+    const rows:typeof initial[]=[]
+    for(let i=1;i<=20;i++){
+      assert.deepEqual(await social(),{errors:0,added:0,alias:0},'Fresh social view before loading')
+      await once(home.locator('a[data-passage=Mirror]'))
+      const mirror=p.locator('#passage-mirror:not(.passage-out)')
+      await once(mirror.locator('#mirror > a').filter({hasText:/改变发型/}))
+      await mirror.locator('#hairGridSides').waitFor()
+      await once(mirror.locator('#mirror > a').filter({hasText:/返回$/}))
+      await once(mirror.locator('a[data-passage=Bedroom]'))
+      await once(home.locator('a[data-passage=Wardrobe]'))
+      await p.locator('#wardrobeLinks').waitFor()
+      await once(p.locator('#passage-wardrobe a[data-passage=Bedroom]:visible'))
+      await home.waitFor()
+      await p.waitForTimeout(350)
+      if(i===1||i%5===0)rows.push(await collect('clean-'+i))
+    }
+    const last=rows.at(-1)!
+    assert.equal(last.logEntries,initial.logEntries)
+    for(const row of rows){
+      for(const key of ['documents','styles','images','canvases','dialogs'] as const)assert.equal(row[key],rows[0]![key],key)
+    }
+    // A single synthetic slot, never overwrite or load an existing save.
+    await once(rail.filter({hasText:/^存档$/}))
+    const slot=panel.locator('#saveList .savesListRow').filter({has:p.locator('.saveId').filter({hasText:/^1$/})})
+    await slot.waitFor({state:'attached'})
+    const write=active?panel.locator('[data-swn-saves] article[data-slot="1"]').getByRole('button',{name:'保存',exact:true}):
+      slot.locator('.saveButton button').first()
+    assert.ok(await p.evaluate(async o=>{
+      const db=Reflect.get(window,'idb'),g=Reflect.get(window,'SugarCube'),v=g.State.variables
+      return !v.ironmanmode&&v.saveId===o.id&&v.saveName===o.name&&db.active&&!db.lock&&
+        !g.Save.slots.count()&&!(await db.getSaveDetails()).length
+    },owner))
+    await once(write)
+    await panel.waitFor({state:'hidden'})
+    await p.evaluate(async o=>{
+      const db=Reflect.get(window,'idb'),rows=await db.getSaveDetails(),item=rows[0]
+      if(db.lock||rows.length!==1||item.slot!==1||item.data.metadata?.saveName!==o.name||item.data.metadata?.saveId!==o.id)
+        throw Error('Unexpected slot after the first save')
+      await db.loadState(1)
+    },owner)
+    await home.waitFor()
+    await p.waitForTimeout(500)
+    await collect('loaded')
+    const after=[]
+    for(let i=1;i<=10;i++){
+      const s=await social()
+      after.push(s)
+      if(i===1||i===5||i===10)await collect('reopen-'+i)
+    }
+    report('Social after one load '+JSON.stringify(after))
+    // Include a settled reading so an in-flight fade cannot masquerade
+    // as retained listeners in the paired measurements.
+    await p.waitForTimeout(1200)
+    await collect('settled')
+    // Keep the upstream error visible in reports. A fix is also valid.
+    // Do not accept any other failure signature as part of that baseline.
+    for(const s of after)assert.ok(s.added===s.alias&&
+      (s.alias===0&&s.errors===0||s.alias===34&&s.errors===1),JSON.stringify(s))
+    if(after.some(s=>s.errors))report('OPEN: Social renders an error after load. Compare the matching control before attribution.')
+  }finally{await probe.close()}
+}

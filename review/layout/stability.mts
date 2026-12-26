@@ -227,7 +227,7 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
 
 // Sample the same bedroom after a load and outside the timed section.
 // CDP totals include native game and partner resources as well as this UI.
-async function metrics(raw:Page){
+export async function metrics(raw:Page){
   const cdp=await raw.context().newCDPSession(raw)
   await cdp.send('Performance.enable')
   async function sample(){
@@ -256,7 +256,13 @@ async function metrics(raw:Page){
         if(node.shadowRoot)all.push(...node.shadowRoot.querySelectorAll('*'))
       }
       const count=(name:string)=>all.filter(n=>n.localName===name).length
-      return {live:all.length,images:count('img'),canvases:count('canvas'),styles:count('style'),dialogs:count('dialog')}
+      // One jQuery dispatch listener can retain many callbacks. Count the
+      // delegated entries and the Loader's log separately from CDP totals.
+      const events=Reflect.get(window,'jQuery')?._data?.(document,'events')
+      const wardrobeHandlers=events?.mousedown?.filter((v:{selector?:string})=>v.selector==='.wardrobe-action a').length??0
+      const logs=Reflect.get(window,'modModLoadController')?.logRecordBeforeAnyLogHookRegister
+      return {live:all.length,images:count('img'),canvases:count('canvas'),styles:count('style'),dialogs:count('dialog'),
+        wardrobeHandlers,logEntries:Array.isArray(logs)?logs.length:null}
     })
     return {...live,listeners,documents:total('Documents'),nodes:total('Nodes'),
       events:total('JSEventListeners'),heapMiB:Math.round(total('JSHeapUsedSize')/104857.6)/10}

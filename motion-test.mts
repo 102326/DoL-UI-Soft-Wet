@@ -68,7 +68,7 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   assert.deepEqual(await sheet.evaluate(n=>{
     const style=getComputedStyle(n)
     return [style.opacity,style.backdropFilter]
-  }),['1','blur(26px) saturate(0.86)'])
+  }),['1','blur(24px) saturate(1.28)'])
   await page.screenshot({path:resolve(dist,'motion-exit.png')})
   await page.keyboard.press('F2')
   await held.evaluate(async ({animation})=>{if (animation.playState!=='idle') await animation.finished})

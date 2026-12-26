@@ -32,8 +32,11 @@ import { mixedProfile, mixedWithdrawal } from './review/layout/ecology.mts'
 import { checkModHubImport } from './review/layout/modhub-import.mts'
 import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkPlayAppearance } from './review/layout/visual-play.mts'
+import { checkRoomAppearance } from './review/layout/visual-rooms.mts'
+import { checkGlassContrast } from './review/layout/visual-glass.mts'
 import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
 import { checkStartupLog } from './review/layout/visual-management.mts'
+import { checkRetention } from './review/layout/retention.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -50,7 +53,7 @@ const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
-  '--visual','--visual-play','--visual-partners','--stability',
+  '--visual','--visual-play','--visual-rooms','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -75,10 +78,14 @@ const firstTest=scenario==='compat-first'
 const nativePartners=scenario==='native-partners'
 const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
+const retentionTest=scenario==='retention'||scenario==='retention-control'
 const playAppearance=scenario==='visual-play'
+const roomAppearance=scenario==='visual-rooms'
+const glassAppearance=scenario==='visual-glass'
 const partnerAppearance=scenario==='visual-partners'
 const rollbackTest=scenario==='rollback'
-const mixedTest=scenario==='layers'||rollbackTest||matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||playAppearance||partnerAppearance
+const mixedVisual=playAppearance||roomAppearance||glassAppearance||partnerAppearance
+const mixedTest=scenario==='layers'||rollbackTest||matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||retentionTest||mixedVisual
 const visualTest=scenario==='visual'
 const upgradeTest=rollbackTest||scenario==='upgrade'
 const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||mixedTest||upgradeTest
@@ -101,7 +108,7 @@ function packages(dir:string,ids:string[]){
 }
 const expected=packages(folder,[framework,ui])
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
-const requested:readonly Adapter[]=nativePartners?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
+const requested:readonly Adapter[]=nativePartners||scenario==='retention-control'?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
   avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
   mapleTest?['MapleBirch']:importTest?['ModHub','NPCAvatars','MapleBirch']:visualTest?['ModHub','MapleBirch','NPCAvatars','DeadwoodReblooms']:
   hubTest&&!upgradeTest?['ModHub','MapleBirch']:[]
@@ -929,11 +936,20 @@ try{
     await checkAvatars(p,true,true)
     check('Imported avatar script and images verified after cold start')
   }
-  else if(stabilityTest||playAppearance||partnerAppearance){
+  else if(retentionTest){
+    const active=scenario==='retention'
+    const all=active?[hub,npc,ce,ui,...compat]:[hub,npc,ce]
+    await install(all)
+    await start(all)
+    await checkRetention(p,active,check)
+  }
+  else if(stabilityTest||mixedVisual){
     const all=[hub,npc,ce,ui,...compat]
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
+    else if(roomAppearance)await checkRoomAppearance(p,check)
+    else if(glassAppearance)await checkGlassContrast(p,check)
     else if(partnerAppearance){
       await checkPartnerAppearance(p,check,[540,640,900])
       await freshTab()

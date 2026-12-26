@@ -1,4 +1,6 @@
 @import "./glass-edges.css";
+@import "./game-settings.css";
+@import "./mirror.css";
 html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:hidden}
 /* Scope every rule to verified native roots or the one button we own. */
 /* Scale each reading area once. Exclude unrelated panels and footers. */
@@ -73,7 +75,8 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
   }
 }
 #ui-bar[data-sw-next] {
-  background:linear-gradient(150deg,#e1efff08,transparent 42%),rgb(var(--swn-rail) / var(--swn-density));
+  background:var(--swn-rim-light,none),linear-gradient(150deg,#e1efff08,transparent 42%),
+    rgb(var(--swn-rail) / max(.46,var(--swn-density)));
   backdrop-filter:var(--swn-blur);
   border-inline-end:1px solid #d9e6ff1c;
 }

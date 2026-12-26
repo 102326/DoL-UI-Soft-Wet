@@ -81,6 +81,17 @@ export async function appearanceNext(p:Page,url?:string){
     })
   })
   assert.ok(alignment.length && alignment.every(dx=>Math.abs(dx)<=2),JSON.stringify(alignment))
+  if(!url){
+    // In the Bedroom, settings and attitudes are standalone text. The
+    // eight icon destinations should stay next to the original image.
+    assert.equal(alignment.length,2)
+    const pairs=await body.locator(':scope > img.icon + a[data-passage][role=link]').evaluateAll(links=>links.map(link=>{
+      const icon=link.previousElementSibling!.getBoundingClientRect(),box=link.getBoundingClientRect()
+      return box.left>=icon.right-1&&box.left-icon.right<12&&
+        Math.abs(box.top+box.height/2-icon.top-icon.height/2)<2&&box.height>=44
+    }))
+    assert.ok(pairs.length===8&&pairs.every(Boolean),'Keep all icon links together at 32 rem '+JSON.stringify(pairs))
+  }
   assert.equal(await body.locator('p a').evaluateAll(list=>list.some(n=>getComputedStyle(n).translate!=='none')),false)
   await open()
   await entry.click()

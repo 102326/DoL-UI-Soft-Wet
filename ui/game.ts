@@ -9,6 +9,7 @@ import { palettes, preferences, type PreferenceStore } from './preferences'
 import { themeBinding } from './theme-binding'
 import { accentValue, material, materialFields } from './material'
 import { columnRule, readingArea, readingFont, readingPreview, readingTokens } from './reading'
+import {formDividers} from './form-dividers'
 import { localFonts } from './local-font'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
@@ -74,6 +75,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
     const prose=readingArea()
     undo.push(prose.leave)
+    const dividers=formDividers()
+    undo.push(dividers.leave)
     const history=readingDrawer(host,store,passages,root)
     undo.push(history.dispose)
     let reader:ReturnType<typeof immersion>|undefined
@@ -210,6 +213,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       reader?.leave()
       history.leave(position.sessionReady())
       position.leave()
+      dividers.leave()
       prose.leave()
       overlays?.leave()
       for(const page of pages)page.leave()
@@ -219,6 +223,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     },refresh(){
       const page=currentPassage(passages)
       prose.refresh(page)
+      dividers.refresh(page)
       history.refresh(page)
       reader?.refresh(page)
       position.refresh(page)

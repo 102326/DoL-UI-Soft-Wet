@@ -56,6 +56,7 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
   & > .optionsBar {
     display:flex;gap:6px;align-items:center;flex-wrap:wrap;
     width:100%;min-width:0;padding:0;margin:0 0 7px;
+    background-image:var(--swn-rim-light,none);border-radius:var(--swn-control-radius);
   }
   & > .optionsBar .searchGroup {
     display:flex;align-items:flex-end;gap:8px;flex:1 1 17rem;

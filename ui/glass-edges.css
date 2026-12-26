@@ -12,9 +12,11 @@
     @container style(--swn-panel-edge) and style(--swn-blur) and (not style(--swn-blur:none)) {
       &::before,&::after {
         content:"";position:absolute;inset-block:24px;z-index:-1;
-        width:min(14%,96px);pointer-events:none;user-select:none;
-        background:var(--swn-panel-edge) 0 50% / 96px 384px repeat-y;
-        mask-image:linear-gradient(to var(--swn-fade-to,right),#000,#0008 min(24%,16px),#0002 58%,transparent),
+        width:min(20%,160px);pointer-events:none;user-select:none;
+        /* Fit the horizontal tile to the band. Keep the repeat distance
+           independent of window width so the rain loop stays continuous. */
+        background:var(--swn-panel-edge) 0 50% / 100% 384px repeat-y;
+        mask-image:linear-gradient(to var(--swn-fade-to,right),#000,#0008 20%,#0005 40%,#0002 68%,transparent),
           linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);
         mask-composite:intersect;
         opacity:var(--swn-panel-opacity,.5);

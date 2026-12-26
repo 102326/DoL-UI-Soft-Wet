@@ -74,7 +74,9 @@ function reserveEdges({passages,rail}:Region,store:PreferenceStore){
     const railEdge=foldedRailEdge(rail)
     const left=Math.max(0,Math.max(railEdge,side==='left'?frame.left+gripWidth:0)-box.left)
     const right=side==='right'?Math.max(0,box.right-frame.right+gripWidth):0
-    const css='#passages[data-sw-next]{--swn-round-left:'+Math.ceil(left)+'px;--swn-round-right:'+Math.ceil(right)+'px}'
+    const width=Math.max(0,Math.floor(box.width)-Math.ceil(left)-Math.ceil(right))
+    const css='#passages[data-sw-next]{--swn-round-left:'+Math.ceil(left)+'px;--swn-round-right:'+Math.ceil(right)+
+      'px;--swn-round-width:'+width+'px}'
     if(rule.textContent!==css)rule.textContent=css
   }
   const stop=store.subscribe(['edgeSide','edgeEnabled'],p=>{side=p.edgeEnabled?p.edgeSide:undefined;fit()})

@@ -34,7 +34,8 @@ export function material(p: Readonly<Pick<Preferences,typeof materialFields[numb
     '--swn-pressed':'color-mix(in srgb,var(--swn-accent) 23%,var(--swn-raised))',
     '--swn-danger':'#ffb0a8',
     '--swn-primary-text':'#16181a',
-    '--swn-density': String(p.glass ? .97 - p.clarity * .006 : 1),
-    '--swn-blur': p.glass ? 'blur(26px) saturate(.86)' : 'none'
+    '--swn-density': String(p.glass ? .96 - p.clarity * .0065 : 1),
+    '--swn-blur': p.glass ? 'blur(24px) saturate(1.28)' : 'none',
+    '--swn-rim-light':p.glass?'radial-gradient(ellipse 75% 72px at 32% 0%,#f6fbff0d,transparent)':'none'
   }
 }

@@ -1,0 +1,130 @@
+/* A native icon and its following link share one line in these menus.
+   Use the link as the hit area. No wrapper around story or extension nodes. */
+#passages[data-sw-next] :is(.passage[data-swn-reading],div[data-swn-prose]):is(
+  #passage-bedroom,#passage-mirror,#passage-bathroom,#passage-kitchen,#passage-orphanage,
+  :is(#passage-bedroom,#passage-mirror,#passage-bathroom,#passage-kitchen,#passage-orphanage) > *
+):not(.passage-out,.passage-out *) {
+  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner]),
+  &:is(#passage-bedroom,#passage-bedroom > *) > a.link-internal.macro-link:is([data-passage=Settings],[data-passage=Attitudes]),
+  & > #mirror > img.icon + a.link-internal.macro-link:has(+ br) {
+    display:inline-flex;align-items:center;box-sizing:border-box;max-width:calc(100% - 44px);
+    min-height:44px;vertical-align:middle;padding:5px 6px;line-height:1.45;
+    border-radius:9px;overflow-wrap:anywhere;color:var(--swn-accent);text-decoration:none;
+    @media (hover:hover) {&:hover {background:var(--swn-current)}}
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  }
+  /* Keep a destination with its native icon on the same baseline. Only
+     text on a line of its own participates in the reader's alignment. */
+  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner]) {
+    display:inline-block;line-height:1.45;padding-block:max(5px,calc(22px - .725em));
+  }
+}
+#passages[data-sw-next] > #passage-mirror:not(.passage-out) #mirror:not([data-sw-owner],[data-sf-owner]) {
+  margin-top:8px;
+  &:has(> u + br + img.icon + a.link-internal.macro-link) {
+    & > u:has(+ br + img.icon + a.link-internal.macro-link,+ br + div:empty[style^="display: none"] + img.icon + a.link-internal.macro-link) {
+      display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--swn-secondary);
+      font:600 var(--swn-action)/1.45 var(--swn-control-font);margin:16px 0 6px;
+      &::after {content:'';height:1px;flex:1;background:var(--swn-border-subtle)}
+      & + br {display:none}
+    }
+    & > img.icon:has(+ a.link-internal.macro-link + br) {
+      position:relative;pointer-events:none;vertical-align:middle;object-fit:contain;
+      width:28px;height:28px;margin:0 -42px 0 14px;
+    }
+    & > img.icon + a.link-internal.macro-link:has(+ br) {
+      max-width:100%;width:calc(100% - .4em);min-height:56px;padding:10px 14px 10px 52px;
+      border:1px solid var(--swn-border-subtle);border-radius:12px;
+      color:var(--swn-text);background:var(--swn-raised);text-decoration:none;
+      &::after {content:'';margin-left:auto;flex:none;width:7px;height:7px;
+        border:solid var(--swn-secondary);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+      @media (hover:hover) {&:hover {border-color:var(--swn-emphasis);background:var(--swn-hover)}}
+      &:active {background:var(--swn-pressed)}
+      & + br:has(+ br + u),& + br + br:has(+ u) {display:none}
+    }
+  }
+  & .mirrorContainer {
+    min-width:0;max-width:100%;padding:0;
+    & > #bodywritingMenuLinks {
+      display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0;
+      & > :is(.bodywriting,.bodywritingSelected) {display:flex;min-width:0;flex:1 1 8em}
+    }
+  }
+  & .settingsGrid > .settingsToggleItem > :is(span.unselected,span.goldLink).no-numberify > a.macro-link.link-internal:only-child {
+    display:inline-flex;box-sizing:border-box;min-height:44px;align-items:center;padding:5px 8px;
+    margin-block:2px;vertical-align:middle;border:1px solid var(--swn-stroke);
+    background:var(--swn-raised);color:var(--swn-text);text-decoration:none;line-height:1.4;
+    font-size:var(--swn-action);border-radius:var(--swn-control-radius);
+    &:is(.goldLink > *) {color:var(--swn-accent);border-color:var(--swn-emphasis);background:var(--swn-current)}
+    @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  }
+  & > #hairDescription > .no-numberify:has(> a.link-internal.macro-link):not(:has(> :not(a,br))) {
+    display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0;
+    & > br {display:none}
+  }
+  & > :is(#hairDescription,#hairgelLinks) > .no-numberify > a.link-internal.macro-link,
+  & > .settingsGrid > .settingsToggleItemWide:has(> #textbox--newpresetname) > a.link-internal.macro-link {
+    display:inline-flex;align-items:center;box-sizing:border-box;max-width:100%;min-height:44px;
+    padding:6px 12px;border-radius:18px;border:1px solid var(--swn-border-subtle);
+    color:var(--swn-accent);font:500 var(--swn-action)/1.45 var(--swn-control-font);
+    background:var(--swn-fill-subtle);overflow-wrap:anywhere;vertical-align:middle;text-decoration:none;
+    @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-emphasis)}}
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  }
+
+  & > #hairContainer {
+    margin-top:16px;min-width:0;
+    & > .containerHeader,& > #hairContainerPages > .containerFooter,
+    & > #hairContainerFilter > #hairContainerFilter > .tab,
+    & > #hairContainerSave > .hairContainerSave > .tab {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));
+      gap:6px;background:none;border:0;padding:0;margin:0;min-width:0;width:100%;height:auto;
+      & > .tab {
+        margin:0;min-width:0;display:flex;background:none;border:0;align-self:stretch;align-items:stretch;
+        & > :is(span,.buttonPage) {display:flex;min-width:0;flex:1;background:none;border:0;align-self:stretch}
+        /* Whitespace in the empty native placeholder otherwise paints a seam. */
+        & > span > #hairContainerSave.no-numberify:not(:has(*)) {border:0;padding:0;margin:0}
+      }
+    }
+    & > #hairContainerElements > .hairGrid:is(#hairGridSides,#hairGridFringe) {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));
+      gap:7px;margin:12px 0;padding:0;background:none;border:0;
+      /* The Android text view and the preview grid share an original action.
+         Preserve the player's current mode and never create extra canvases. */
+      & > .gridItem:is([id^=hairGrid-hairtype-],[id^=hairGrid-fringetype-]):not(
+        [hidden],.hidden,[data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner])
+      ):is(:has(> canvas.hairstyleMannequin),[onclick^="wikifier('mirrorhairdisplayClick',"]:not(:has(*))) {
+        box-sizing:border-box;min-width:0;width:auto;height:auto;padding:5px 2px 8px;
+        font:500 var(--swn-action)/1.4 var(--swn-control-font);text-align:center;overflow-wrap:anywhere;
+        border:1px solid var(--swn-border-subtle);border-radius:12px;
+        background:var(--swn-raised);color:var(--swn-text);
+        &:not(:has(canvas)) {min-height:44px;padding:7px;align-content:center}
+        & > canvas.hairstyleMannequin {max-width:100%;vertical-align:middle;image-rendering:pixelated}
+        @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-emphasis)}}
+        &:active {background:var(--swn-pressed)}
+        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+        &.selectedHair {
+          color:var(--swn-accent);border-color:var(--swn-emphasis);
+          background:var(--swn-current);box-shadow:inset 0 -2px var(--swn-accent)
+        }
+      }
+    }
+    & > #hairContainerHairstyle,& > #hairContainerTraits > .hairGridTraits {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));
+      gap:8px;margin:12px 0;padding:0;border:0;background:none;
+      & > :is(.saveHair,.traitCategory) {
+        box-sizing:border-box;min-width:0;width:100%;max-width:100%;padding:12px;margin:0;
+        border-radius:12px;border:1px solid var(--swn-border-subtle);background:var(--swn-raised);
+        overflow-wrap:anywhere;
+        & > hr {border:0;border-top:1px solid var(--swn-border-subtle);margin-block:9px}
+        & > .filters-trait-row {box-sizing:border-box;min-width:0;width:100%;padding:0}
+        & > label {display:block;max-width:100%;min-width:0}
+        & > :is(select,input),& #textbox--hairstylename {width:100%}
+      }
+    }
+  }
+}

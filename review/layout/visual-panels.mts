@@ -5,8 +5,7 @@ import {action,emptyPicker,field,one,paint} from './visual-style.mts'
 // The visual route ends at Start2, with the sand palette and large
 // controls. Inspect existing panels without entering notes, saves or cloud data.
 export async function checkPanelAppearance(p:Page,choose:(l:Locator)=>Promise<void>,
-  theme:{well:string;ink:string},record:(s:string)=>void){
-  const normal=(await one(p.locator('#sw-next-settings'))).fill
+  theme:{well:string;ink:string},record:(s:string)=>void,normal:string){
   const entries=[
     ['存档','saves',3],['日志','journal',2],['统计','statistics',3],['属性','characteristics',1],
     ['社交','social',1],['特质','traits',1],['成就','feats',1]

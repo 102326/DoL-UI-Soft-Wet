@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
-import {action,checkPointer,contrast,emptyPicker,field,one,paint,sliders} from './visual-style.mts'
+import {action,checkPointer,contrast,emptyPicker,field,navigation,one,paint,sliders} from './visual-style.mts'
 import {checkPanelAppearance} from './visual-panels.mts'
 
 export const themes=[
@@ -66,14 +66,13 @@ export async function inspectSheet(page:Page,theme:Theme,glass:boolean,choose:Ch
   return {normal:nav[0]!.fill,selected:current.fill}
 }
 
-async function checkRail(page:Page,theme:Theme,size:number,normal:string){
+async function checkRail(page:Page,theme:Theme,size:number){
   const launches=await paint(page.locator('#sw-next-settings,#sf-choose'))
   assert.equal(launches.length,2)
   const buttons=await paint(page.locator('#startCaption button'))
   assert.equal(buttons.length,4)
   for(const n of [...launches,...buttons]){
-    action(n,size)
-    assert.equal(n.fill,normal)
+    navigation(n,size)
     assert.ok(Math.abs(n.height-launches[0]!.height)<=1)
   }
   for(const n of launches)assert.equal(n.color,theme.ink)
@@ -253,6 +252,7 @@ export async function checkTitleAppearance(page:Page,check:RecordCheck){
     }
   }
   const seen=new Set<string>()
+  let panelFill=''
   for(const [i,theme] of themes.entries()){
     for(const narrow of [false,true]){
       const glass=(i%2===0)!==narrow
@@ -266,7 +266,8 @@ export async function checkTitleAppearance(page:Page,check:RecordCheck){
         seen.add(normal)
       }
       const size=narrow?18.4:16
-      await checkRail(page,theme,size,normal)
+      panelFill=normal
+      await checkRail(page,theme,size)
       await checkOptions(page,choose,theme,size,normal,selected,i===0)
       if(narrow)await rail(page,false,choose)
       await inspectTitle(page,choose,theme,size,normal,selected,!touch&&!narrow)
@@ -283,7 +284,7 @@ export async function checkTitleAppearance(page:Page,check:RecordCheck){
   await rail(page,true,choose)
   await checkRestart(page,18.4,choose)
   check('Start2 · restart visible and distinct, left untouched')
-  await checkPanelAppearance(page,choose,themes[2],check)
+  await checkPanelAppearance(page,choose,themes[2],check,panelFill)
 }
 
 // Restart exists only after entering the game. Inspect the control without

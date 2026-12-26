@@ -5,6 +5,7 @@ import {swipeTabs} from './input-check.mts'
 import {action,contrast,field,one,paint} from './visual-style.mts'
 import {inspectSheet,rail,themes} from './visual-title.mts'
 import {watchResizeErrors} from './resize-check.mts'
+import {once} from './save-cycle.mts'
 
 type Report=(message:string)=>void
 type Colors={normal:string;selected:string;ink:string;well:string}
@@ -207,16 +208,54 @@ async function wardrobe(p:Page,c:Colors){
   await fits(p)
 }
 
+export async function checkRoundFooter(p:Page){
+  const menu=p.locator('#passage-footer > #cbtToggleMenu')
+  const toggle=menu.locator('label.cbtToggle')
+  await p.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
+  await settle(p)
+  const inspect=async()=>{
+    const row=await p.evaluate(()=>{
+      const note=document.querySelector('[data-swn-round-summary]')!
+      const next=document.querySelector('[data-swn-round-next]')!
+      const menu=document.querySelector('#cbtToggleMenu > label.cbtToggle')!
+      const visible=(node:Element)=>{
+        const r=node.getBoundingClientRect()
+        return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight &&
+          [.08,.5,.92].every(frac=>node.contains(document.elementFromPoint(r.left+frac*r.width,r.top+r.height/2)))
+      }
+      const a=next.getBoundingClientRect(),b=menu.getBoundingClientRect()
+      return {clear:note.getBoundingClientRect().bottom<=Math.min(a.top,b.top),
+        aligned:Math.abs(a.bottom-b.bottom)<2 && a.right+5<=b.left && b.height>=44,
+        accessible:[note.querySelector('span')!,note.querySelector('button')!,next,menu].every(visible),
+        glow:[next,next.parentElement!].some(el=>getComputedStyle(el).filter!=='none'||getComputedStyle(el).textShadow!=='none')}
+    })
+    assert.deepEqual(row,{clear:true,aligned:true,accessible:true,glow:false})
+  }
+  await inspect()
+  await once(toggle)
+  await menu.locator('.cbtOption').first().waitFor()
+  assert.ok(await menu.evaluate(n=>{
+    const b=n.getBoundingClientRect()
+    return b.left>=0&&b.right<=innerWidth+1&&b.top>=0&&n.scrollWidth<=n.clientWidth+1&&
+      b.bottom<=document.querySelector('#next')!.getBoundingClientRect().top
+  }),'Native combat menu must fit above Continue')
+  await once(toggle)
+  await menu.locator('.cbtOption').first().waitFor({state:'hidden'})
+  await settle(p)
+  await inspect()
+}
+
 async function round(p:Page,c:Colors){
   await controls(p.locator('[data-swn-round-summary] button'),c)
   await toggles(p.locator('#radiobutton-leftaction-2'),c)
   field(await one(p.locator('#askDifficulty select')),c.well)
   const next=await one(p.locator('[data-swn-round-next]'))
   action(next,size)
-  assert.equal(next.fill,c.selected)
-  // Preserve Thalia's highlighted link, overlaid main canvas pair and
-  // five separate square previews. Inspect geometry only.
-  assert.equal(next.color,'ffd700ff')
+  assert.equal(next.fill,c.ink)
+  assert.equal(next.color,'16181aff')
+  // Preserve the original link, overlaid main canvas pair and five separate
+  // square previews. Check both footer buttons at the actual scroll limit.
+  await checkRoundFooter(p)
   const pair=await paint(p.locator('.combat-main > canvas'))
   assert.equal(pair.length,2)
   for(const s of pair)assert.deepEqual([s.x,s.y,s.width,s.height],[pair[0]!.x,pair[0]!.y,256,256])
@@ -266,7 +305,12 @@ export async function checkPlayAppearance(p:Page,record:Report){
     await round(p,c)
     await resize(p,320)
     await round(p,c)
-    record('Combat · locate, radio, difficulty, highlighted next link and canvas geometry')
+    const turn=await p.locator('[data-swn-round-next]').elementHandle()
+    await once(p.locator('[data-swn-round-next]'))
+    await turn.waitForElementState('hidden')
+    await turn.dispose()
+    await p.locator('[data-swn-round-next]').waitFor()
+    record('Combat · summary clear of menu and Continue, native menu toggle, one submit and canvas geometry')
   }
   assert.equal(await p.locator('.error').count(),0)
   await resize(p,1280)

@@ -26,7 +26,8 @@
     box-sizing:border-box;width:auto;height:auto;margin:auto;max-width:1000px;
     background:rgb(var(--swn-window));border:1px solid #dce7ff1b;border-radius:18px;box-shadow:0 12px 48px #0005;
     @supports (backdrop-filter:blur(1px)) {
-      background:rgb(var(--swn-window) / max(.80,var(--swn-density)));backdrop-filter:var(--swn-blur)
+      background:var(--swn-rim-light,none),rgb(var(--swn-window) / clamp(.48,calc(var(--swn-density) + .04),1));
+      backdrop-filter:var(--swn-blur)
     }
     & > #customOverlayTitle {
       display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;align-items:center;padding:6px;
@@ -52,7 +53,7 @@
     }
     & > #customOverlayContent {
       min-width:0;min-height:0;height:auto;overflow:auto;overscroll-behavior:contain;
-      margin:0;padding:clamp(8px,1.6vw,16px);border:0;border-radius:0 0 17px 17px;background:#090d122b;
+      margin:0;padding:clamp(8px,1.6vw,16px);border:0;border-radius:0 0 17px 17px;background:#090d121a;
       /* Native grid minima are wider than a phone at 120% type. */
       & #faction-reputations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(372px,100%),1fr))}
       & #npc-relations.relation-box-list {grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
@@ -141,7 +142,7 @@
   border-radius:22px;border:1px solid var(--edge);overflow:hidden;
   background:rgb(var(--swn-window));color:var(--swn-ink);box-shadow:0 18px 64px #0006;
   @supports (backdrop-filter:blur(1px)){
-    background:rgb(var(--swn-window) / max(.80,var(--swn-density)));
+    background:var(--swn-rim-light,none),rgb(var(--swn-window) / clamp(.48,calc(var(--swn-density) + .04),1));
     backdrop-filter:var(--swn-blur);
   }
   &::backdrop {background:rgb(4 6 9 / .46)}

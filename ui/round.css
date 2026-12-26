@@ -34,7 +34,8 @@
   & a[data-swn-round-next] {
     text-align:center;text-decoration:none;
     font-family:var(--swn-control-font);
-    /* Keep special round signals such as the original highlighted link. */
+    /* Leave unrecognised turn signals alone. The verified pair below
+       has a dedicated primary action and a separate options menu. */
     &:not([aria-disabled=true]) {background-color:var(--swn-current);border-color:var(--swn-emphasis);font-weight:600}
     @media (hover:hover) {&:not([aria-disabled=true]):hover {border-color:var(--swn-accent)}}
     &:not([aria-disabled=true]):active {background-color:var(--swn-pressed)}
@@ -48,6 +49,81 @@
   }
   & :is([data-swn-round-summary] button,a[data-swn-round-next]):focus-visible {
     outline:2px solid var(--swn-accent);outline-offset:-3px
+  }
+}
+
+/* The game fixes #next and #cbtToggleMenu in different parents. Give
+   both the same origin and keep the last summary clear at maximum scroll.
+   No reparenting, delegated clicks or imitation of the game's menu. */
+#passages[data-sw-next] > .passage:not(.passage-out):has(
+  [data-swn-round-summary] + span#next > a[data-swn-round-next]:only-child
+):has(#cbtToggleMenu > label.cbtToggle:first-child + hr + label.cbtOption):not(
+  :has(:is(#next,#cbtToggleMenu) :is([data-sf-owner],[data-sw-owner]))
+) {
+  --swn-round-floor:calc(20px + env(safe-area-inset-bottom,0px));
+  --swn-round-pair:min(21rem,var(--swn-round-width));
+  --swn-round-cell:calc((var(--swn-round-pair) - 8px) / 2);
+  --swn-round-bar-height:max(46px,calc(1.45 * var(--swn-action) + 16px));
+  :is(#passages[data-swn-dock]) > & {--swn-round-floor:calc(82px + env(safe-area-inset-bottom,0px))}
+  body:has(> #ui-bar[data-sw-next][data-swn-overview=sheet]) & {
+    --swn-round-floor:calc(68px + env(safe-area-inset-bottom,0px))
+  }
+  body:has(> #ui-bar[data-sw-next][data-swn-overview=sheet]) #passages[data-swn-dock] > & {
+    --swn-round-floor:calc(130px + env(safe-area-inset-bottom,0px))
+  }
+  &:has(> [data-swn-round-summary]),& > [data-swn-prose]:has(> [data-swn-round-summary]) {
+    padding-bottom:var(--swn-round-bar-height);
+    & > [data-swn-round-summary] {
+      gap:6px;padding:6px 8px 6px 12px;border-radius:12px;
+      background:var(--swn-rim-light,none),var(--swn-raised);color:var(--swn-text);border:1px solid var(--swn-border-subtle);
+      & > span {line-height:1.45}
+    }
+    & > span#next {
+      box-sizing:border-box;bottom:var(--swn-round-floor);margin:0 0 0 var(--swn-round-left);
+      padding:0;border:0;width:var(--swn-round-cell);max-width:none;height:auto;
+      background:transparent;box-shadow:none;text-shadow:none;filter:none;
+      & > a[data-swn-round-next]:only-child {
+        display:flex;align-items:center;justify-content:center;width:100%;margin:0;
+        padding:6px 3px;min-height:var(--swn-round-bar-height);line-height:1.4;text-shadow:none;filter:none;
+        &:not([aria-disabled=true]) {
+          color:var(--swn-primary-text);background:var(--swn-accent);border-color:transparent;
+          box-shadow:0 4px 12px #0004;
+          @media (hover:hover) {&:hover {background:color-mix(in srgb,var(--swn-accent) 85%,white)}}
+          &:active {background:color-mix(in srgb,var(--swn-accent) 85%,black)}
+          &:focus-visible {outline-color:var(--swn-primary-text)}
+        }
+      }
+    }
+  }
+  & > #cbtToggleMenu,& > div[id^=passage-]:not([hidden],.hidden,[inert],[data-sw-owner],[data-sf-owner]) > #cbtToggleMenu {
+    box-sizing:border-box;bottom:var(--swn-round-floor);margin:0 0 0 calc(var(--swn-round-left) + var(--swn-round-cell) + 8px);
+    width:var(--swn-round-cell);min-width:0;max-width:none;padding:0;
+    color:var(--swn-text);background:var(--swn-control);box-shadow:0 4px 12px #0004;
+    border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);
+    & > label {
+      box-sizing:border-box;min-height:44px;max-width:100%;padding:6px;
+      cursor:pointer;overflow-wrap:anywhere;text-align:start;color:inherit;
+      & > p {margin:0;font:inherit;color:inherit;text-shadow:none}
+      & input:is([type=checkbox],[type=radio]) {
+        width:18px;height:18px;vertical-align:middle;accent-color:var(--swn-accent);color-scheme:dark
+      }
+      @media (hover:hover) {&:hover {color:var(--swn-accent)}}
+      &:active {background:var(--swn-pressed)}
+    }
+    & > .cbtToggle {
+      display:flex;align-items:center;justify-content:center;min-height:calc(var(--swn-round-bar-height) - 2px);
+      width:100%;padding-inline:3px;border-radius:inherit;
+    }
+    &.visible {
+      margin-left:var(--swn-round-left);width:var(--swn-round-pair);
+      bottom:calc(var(--swn-round-floor) + var(--swn-round-bar-height) + 6px);
+      max-height:calc(100dvh - var(--swn-round-floor) - var(--swn-round-bar-height) - 32px);
+      overflow:auto;overscroll-behavior:contain;background:rgb(var(--swn-window));
+      align-items:stretch;
+      & > hr {margin:0;border:0;border-top:1px solid var(--swn-stroke)}
+      & > label.cbtOption {padding-inline:12px;width:100%;height:auto;white-space:normal}
+    }
   }
 }
 
@@ -76,7 +152,7 @@
     position:sticky;top:0;z-index:8;box-sizing:border-box;min-width:0;
     margin:6px var(--swn-round-right,0px) 7px var(--swn-round-left,0px);
     /* The native version line occupies the first 16px even when sticky. */
-    padding:16px 5px 5px;background:rgb(var(--swn-window));color:var(--swn-text);
+    padding:16px 5px 5px;background:var(--swn-rim-light,none),rgb(var(--swn-window));color:var(--swn-text);
     border:1px solid var(--swn-stroke);border-radius:12px;box-shadow:0 4px 14px #0003;
     container-type:inline-size;overflow-anchor:none;
     & > div {

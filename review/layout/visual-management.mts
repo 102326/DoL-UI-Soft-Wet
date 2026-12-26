@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import type {Page,Locator} from 'playwright'
 import {action,contrast,field,one,paint} from './visual-style.mts'
 import {inspectSheet,rail,themes} from './visual-title.mts'
@@ -14,6 +15,15 @@ const settle=(p:Page)=>p.waitForTimeout(420)
 // title strip must be painted whether those background labels draw or not.
 export async function checkHubTop(p:Page){
   const labels='#gameVersionDisplay,#CE-cheatExtended-version'
+  // Wait only for finite transitions on the two native frames. Comparing
+  // different stages of the opening animation cannot isolate the labels.
+  await p.locator('#customOverlayContainer:not(.hidden) > #customOverlay[data-overlay=modloader]').evaluate(async panel=>{
+    await document.fonts.ready
+    const animations=[panel,panel.parentElement!].flatMap(n=>n.getAnimations())
+      .filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
+    await Promise.allSettled(animations.map(a=>a.finished))
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  })
   const clip=await p.locator(labels).evaluateAll(nodes=>{
     const area=document.querySelector('#passages[data-sw-next] #customOverlayContainer:has(> #customOverlay[data-overlay=modloader])')!
     // The native narrow log starts to the left of its desktop-sized holder.
@@ -23,9 +33,14 @@ export async function checkHubTop(p:Page){
     if(boxes.length!==2 || boxes.some(r=>r.width<=0 || r.height<=0 || r.right<=x))throw Error('Expected both version labels')
     return {x,y:0,width:innerWidth-x,height:Math.ceil(Math.max(...boxes.map(r=>r.bottom)))+3}
   })
+  const reference=await p.screenshot({clip})
   const actual=await p.screenshot({clip})
   const masked=await p.screenshot({clip,style:'#gameVersionDisplay,#CE-cheatExtended-version{visibility:hidden!important}'})
-  assert.ok(actual.equals(masked),'Version text crosses ModHub header at '+JSON.stringify(clip))
+  const restored=await p.screenshot({clip})
+  const evidence=JSON.stringify({clip,frames:[reference,actual,masked,restored].map(
+    png=>createHash('sha256').update(png).digest('hex').slice(0,16))})
+  assert.ok(reference.equals(actual)&&actual.equals(restored),'Unstable ModHub header with labels visible '+evidence)
+  assert.ok(actual.equals(masked),'Version text crosses ModHub header at '+evidence)
 }
 
 // In the pinned mixed profile a fresh title can present ModHub's native

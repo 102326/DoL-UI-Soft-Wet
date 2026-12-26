@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import type {Page} from 'playwright'
+import {bedroom} from './native-clothes.mts'
+import {once} from './save-cycle.mts'
+import {rail,themes} from './visual-title.mts'
+import {appearance,simulateWeather,weatherSettings,assertWeatherOff} from './weather.mts'
+import {material} from './glass-edges.mts'
+
+// A computed background colour alone misses the landscape, frosted layers
+// and weather behind a translucent window. Keep layout intact and sample
+// the composited background beneath each visible, enabled text fragment.
+async function measure(p:Page){
+  const sheet='dialog.settings[open] .sheet'
+  const rows=await p.locator(sheet).evaluate(root=>{
+    const text=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+    const marks=[]
+    const ctx=new OffscreenCanvas(1,1).getContext('2d',{willReadFrequently:true})!
+    for(let t=text.nextNode();t;t=text.nextNode()){
+      const owner=t.parentElement!,label=t.textContent!.trim()
+      if(!label||owner.closest('svg,script,style,[hidden],[disabled],[aria-hidden=true],.hint:has([disabled])'))continue
+      const style=getComputedStyle(owner)
+      if(style.visibility!=='visible'||!owner.checkVisibility({opacityProperty:true}))continue
+      ctx.clearRect(0,0,1,1)
+      ctx.fillStyle=style.color
+      ctx.fillRect(0,0,1,1)
+      const color=Array.from(ctx.getImageData(0,0,1,1).data)
+      const range=document.createRange()
+      range.selectNodeContents(t)
+      const hitTarget=owner.closest('button,label,span,legend,h1,h2,p,strong,small,output')??owner
+      for(const b of range.getClientRects()){
+        if(b.width<3||b.height<4||b.left<1||b.right>=innerWidth||b.top<1||b.bottom>=innerHeight)continue
+        const hit=(owner.getRootNode() as Document|ShadowRoot).elementFromPoint(b.left+b.width/2,b.top+b.height/2)
+        if(hitTarget.contains(hit))marks.push({label:label.slice(0,16),color,x:Math.ceil(b.left),y:Math.ceil(b.top+1),
+          end:Math.floor(b.right),bottom:Math.floor(b.bottom-1)})
+      }
+    }
+    return marks
+  })
+  assert.ok(rows.length>=15&&rows.some(r=>r.label.includes('Acrylic')),'Missing glass controls')
+  const png=await p.screenshot({scale:'css',style:sheet+' *{-webkit-text-fill-color:transparent!important;text-shadow:none!important}'})
+  return p.evaluate(async({png,rows})=>{
+    const bytes=Uint8Array.from(atob(png),v=>v.charCodeAt(0))
+    const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+    const {width,height}=image
+    const ctx=new OffscreenCanvas(width,height).getContext('2d')!
+    try{ctx.drawImage(image,0,0)}finally{image.close()}
+    const pixels=ctx.getImageData(0,0,width,height).data
+    const channel=(v:number)=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4
+    const lum=(r:number,g:number,b:number)=>.2126*channel(r/255)+.7152*channel(g/255)+.0722*channel(b/255)
+    let ratio=Infinity,at=''
+    for(const row of rows){
+      const [r,g,b,a]=row.color as [number,number,number,number]
+      const alpha=a/255
+      for(let y=row.y;y<row.bottom;y++)for(let x=row.x;x<row.end;x++){
+        const i=(y*width+x)*4,red=pixels[i]!,green=pixels[i+1]!,blue=pixels[i+2]!
+        const ink=lum(r*alpha+red*(1-alpha),g*alpha+green*(1-alpha),b*alpha+blue*(1-alpha))
+        const bg=lum(red,green,blue)
+        const value=(Math.max(ink,bg)+.05)/(Math.min(ink,bg)+.05)
+        if(value<ratio){ratio=value;at=row.label}
+      }
+    }
+    return {count:rows.length,at,ratio}
+  },{rows,png:png.toString('base64')})
+}
+
+export async function checkGlassContrast(p:Page,record:(s:string)=>void){
+  const dialog=p.locator('dialog.settings[open]')
+  const glass=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
+  const level=dialog.getByRole('slider',{name:'玻璃通透度'})
+  for(const backdrop of ['title','rain']){
+    if(backdrop==='rain')await bedroom(p)
+    await rail(p,true,node=>node.tap())
+    if(backdrop==='rain'){
+      await simulateWeather(p,'heavyPrecipitation',22.5,0)
+      await weatherSettings(p,'静态',100)
+      await material(p,'rain')
+    }
+    await appearance(p)
+    for(const theme of themes){
+      await once(dialog.getByText(theme.name,{exact:true}))
+      await once(dialog.getByText(theme.accent,{exact:true}))
+      for(const value of [64,100,0,'off'] as const){
+        if(await glass.isChecked()!==(value!=='off'))await once(glass)
+        if(value!=='off')await level.fill(String(value))
+        await p.waitForTimeout(500)
+        assert.equal(await level.isEnabled(),value!=='off')
+        const {count,at,ratio}=await measure(p)
+        const result=[backdrop,theme.name,value,count,at,ratio.toFixed(3)].join(' · ')
+        record(result)
+        assert.ok(at&&ratio>=4.5,result)
+      }
+    }
+    await once(dialog.locator('button.close'))
+    await dialog.waitFor({state:'hidden'})
+  }
+  await weatherSettings(p,'关闭')
+  await assertWeatherOff(p)
+}

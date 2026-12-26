@@ -43,7 +43,9 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
   assert.ok(data.glass!=='none' && data.position!=='static',why)
   for(const s of data.sides){
     assert.ok(s.shown && s.pointer==='none' && s.z==='-1',why)
-    assert.ok(s.width>0 && s.width<=96 && s.inset>=0 && s.width+s.inset<=data.width*.17,why)
+    assert.ok(s.width>0 && Math.abs(s.width-Math.min(160,data.width*.2))<1,why)
+    assert.ok(s.inset>=0 && s.width+s.inset<=data.width*.22,why)
+    assert.match(data.glass,/blur\(24px\) saturate\(1\.28\)/,why)
     // Both ends of the 16px travel must remain inside the window.
     assert.ok(s.height>0 && s.top>=8 && s.bottom>=8 && s.top+s.height+s.bottom<=data.height+1,why)
     assert.equal(s.animation,moving?(data.rain?'swn-glass-rain':'swn-glass-drift'):'none',why)

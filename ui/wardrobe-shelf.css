@@ -85,7 +85,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & .swn-shelf-head {margin-bottom:7px;font-size:15px;gap:10px}
   & .swn-shelf-head span {font-variant-numeric:tabular-nums;color:var(--swn-secondary)}
   & .swn-shelf-head strong {font-size:1.14em}
-  & .swn-worn {background:var(--swn-current);border-radius:12px;padding:5px 8px}
+  & .swn-worn {background:var(--swn-rim-light,none),var(--swn-current);border-radius:12px;padding:5px 8px}
   & .swn-worn strong {margin-inline-end:auto}
   & .swn-worn > span,& small,& footer {color:var(--swn-secondary);font-size:14px}
   & :is(.swn-recent,.changed,.swn-worn > span:first-child,.swn-ref b) {color:var(--swn-accent)}

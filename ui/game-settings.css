@@ -1,0 +1,105 @@
+/* The in-game Settings passage and the custom start share the inner form.
+   The button parents and the live subsection are replaced independently. */
+#passages[data-sw-next] > #passage-settings:not(.passage-out) {
+  & #settingsOptions:has(+ #settingsDiv) > .containerStart:has(> .buttonStartSelected) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));
+    gap:7px;margin:0 0 14px;
+    & > :is(.buttonStart,.buttonStartSelected) {display:flex;min-width:0;margin:0}
+  }
+  & #settingsExit:has(> #textbox-savename) {
+    margin-top:12px;padding-block:12px;border-top:1px solid var(--swn-border-subtle);
+    & > .small-description {margin-top:6px;color:var(--swn-secondary);line-height:1.5}
+    & > div > button {min-width:min(100%,11rem)}
+  }
+}
+#passages[data-sw-next] > :is(#passage-start,#passage-settings):not(.passage-out) #settingsDiv {
+  & > .settings-container > .settings-intro:has(> span.bold > a.link-internal.macro-link:only-child) {
+    & > span.bold > a.link-internal.macro-link:only-child:not([data-sf-owner],[data-sw-owner]) {
+      display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;
+      width:100%;padding:8px 12px;line-height:1.45;text-decoration:none;
+      background:var(--swn-raised);color:var(--swn-accent);border-radius:var(--swn-control-radius);
+      border:1px solid var(--swn-border-subtle);font-weight:500;
+      @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+      &:active {background:var(--swn-pressed)}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+    }
+    & > span.bold:has(> a.link-internal.macro-link:only-child) + br:has(+ br + span.bold) {display:none}
+    & > span.bold:has(> a.link-internal.macro-link:only-child) {display:inline-block;width:100%;margin-block:3px}
+  }
+  & > #startTabSettings > #containerStart.containerWrap:has(> #settingsHuman):has(> #settingsNPC) {
+    display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px;padding:0;
+    & > :is(#settingsHuman,#settingsNPC,#settingsBeast,#settingsFetish,#settingsPrice,#settingsPregnancy,#settingsSizeLimits) {
+      flex:1 1 clamp(8rem,22%,14rem);display:flex;min-width:0;margin:0;padding:0;
+      @media(max-width:480px){flex-basis:9.5ch}
+      & > :is(.buttonSettingsSelected,.buttonSettings) {display:flex;flex:auto;margin:0;min-width:0}
+    }
+  }
+  & > #subsectionDiv > .solidBorderContainer:is(.settings-container,.clothes-price-container),
+  &:is(#passage-settings *) > .solidBorderContainer.settings-container {
+    box-sizing:border-box;max-width:100%;margin:0;padding:clamp(6px,1.3vw,14px);
+    border-radius:14px;border:1px solid var(--swn-border-subtle);
+    background:rgb(var(--swn-window) / var(--swn-density));color:var(--swn-text);
+    & > .settings-intro:has(> #settingsDataInput) {
+      overflow-wrap:anywhere;
+      & > textarea {margin-block:10px}
+    }
+    & > #npcSettingsMenu > .settingsToggleIndent:has(> #listbox--npcid) {
+      margin:0 0 10px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+    }
+  }
+  & .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide)
+    .macro-numberslider[id^=numberslider-body-] {
+    box-sizing:border-box;min-width:0;max-width:100%;
+    & > input[type=range][id^=numberslider-input-] {min-width:0;width:100%;margin-inline:0}
+  }
+  & > hr,& > #subsectionDiv > :is(.settings-container,.clothes-price-container) > hr {
+    border:0;border-top:1px solid var(--swn-border-subtle);margin-block:14px
+  }
+  & .settingsGrid .skinToneRange:has(> input[type=range] + input[type=range]) {
+    box-sizing:border-box;max-width:100%;
+    & > input[type=range] {box-sizing:border-box;max-width:100%;margin-inline:0}
+  }
+}
+#passages[data-sw-next] > :is(#passage-start,#passage-settings,#passage-attitudes,#passage-mirror):not(.passage-out)
+  :is(#settingsDiv > .settings-container,#subsectionDiv > :is(.settings-container,.clothes-price-container),
+      #npcSettingsMenu,#passage-attitudes,#passage-attitudes > div[id^=passage-],#mirror,#mirrorGender) > .settingsGrid {
+  & > .settingsHeader:not([data-sf-owner],[data-sw-owner]) {
+    background:var(--swn-fill-subtle);border-inline-start:3px solid var(--swn-accent);
+    border-radius:0 8px 8px 0;overflow-wrap:anywhere;
+  }
+  & > .settingsToggleItemWide:has(> label) {line-height:1.55}
+  & + .settingsGrid {margin-top:12px}
+}
+
+/* Label the fields without repainting story colours, NPC text, status
+   swatches or the disabled state of an unavailable choice. */
+#passages[data-sw-next] > :is(#passage-start,#passage-settings,#passage-attitudes,#passage-mirror):not(.passage-out)
+  :is(#settingsDiv,#mirror,#passage-attitudes > div[id^=passage-]) {
+  & .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide):not([data-sw-owner],[data-sf-owner]) {
+    & > span.gold:first-child:has(+ br,+ mouse.tooltip,+ span.tooltip-anchor) {
+      font-weight:600;color:var(--swn-text)
+    }
+    & > .small-description:not([hidden],.hidden),& .macro-numberslider .small-description {
+      line-height:1.55;color:var(--swn-secondary);
+      & > span.red {color:var(--swn-danger)}
+    }
+    & > label:has(> input.macro-radiobutton) {
+      padding:8px 4px;border-radius:7px;line-height:1.45;
+      & > input.macro-radiobutton:last-child:not(:first-child) {margin:0 0 0 6px}
+      &:has(> input:checked:enabled) {background:var(--swn-current)}
+      @media (hover:hover) {&:has(> input:enabled):hover {background:var(--swn-hover)}}
+    }
+  }
+  & a.link-internal.macro-link:is(
+    #settingsDiv > a,#subsectionDiv > a,.settingsHeader > span > a,.settingsToggleItem > a,.settingsToggleItemWide > a,
+    .settingsToggleIndent > a,#bodywritingMenu > a,#humanSplitByFull > a,#beastSplitByFull > a,#npcSkinToneSetting > span > a
+  ):not([data-sw-owner],[data-sf-owner],[hidden],.hidden,[aria-disabled=true],[data-passage],:is([data-sw-owner],[data-sf-owner]) *) {
+    display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;max-width:100%;
+    vertical-align:middle;padding:5px 6px;font:500 var(--swn-action)/1.45 var(--swn-control-font);
+    border-radius:8px;text-decoration:none;overflow-wrap:anywhere;
+    &:not(.gold,.red,.green,.disabled) {color:var(--swn-accent)}
+    @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+  }
+}

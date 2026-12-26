@@ -14,7 +14,8 @@
 }
 @supports (backdrop-filter:blur(1px)){
   .sw-surface.sw-glass {
-    background:linear-gradient(148deg,#f5faff0a,transparent 50%),rgb(var(--swn-rail,26 30 37) / var(--swn-density));
+    background:var(--swn-rim-light,none),linear-gradient(148deg,#f5faff07,transparent 50%),
+      rgb(var(--swn-rail,26 30 37) / max(.48,var(--swn-density)));
     backdrop-filter:var(--swn-blur);
   }
 }
