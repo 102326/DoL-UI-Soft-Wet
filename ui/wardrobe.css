@@ -110,6 +110,12 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & > #ui-bar-body {
     position:absolute;top:calc(50% - var(--swn-y));left:calc(50% - var(--swn-x));
     margin:0;overflow:visible;pointer-events:none;z-index:1;visibility:hidden;
+  }
+  /* A transform even at scale(1) would also capture the native fixed
+     status strip. Only the portrait, its layers and hit areas share the fit. */
+  & #story-caption > #mobileStats {pointer-events:auto}
+  & #story-caption > #sidebar-img-container:not([data-swn-zoomed]) {
+    position:absolute;inset:0;margin:0;padding:0;border:0;
     transform-origin:var(--swn-x) var(--swn-y);scale:var(--swn-fit,1);
   }
   &[data-swn-fitting=ready] #story-caption > #sidebar-img-container > #img {visibility:visible;pointer-events:auto}

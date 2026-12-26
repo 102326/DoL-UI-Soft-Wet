@@ -146,19 +146,18 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
     if(!mode)width=rail.clientWidth
     const origin=sky.getBoundingClientRect()
     const aperture=image.getBoundingClientRect()
-    // In a folded wardrobe the image and the sky share a scaled frame.
-    // Test whether the unscaled rail will fit when it is opened again.
+    // The folded portrait scales independently. The clock and sky stay
+    // in the original coordinate system, including during a rotation.
     const fitting=rail.hasAttribute('data-swn-fitting')
-    const unit=fitting && mode && !expanded() && image.offsetWidth ? aperture.width/image.offsetWidth || 1 : 1
-    const top=(content.getBoundingClientRect().top-origin.top)/unit
+    const top=content.getBoundingClientRect().top-origin.top
     // Leave room for the header, two controls and some exposed reading
     // space. A non-standard frame that would be clipped keeps native layout.
     const available=narrow.matches?Math.min(innerHeight-48,570):innerHeight
     const needs=Math.ceil(top)+48+88
     const fitsImage=width>0 && width<=innerWidth && (!narrow.matches || width<=440) &&
       origin.width>0 && origin.height>0 && aperture.width>0 && aperture.height>0 &&
-      aperture.left>=origin.left-.25 && aperture.right<=origin.left+width*unit+.25 &&
-      Math.max(aperture.bottom,origin.bottom)<=origin.top+top*unit+.25
+      aperture.left>=origin.left-.25 && aperture.right<=origin.left+width+.25 &&
+      Math.max(aperture.bottom,origin.bottom)<=origin.top+top+.25
     const canFit=fitsImage && needs<=available
     // A visible desktop column becomes a modal on a phone. If the reader
     // is using the passage, don't let rotation put that modal over the edit.

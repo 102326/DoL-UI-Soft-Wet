@@ -205,6 +205,14 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
   await parts.getByText('外套',{exact:true}).tap()
   const canvases=await page.locator('#img canvas').elementHandles()
   assert.equal(canvases.length,3)
+  // The fixed, visible strip shares the portrait's native caption. Scaling
+  // the entire sidebar would anchor it beside the picture and clip its end.
+  await page.locator('#story-caption').evaluate(n=>{
+    const status=document.createElement('div')
+    status.id='mobileStats'
+    status.style.cssText='position:fixed;inset:50px auto auto 0;width:16px;height:450px;visibility:visible'
+    n.append(status)
+  })
   async function frame(){
     await settle(page)
     const errors=await page.evaluate(previous=>{
@@ -214,6 +222,10 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
       const layers=img.querySelectorAll('canvas')
       const bar=document.querySelector('#ui-bar-toggle')!.getBoundingClientRect()
       const issues=[]
+      const strip=document.getElementById('mobileStats')!
+      const status=strip.getBoundingClientRect()
+      if(Math.abs(status.left)>1 || Math.abs(status.top-50)>1 || status.bottom>innerHeight+1 ||
+        getComputedStyle(strip).pointerEvents==='none')issues.push('fixed strip moved with portrait')
       if(!r.width || !r.height || !img.checkVisibility({visibilityProperty:true}) ||
         r.left<s.left-1 || r.right>s.right+1 || r.top<s.top-1 || r.bottom>s.bottom+1)issues.push('image outside slot')
       if(!img.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))issues.push('covered image')
@@ -447,6 +459,7 @@ export async function checkWardrobeEdges(page:Page,shot:(name:string)=>Promise<u
     document.dispatchEvent(new Event(':passageend'))
   })
   await frame()
+  await page.locator('#mobileStats').evaluate(n=>n.remove())
   await source.dispose()
   await open.tap()
   await page.locator('#listoutfits:popover-open').waitFor()

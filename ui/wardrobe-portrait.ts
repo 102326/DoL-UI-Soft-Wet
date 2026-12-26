@@ -13,9 +13,10 @@ export function fitPortrait(rail:HTMLElement,{image}:CharacterArea,worn:HTMLElem
   const frameBox=image.parentElement
   const measure=()=>{
     if(frameBox?.hasAttribute('data-swn-zoomed') || !slot.clientWidth || !slot.clientHeight)return
-    const box=frame.getBoundingClientRect()
+    const plane=frameBox && image.offsetParent===frameBox?frameBox:frame
+    const box=plane.getBoundingClientRect()
     const aperture=image.getBoundingClientRect()
-    const scale=box.width/frame.offsetWidth
+    const scale=box.width/plane.offsetWidth
     if(!scale || !aperture.width || !aperture.height)return
     const x=(aperture.left-box.left+aperture.width/2)/scale
     const y=(aperture.top-box.top+aperture.height/2)/scale

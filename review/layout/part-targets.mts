@@ -25,8 +25,13 @@ export async function checkPartTargets(p:Page){
     const midpoint=parseFloat(s.left)+parseFloat(s.marginLeft)+parseFloat(s.width)/2
     const summary=document.querySelector('#clotheson')!
     const frame=document.querySelector('#ui-bar')!
+    const strip=frame.querySelector<HTMLElement>('#mobileStats')
+    const status=strip?.getBoundingClientRect()
+    const fixed=!frame.matches('.stowed[data-swn-fitting]') || !strip || !status?.height ||
+      (strip.offsetParent===null && status.top>=0 && status.bottom<=innerHeight+1 &&
+       status.left>=0 && status.right<=innerWidth+1 && getComputedStyle(strip).pointerEvents!=='none')
     const aux=[...document.querySelectorAll('[data-swn-more],#wardrobeList[data-swn-aux]')]
-    return {names,blocked,mode:frame.getAttribute('data-swn-overview'),height:summary.clientHeight,
+    return {names,blocked,fixed,mode:frame.getAttribute('data-swn-overview'),height:summary.clientHeight,
       compact:summary.textContent.trim().length>15 || summary.clientHeight<=parseFloat(getComputedStyle(summary).lineHeight)+22,
       centered:getComputedStyle(selected).justifyContent==='center' && parseFloat(s.width)>0 && Math.abs(midpoint-selected.clientWidth/2)<=1,
       outside:aux.every(n=>{
@@ -38,6 +43,6 @@ export async function checkPartTargets(p:Page){
   assert.equal(sample.names.length,11,JSON.stringify(sample))
   assert.ok(['腿饰','鞋子'].every(label=>sample.names.includes(label)),JSON.stringify(sample))
   assert.deepEqual(sample.blocked,[],JSON.stringify(sample))
-  assert.ok(sample.centered && sample.compact && sample.outside && sample.clear,JSON.stringify(sample))
+  assert.ok(sample.fixed && sample.centered && sample.compact && sample.outside && sample.clear,JSON.stringify(sample))
   return sample
 }
