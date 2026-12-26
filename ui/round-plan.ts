@@ -1,5 +1,6 @@
 import {passageBody} from './reading'
 import {resizeOnFrame} from './resize'
+import {additionalChoice,choiceText,clean,listField,type RoundField} from './round-controls'
 
 // The planner reads the native controls on this turn. An unfamiliar group
 // or an embedded widget stays fully open, including during focus editing.
@@ -16,12 +17,18 @@ function blockedHere(n:HTMLElement){
   const page=n.closest('.passage')
   return ancestor && ancestor!==page && !ancestor.contains(page)
 }
-const clean=(s:string)=>s.trim().replace(/\s+/g,' ')
-type Group={node:HTMLElement;title:string;key:string;label:string;fields:HTMLInputElement[];picked?:HTMLInputElement}
+type Group={node:HTMLElement;title:string;key:string;label:string;fields:RoundField[];picked?:RoundField}
 function group(node:HTMLElement):Group|undefined{
   const id=node.id
-  if(!Object.hasOwn(parts,id) || !node.matches('div.radioControl:not([onclick],[tabindex],[role])') ||
-    blockedHere(node) || node.querySelector(other))return
+  if(!Object.hasOwn(parts,id) || blockedHere(node))return
+  const field=listField(node)
+  if(field){
+    const label=choiceText(field)
+    if(!label || label.length>180)return
+    return {node,title:parts[id]!,key:JSON.stringify([field.value,label]),label,fields:[field],picked:field}
+  }
+  if(!node.matches('div:is(.radioControl,.columnRadioControl):not([onclick],[tabindex],[role])') ||
+    node.querySelector(other))return
   const head=node.querySelector(':scope > span:first-child')
   const fields=[...node.querySelectorAll<HTMLInputElement>(':scope > label > input.macro-radiobutton[type=radio]')]
   if(!head || head.childElementCount || !head.textContent.trim() || !fields.length || node.querySelectorAll('label').length!==fields.length || node.querySelectorAll('input').length!==fields.length ||
@@ -36,19 +43,18 @@ function group(node:HTMLElement):Group|undefined{
     ids.add(input.id)
   }
   const nested=[...node.querySelectorAll<HTMLSelectElement>('select')]
-  if(nested.length>1 || nested.some(el=>id!=='mouthaction' || !el.matches('label > #askDifficulty > select#listbox-askaction')))return
+  if(nested.length>1 || nested.some(el=>!additionalChoice(node,id,el)))return
   const chosen=fields.filter(el=>el.checked)
   if(chosen.length>1)return
   const picked=chosen[0]
-  const text=picked?.closest('label')?.querySelector(':scope > span')?.textContent
-  const label=picked?clean(text??''):'未选择'
+  const label=picked?choiceText(picked):'未选择'
   if(!label || label.length>180)return
   const heading=clean(head.textContent).split(/[（(：:]/)[0]?.trim()
   // The full native sentence stays beside the choices. The compact strip
   // needs a body part, not six clipped versions of “你的…是自由的”。
   const title=heading && heading.length<=4?heading:parts[id]!
   const key=JSON.stringify([picked?.id,label,...nested.map(el=>el.value)])
-  return {node,title,key,label,fields,picked}
+  return {node,title,key,label,fields:[...fields,...nested],picked}
 }
 
 // Never infer a turn from a self-link alone. The game can expose several
@@ -111,6 +117,12 @@ function allowed(el:HTMLElement){
 
 export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefined,
   reset:()=>void,refresh:()=>void,submitted:WeakSet<HTMLAnchorElement>){
+  const jump=button('')
+  jump.dataset.swnRoundJump=''
+  const title=document.createElement('strong'),status=document.createElement('span'),action=document.createElement('span')
+  title.textContent='本轮安排'
+  action.textContent='编辑动作'
+  jump.append(title,status,action)
   const panel=document.createElement('section')
   panel.dataset.swnRoundPlan=''
   panel.setAttribute('aria-label','本轮安排')
@@ -134,6 +146,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     for(const el of page.querySelectorAll('[data-swn-radio-divider]'))el.removeAttribute('data-swn-radio-divider')
     for(const el of page.querySelectorAll('[data-swn-turns]'))el.removeAttribute('data-swn-turns')
     for(const el of page.querySelectorAll('[data-swn-round-plan]'))if(el!==panel)el.remove()
+    for(const el of page.querySelectorAll('[data-swn-round-jump]'))if(el!==jump)el.remove()
     if(!active)return
     delete active.set.dataset.swnTurns
     for(const g of active.groups)delete g.node.dataset.swnActions
@@ -146,6 +159,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     buttons.clear()
     strip.replaceChildren()
     panel.remove()
+    jump.remove()
   }
   function valid(){
     if(!active || !panel.isConnected || !allowed(panel) ||
@@ -156,10 +170,14 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     const choice=g.picked && !g.picked.matches(':disabled')?g.picked:g.fields.find(allowed)
     if(!choice || !allowed(choice))return
     choice.focus({preventScroll:true})
-    const label=choice.closest('label')!
+    const label=choice.closest('label')??choice
     const rect=label.getBoundingClientRect()
     const area=panel.getBoundingClientRect()
-    if(rect.top<area.bottom || rect.bottom>innerHeight-75 || area.top<0 || area.bottom>innerHeight){
+    // A folded rail or the shortcut dock can lift the fixed game footer.
+    const footer=active?.next.parentElement
+    const bottom=footer && getComputedStyle(footer).position==='fixed'?
+      footer.getBoundingClientRect().top-8:innerHeight-75
+    if(rect.top<area.bottom || rect.bottom>bottom || area.top<0 || area.bottom>innerHeight){
       window.scrollBy({top:rect.top-area.height-14,behavior:'instant'})
     }
   }
@@ -170,11 +188,12 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     for(const g of active.groups){
       const id=g.node.id
       for(const field of g.fields){
+        if(field instanceof HTMLSelectElement)continue
         const label=field.parentElement!
         const tail=label.lastChild
         if(tail instanceof Text && /^\s*\|\s*$/.test(tail.data) &&
            [...label.childNodes].every(n=>n===tail || (n instanceof Text?!n.data.trim():
-             n instanceof Element && n.matches('input,span,#askDifficulty'))))
+             n instanceof Element && n.matches('input,span,#askDifficulty,select.macro-listbox'))))
           label.dataset.swnRadioDivider=''
       }
       const here=id===part
@@ -187,19 +206,24 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
         buttons.set(id,item)
       }
       const changed=g.key!==baseline.get(id)
-      item.children[0]!.textContent=g.title
+      const warning=g.node.querySelector(':scope > span.red:nth-child(2)')?.textContent.trim()
+      item.children[0]!.textContent=g.title+(warning?' · 有提醒':'')
       item.children[1]!.textContent=g.label
       item.children[2]!.textContent=changed?'本次更改 · 待执行':'沿用原选择'
       item.toggleAttribute('data-changed',changed)
       item.setAttribute('aria-expanded',String(!focus||here))
       item.setAttribute('aria-current',String(here))
-      item.title=g.title+' · '+g.label
+      item.title=[g.title,g.label,warning].filter(Boolean).join(' · ')
     }
     edit.textContent=focus?'全部展开':'聚焦编辑'
     edit.setAttribute('aria-pressed',String(focus))
     send.disabled=submitted.has(active.next) || !!blockedHere(active.next) || !active.next.getClientRects().length
     const ordered=active.groups.map(g=>buttons.get(g.node.id)!)
     if(strip.children.length!==ordered.length || ordered.some((el,i)=>strip.children[i]!==el))strip.replaceChildren(...ordered)
+    const count=ordered.filter(el=>el.hasAttribute('data-changed')).length
+    status.textContent=count?count+' 项待执行':ordered.length+' 个部位'
+    const body=passageBody(page)
+    if(body && jump.parentElement!==body)body.prepend(jump)
     if(panel.nextElementSibling!==active.set){
       active.set.before(panel)
       size.observe(panel)
@@ -232,6 +256,14 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     active=view
     display()
   }
+  jump.onclick=()=>{
+    // In particular, the first tutorial has a full screen of guidance.
+    // Leave the text in place and scroll only on an explicit request.
+    if(!valid() || !allowed(jump))return refresh()
+    panel.scrollIntoView({block:'start',behavior:'instant'})
+    buttons.get(part)?.focus({preventScroll:true})
+    center()
+  }
   strip.onclick=e=>{
     const key=e.target instanceof Element?e.target.closest<HTMLElement>('button')?.dataset.part:undefined
     const target=active?.groups.find(g=>g.node.id===key)
@@ -261,6 +293,6 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
   }
   return {sync,change,clear,dispose(){
     clear()
-    strip.onclick=edit.onclick=raw.onclick=send.onclick=null
+    jump.onclick=strip.onclick=edit.onclick=raw.onclick=send.onclick=null
   }}
 }

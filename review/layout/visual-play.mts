@@ -147,6 +147,21 @@ async function tools(p:Page,c:Colors){
   }
 }
 
+async function trial(p:Page,c:Colors){
+  // A single available try-on action is the primary button. Check the
+  // text on the actual native link as well as its surrounding surface.
+  const button=p.locator('#clothes-list[data-swn-shop=split] .try-buttons > .try-button:only-child')
+  await button.waitFor()
+  await settle(p)
+  const tryOn=await one(button)
+  const text=await one(button.locator(':scope > a.link-internal:only-child'))
+  assert.equal(tryOn.fill,c.ink)
+  assert.equal(tryOn.color,'16181aff')
+  assert.equal(text.color,tryOn.color)
+  assert.ok(tryOn.height>=44&&tryOn.width>=44&&tryOn.overflow<=1)
+  contrast({...tryOn,color:text.color})
+}
+
 async function details(p:Page,c:Colors){
   const input=p.locator('#textbox--shopnamefiltertextbox')
   await input.fill('zxqnotfound')
@@ -167,13 +182,7 @@ async function details(p:Page,c:Colors){
   assert.equal(await input.inputValue(),'cap')
   assert.ok(await cap.isVisible())
   await tap(cap)
-  const button=p.locator('#clothes-list[data-swn-shop=split] .try-button')
-  await button.waitFor()
-  await settle(p)
-  const tryOn=await one(button)
-  assert.equal(tryOn.fill,c.normal)
-  assert.ok(tryOn.height>=44&&tryOn.width>=44)
-  contrast(tryOn)
+  await trial(p,c)
   await resize(p,320)
   const back=await one(p.locator('#clothes-list[data-swn-shop=sheet] [data-swn-return]'))
   assert.equal(back.color,c.ink)
@@ -282,7 +291,15 @@ export async function checkPlayAppearance(p:Page,record:Report){
     await resize(p,320)
     await shop(p,c,true)
     record('Store · '+theme.name+' · 14 tabs, both swipe directions, search, page size and pagination')
-    if(theme.name!=='暮砂')continue
+    if(theme.name!=='暮砂'){
+      await resize(p,1280)
+      await tap(p.locator('#shop-list-pages .clothing-item:visible').filter({hasText:'毛线帽'}))
+      await trial(p,c)
+      await tap(p.locator('#clothes-list > .button-back-to-shop'))
+      await p.locator('#clothes-list[data-swn-shop=browse]').waitFor()
+      record('Store · '+theme.name+' · primary try-on fill, native text contrast, size and return')
+      continue
+    }
     await tools(p,c)
     await details(p,c)
     record('Store · legend, settings, filters, no results, try-on control and narrow return')

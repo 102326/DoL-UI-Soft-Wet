@@ -1,7 +1,7 @@
 // A read-only filter on the page the game chose. No catalogue writes, macro
 // evaluation or reordering. Unknown controls and rows stay in place.
 const blocked='[data-sw-owner],[data-sf-owner],[inert],[hidden],[aria-hidden=true]'
-function meter(body:Element,key:string){
+export function meter(body:Element,key:string){
   const value=body.querySelector(':scope > .clothing-'+key)?.getAttribute('tooltip')
   const number=value?.match(/<i(?: class="[^"]*")?>(\d+)<\/i>\s*$/)?.[1]
   return number===undefined?undefined:Number(number)
@@ -68,6 +68,13 @@ export function shopTools(restore:()=>void,changed:()=>void){
   }
   return {
     sync(next?:{list:HTMLElement;pages:HTMLElement;input:HTMLElement},keep?:HTMLElement){
+      if(next && pages===next.pages && bar.parentElement===next.input.closest('.optionsBar')){
+        if(selected!==keep){
+          selected=keep
+          if(pick.value)update()
+        }
+        return
+      }
       detach()
       if(!next){pick.value='';return}
       const slot=next.input.closest<HTMLElement>('.optionsBar')

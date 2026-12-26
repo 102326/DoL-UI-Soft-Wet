@@ -1,4 +1,5 @@
 import {nativeTurn,roundPlan} from './round-plan'
+import {additionalChoice,choiceText,listField,type RoundField} from './round-controls'
 import {passageBody} from './reading'
 import {currentPassage} from './passage'
 import type {Region} from '../sdk/connect'
@@ -11,9 +12,10 @@ import {resizeOnFrame} from './resize'
 const route='Possessed Fight'
 const foreign='[data-sf-owner],[data-sw-owner],dialog,[popover],#customOverlayContainer,[contenteditable]'
 const unavailable='[hidden],.hidden,[aria-hidden=true]'
-const choiceId='[id^="radiobutton-leftaction-"]'
-const source=choiceId+',#listContainer,#next,div[id^="passage-"]'
-type Choice={input:HTMLInputElement;label:HTMLLabelElement}
+const radioId='[id^="radiobutton-leftaction-"]'
+const choiceId=radioId+',#listbox-leftaction'
+const source=choiceId+',#listContainer,#next,div[id^="passage-"],[data-swn-round-jump],[data-swn-round-plan]'
+type Choice={input:RoundField;label:HTMLElement}
 
 function recognize(page:HTMLElement){
   const body=passageBody(page)
@@ -29,16 +31,30 @@ function recognize(page:HTMLElement){
   const next=links[0]
   if(links.length!==1 || !next || next.closest(foreign) || next.closest(unavailable))return
   const known=next.dataset.passage===route && (!page.dataset.passage || page.dataset.passage===route)
-  if(!known && !nativeTurn(page,next))return
+  const turn=nativeTurn(page,next)
+  if(!known && !turn)return
   const options:Choice[]=[]
   const ids=new Set<string>()
-  for(const input of body.querySelectorAll(choiceId)){
+  const lists=body.querySelectorAll('#listbox-leftaction')
+  if(lists.length){
+    const node=body.querySelector<HTMLElement>('#listContainer > #leftaction')
+    const select=node && listField(node)
+    if(!turn || lists.length!==1 || body.querySelector(radioId) || !select || select!==lists[0] ||
+       select.closest(foreign+','+unavailable) || !select.parentElement)return
+    options.push({input:select,label:select.parentElement})
+    return {options,end,next}
+  }
+  for(const input of body.querySelectorAll(radioId)){
     if(input.closest(foreign))continue
     if(!(input instanceof HTMLInputElement) || input.type!=='radio' || !input.name ||
        !/^radiobutton-leftaction-\d+$/.test(input.id) || ids.has(input.id))return
     const label=input.closest('label')
-    if(!label || label.control!==input || end.contains(input) || !body.contains(label) ||
-       label.querySelectorAll('input,button,select,textarea,a').length!==1)return
+    if(!label || label.control!==input || end.contains(input) || !body.contains(label))return
+    if(label.querySelectorAll('input,button,select,textarea,a').length!==1){
+      const extra=label.querySelector('select'),group=label.parentElement
+      if(!turn || !group?.matches('#listContainer > #leftaction:is(.radioControl,.columnRadioControl)') ||
+         !extra || !additionalChoice(group,'leftaction',extra))return
+    }
     const first=options[0]?.input
     if(first && (input.name!==first.name || input.form!==first.form))return
     ids.add(input.id)
@@ -49,7 +65,7 @@ function recognize(page:HTMLElement){
 type Round=NonNullable<ReturnType<typeof recognize>>
 
 function selected(view:Round){
-  const row=view.options.find(c=>c.input.checked)
+  const row=view.options.find(c=>c.input instanceof HTMLSelectElement?c.input.selectedIndex>=0:c.input.checked)
   if(!row || row.input.closest(unavailable) || !row.label.getClientRects().length)return
   return row
 }
@@ -134,7 +150,7 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
   function refreshSelection(view:Round){
     const choice=selected(view)
     target=choice && usable(choice)?choice:undefined
-    const name=choice?.label.innerText.trim().replace(/\s+/g,' ').replace(/\s*\|$/,'')
+    const name=choice && choiceText(choice.input)
     const text=!name?'本组未选择':(target?'已选　':'暂不可用　')+name
     if(summary.textContent!==text)summary.textContent=text
     locate.disabled=!target
@@ -243,12 +259,12 @@ export function roundView(region:Region,store:PreferenceStore,layoutChanged:()=>
   function engaged(){
     const active=passages.ownerDocument.activeElement
     return !!active && !!view?.page.contains(active) &&
-      !!active.closest('[data-swn-round-option],[data-swn-round-summary],[data-swn-round-next],[data-swn-actions],[data-swn-round-plan]')
+      !!active.closest('[data-swn-round-option],[data-swn-round-summary],[data-swn-round-next],[data-swn-actions],[data-swn-round-plan],[data-swn-round-jump]')
   }
   function refresh(){
     const page=currentPassage(passages)
     if(!page || (page.dataset.passage!==route &&
-       !page.querySelector('#next a[data-passage="'+route+'"],#listContainer #leftaction input.macro-radiobutton')))return leave()
+       !page.querySelector('#next a[data-passage="'+route+'"],#listContainer #leftaction :is(input.macro-radiobutton,select#listbox-leftaction)')))return leave()
     if(previous===page && restore.isConnected)return
     if(view?.page!==page){
       leave()

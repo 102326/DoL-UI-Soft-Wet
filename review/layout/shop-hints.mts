@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
 
-// A tap can enqueue even a zero-delay hint just before the row is
-// replaced. A desktop hover already has a mounted popup.
+// A tap can enqueue even a zero-delay hint just before the detail changes.
+// A desktop hover already has a mounted popup.
 export async function selectHint(p:Page,target:Locator,hover:boolean){
   await target.scrollIntoViewIfNeeded()
   const state=await target.evaluateHandle(n=>{
@@ -13,6 +13,9 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
     const remove=()=>$(window).off('resize.tooltip',sentinel)
     let initial=-1,remaining=-1,intact=false
     const anchor=$(n)
+    const pages=n.closest('#shop-list-pages'),row=n.closest('.clothing-item')
+    const tools=document.querySelector('#clothes-list > .optionsBar')
+    const categories=document.querySelector('#clothes-list > #shopCategories')
     let enters=0,clicks=0
     const observe=new AbortController()
     // Bracket the root capture handler. A later mouseleave on a *new*
@@ -49,6 +52,7 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
     }
     return {n,stop:()=>{observe.abort();remove()},read:()=>({currentHover:currentHover(),
       initial,remaining,intact,attached:n.isConnected,enters,clicks,bindings:bindings().length,retained:retained(),
+      stable:!!(pages?.isConnected && row?.hasAttribute('data-swn-chosen') && tools?.isConnected && categories?.isConnected),
       popup:!!anchor.data('tooltip-instance'),visible:document.querySelectorAll('.tooltip-popup').length
     })}
   })
@@ -72,7 +76,7 @@ export async function selectHint(p:Page,target:Locator,hover:boolean){
     // A purely synchronous hide can pass before the obsolete timeout fires.
     await p.waitForTimeout(820)
     const result=await state.evaluate(s=>s.read())
-    assert.ok(result.enters>0&&result.clicks===1&&!result.attached,
+    assert.ok(result.enters>0&&result.clicks===1&&result.attached&&result.stable,
       'Expected the original hint target and one native selection '+JSON.stringify({hover,...result}))
     assert.ok(result.intact&&result.remaining===result.initial,'Other resize handlers at click '+JSON.stringify(result))
     const fresh=!hover && result.currentHover && result.visible===1 && result.bindings===result.initial+1

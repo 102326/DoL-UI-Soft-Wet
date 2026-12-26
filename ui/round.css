@@ -22,11 +22,12 @@
       width:18px;height:18px;margin:0 .6em 0 0;vertical-align:middle;
       color-scheme:dark;accent-color:var(--swn-accent)
     }
-    &:has(:checked) {
+    /* A target list also contains a checked option while its radio is off. */
+    &:has(input[type=radio]:checked) {
       border-color:var(--swn-emphasis);background-color:var(--swn-current);
       box-shadow:inset 3px 0 var(--swn-accent)
     }
-    &:has(:disabled,[aria-disabled=true]),&[aria-disabled=true] {
+    &:has(input[type=radio]:disabled,input[type=radio][aria-disabled=true]),&[aria-disabled=true] {
       border-style:dashed;background-color:transparent;cursor:default
     }
     &:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-3px}
@@ -148,6 +149,26 @@
   transition:margin-left 0s
 }
 #passages[data-sw-next] > .passage:not(.passage-out) {
+  & button[data-swn-round-jump] {
+    display:flex;align-items:center;justify-content:flex-start;gap:6px 12px;
+    width:calc(100% - var(--swn-round-left,0px) - var(--swn-round-right,0px));
+    min-height:56px;height:auto;box-sizing:border-box;
+    margin:0 var(--swn-round-right,0) 14px var(--swn-round-left,0);
+    padding:8px 14px;border:1px solid var(--swn-border-subtle);border-radius:14px;
+    background:var(--swn-rim-light,none),linear-gradient(108deg,var(--swn-current),transparent 65%),var(--swn-raised);
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-text);text-align:left;
+    & strong {font-size:1.08em;letter-spacing:.03em}
+    & > span:first-of-type {color:var(--swn-secondary);font-size:.9em}
+    & > span:last-child {margin-left:auto;color:var(--swn-accent)}
+    & > span:last-child::after {content:"";display:inline-block;margin:0 4px .18em 10px;transform:rotate(45deg);
+      width:.43em;height:.43em;border:solid currentColor;border-width:0 2px 2px 0}
+    &:is(:focus-visible,:active) {border-color:var(--swn-emphasis)}
+    @media(hover:hover){&:hover {border-color:var(--swn-emphasis)}}
+    @media(max-width:480px){
+      padding-inline:9px;gap:5px;text-wrap:balance;
+      & > span:first-of-type {display:none}
+    }
+  }
   & [data-swn-round-plan] {
     position:sticky;top:0;z-index:8;box-sizing:border-box;min-width:0;
     margin:6px var(--swn-round-right,0px) 7px var(--swn-round-left,0px);
@@ -180,28 +201,54 @@
     & button:focus-visible {outline-offset:-2px}
   }
   & #listContainer[data-swn-turns] {
-    gap:4px;min-width:0;
+    gap:9px;min-width:0;align-items:start;
     & > [data-swn-actions=closed] {display:none}
     & > [data-swn-actions=shown] {
-      margin-block:0 4px;min-width:0;
-      &:not(#leftaction){margin-inline:var(--swn-round-left,0px) var(--swn-round-right,0px)}
-      max-width:100%;overflow-wrap:anywhere;scroll-margin-top:160px;
+      box-sizing:border-box;min-width:0;max-width:100%;padding:10px;overflow-wrap:anywhere;
+      margin:0 var(--swn-round-right,0px) 0 var(--swn-round-left,0px);
+      background:var(--swn-rim-light,none),var(--swn-surface);scroll-margin-top:160px;
+      border:1px solid var(--swn-border-subtle);border-radius:14px;
+      &:focus-within {border-color:var(--swn-emphasis)}
+      & > span:first-child {
+        display:block;min-width:0;margin:0 0 5px;font-size:.95em;line-height:1.5;
+      }
+      & > span:first-child + br {display:none}
+      &.columnRadioControl {flex:1 1 max(19em,42%);grid-template-columns:minmax(0,1fr)}
+      &:is(.listsControl,.limitedListsControl) {
+        flex:1 1 max(14em,29%);gap:3px;
+        & > .flavorText {display:block;margin:0;min-width:0;max-width:100%}
+        & > .flavorText > select.macro-listbox {width:100%;max-width:100%;margin:0}
+      }
+      & select.macro-listbox {
+        min-width:0;max-width:100%;height:auto;min-height:44px;padding:6px 24px 6px 9px;box-sizing:border-box;
+        font:500 var(--swn-action)/1.45 var(--swn-control-font);border-radius:10px;
+        background-color:var(--swn-well);border:1px solid var(--swn-stroke);
+        &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+      }
       & > br:nth-last-child(-n+2) {display:none}
-      & > label {scroll-margin-block:156px 84px;box-sizing:border-box;max-width:100%;margin-block:2px}
-      & > label:not([data-swn-round-option],[hidden],.hidden,[aria-hidden=true]) {
-        display:inline-block;min-height:44px;padding:6px 8px;line-height:1.4;
-        border:1px solid var(--swn-border-subtle);border-radius:var(--swn-control-radius);
-        &:has(input[type=radio]:checked){background:var(--swn-current);border-color:var(--swn-emphasis)}
+      & > label,& select.macro-listbox {
+        scroll-margin-block:156px calc(var(--swn-round-floor,20px) + var(--swn-round-bar-height,46px) + 12px);
+      }
+      & > label:not([hidden],.hidden,[aria-hidden=true]) {
+        box-sizing:border-box;max-width:100%;margin:3px 0;
+        display:inline-block;min-height:44px;padding:8px 10px;line-height:1.5;cursor:pointer;
+        background:var(--swn-control);border:1px solid var(--swn-border-subtle);border-radius:var(--swn-control-radius);
+        &:has(> input[type=radio]:checked){
+          background:var(--swn-current);border-color:var(--swn-emphasis);
+          box-shadow:inset 3px 0 var(--swn-accent)
+        }
         &:has(:focus-visible){outline:2px solid var(--swn-accent);outline-offset:-2px}
-        & input[type=radio] {width:18px;height:18px;vertical-align:middle;accent-color:var(--swn-accent)}
+        & input[type=radio] {width:18px;height:18px;margin:0 6px 0 0;vertical-align:middle;accent-color:var(--swn-accent);color-scheme:dark}
+        & #askDifficulty {max-width:100%}
+        @media(hover:hover){&:hover {border-color:var(--swn-emphasis)}}
       }
       /* Preserve the native spans, their semantic colours and the live
          nested selector. Only recognised bare trailing pipes shrink. */
-      & > label[data-swn-radio-divider] {
+      & > label[data-swn-radio-divider]:not([hidden],.hidden,[aria-hidden=true]) {
         font-size:0;vertical-align:middle;margin-inline-end:4px;
         & > :is(span,#askDifficulty) {font-size:var(--swn-action);line-height:1.4;vertical-align:middle}
-        & > input[type=radio] {margin-right:7px}
       }
+      @media(max-width:480px){padding:7px}
     }
     &:has(> #leftaction[data-swn-actions=closed]) ~ [data-swn-round-summary] {display:none}
   }

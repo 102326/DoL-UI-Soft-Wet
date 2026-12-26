@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.0.0-alpha.22
+# Soft & Wet Next 2.0.0-alpha.23
 
 本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
@@ -6,15 +6,19 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.22.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.23.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
-5. 在服装店往下翻，点「查看头饰」。从列表开头搜「羽毛」。键盘弹出后，页面会按浏览器报告的可见范围露出搜索框和清空按钮。空间够时，第一件商品也会露出来。点开「羽毛帽」再返回，搜索词会保留。再点「返回到商店」，回到原分类入口。若浏览器没有报告键盘遮挡，可先收起键盘。
+5. 在服装店点「查看头饰」，搜索「羽毛」。宽屏可在货架旁选颜色、试穿，窄屏点商品后从下方打开详情。点「羽毛帽」再返回，搜索词和浏览位置会保留。点「返回到商店」回到原分类入口。若键盘挡住内容，可先收起键盘。
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
 6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
 
-在「穿上」模式中，清单优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。
+服装店在同一分类里连续选款时，货架保留在原位。鼠标移到商品上可先看图标、价格、耐久、暴露和保暖。选择商品不会自动试穿或扣款。从「查看全部」进入具体分类、改筛选条件、使用交易功能或遇到其他模组改过的操作时，游戏仍可能重绘整张清单。
+
+在厨房打开食材或菜肴，宽屏可在右侧查看配方和所需材料。窄屏下详情会盖在清单上方，先点关闭再继续搜索。新开局还没学会配方时，可先展开游戏提供的食材。
+
+衣柜在「穿上」模式中优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。
 
 「整理与扩展」在衣物清单原位显示丢弃、剪开套装、重复动作和其他扩展。选中丢弃或剪开后，先选回「穿上」再点「返回换装」。原先的搜索词和对比会保留。「切换原版」则恢复整页原始布局。平板上保暖度在部位下方，随机穿搭和套装管理在两栏下方。
 
@@ -22,7 +26,7 @@
 
 本地存档页支持按时间、存档名和原生摘要中的地点搜索。异页结果先定位，再选择读取或覆盖。「＋ 新建存档」会再查一遍游戏本地记录，使用当前分页范围中的首个空手动槽。只读锁在本次会话中禁用卡片写入、删除和批量删除入口，不影响自动存档、导入导出和原始布局。「对比覆盖」先对照摘要，再走游戏的保存流程，是否再次确认取决于游戏设置。保存后以重开列表时的游戏记录为准。不确定时先核对，避免再次点击。
 
-识别到本轮原生动作组和提交链接时，顶部横向列表显示各部位当前选择。「聚焦编辑」只收起可识别的其他组，点部位定位原选项。「本次更改 · 待执行」表示选择和本轮开始时不同，仍要点击「提交本轮」。快捷提交只派发一次，没有响应时先查看原生页面。「原始布局」可随时切回。
+新手初战也能用「本轮安排」。点首屏的「编辑动作」可直接定位到操作区，教学文字仍在上方。横向列表显示各部位当前选择，支持游戏的四种操作方式。「聚焦编辑」只收起能识别的其他组，点部位可定位原选项。「本次更改 · 待执行」表示选择和本轮开始时不同，仍要点击「提交本轮」。快捷提交只派发一次，没有响应时先查看原生页面。「原始布局」可随时切回。
 
 战斗底部的「继续」和「战斗菜单」并排显示。滑到页尾可查看已选摘要，点「定位已选」返回对应选项。购买、换装和存取仍由游戏执行，关闭窗口不会撤销已经完成的操作。
 
@@ -95,7 +99,11 @@
 
 Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.22.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.23.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+
+In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
+
+In the kitchen, open a recipe to see its ingredients. On a small screen, close the recipe to search again. In the opening combat tutorial, tap 本轮安排 to reach the actions. Only 提交本轮 or the game's own Continue button advances the turn.
 
 In the wardrobe, open 整理与扩展 for the game's own actions and extensions. Select 穿上 (Wear) again before using 返回换装 to return to your filtered list. 切换原版 restores the entire original wardrobe.
 

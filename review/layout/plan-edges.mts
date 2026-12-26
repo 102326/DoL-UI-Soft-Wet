@@ -18,6 +18,11 @@ export async function checkPlanEdges(p:Page,url:string){
         '<label><input class="macro-radiobutton" type="radio" name="radiobutton-'+group+'" id="radiobutton-'+group+'-'+i+'" '+(i?'':'checked')+'><span>'+label+'</span></label>').join('<br>')
       list.append(n)
     }
+    const auxiliary=document.createElement('select')
+    auxiliary.id=auxiliary.name='listbox-undresslefttarget'
+    auxiliary.className='macro-listbox'
+    auxiliary.add(new Option('海岸'))
+    list.querySelector('#radiobutton-leftaction-1')!.parentElement!.append(auxiliary)
     const extra=document.createElement('button')
     extra.textContent='望远镜'
     const hits={submit:0,foreign:0}
@@ -36,6 +41,30 @@ export async function checkPlanEdges(p:Page,url:string){
   await bar.waitFor()
   try{
     assert.equal(await bar.locator('[data-part]').count(),2)
+    assert.deepEqual(await p.locator('#leftaction > label').evaluateAll(labels=>
+      labels.map(n=>getComputedStyle(n).boxShadow.includes('inset'))),[true,false])
+    await record.evaluate(r=>{
+      const mouth=document.createElement('div')
+      mouth.id='mouthaction'
+      mouth.className='listsControl'
+      mouth.innerHTML='<span class="gold">通讯</span><span class="red">前方有雾</span>'+
+        '<span id="mouthactionSelect" class="flavorText">'+
+        '<select class="macro-listbox" id="listbox-mouthaction" name="listbox-mouthaction"><option>报告</option></select></span>'+
+        '<div id="mouthactionDifficulty"></div>'
+      r.list.append(mouth)
+    })
+    const notice=bar.locator('[data-part=mouthaction]')
+    await notice.waitFor()
+    assert.match(await notice.innerText(),/有提醒/)
+    assert.ok((await notice.getAttribute('title'))?.includes('前方有雾'))
+    const warning=p.locator('#mouthaction > span.red')
+    assert.ok(await warning.isVisible())
+    await warning.evaluate(n=>n.append(document.createElement('button')))
+    await notice.waitFor({state:'detached'})
+    await bar.getByText('聚焦编辑').click()
+    assert.ok(await warning.locator('button').isVisible())
+    await p.locator('#mouthaction').evaluate(n=>n.remove())
+    await bar.getByText('全部展开').click()
     await bar.getByText('聚焦编辑').click()
     const right=p.locator('#rightaction')
     assert.ok(await right.isHidden())

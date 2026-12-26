@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict'
+import type {Locator,Page} from 'playwright'
+import {rail} from './visual-title.mts'
+import {settle} from './desk-settings.mts'
+import {once} from './save-cycle.mts'
+
+const active='.clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link:visible'
+async function cards(rows:Locator){
+  const failures=await rows.evaluateAll(els=>{
+    const failures:string[]=[]
+    for(const [index,n] of els.entries()){
+      const box=n.getBoundingClientRect()
+      const visible=[...n.querySelectorAll('.clothing-icon,.clothing-name,.clothing-price,.clothing-traits img,[data-swn-meter]')]
+        .filter(n=>n.getClientRects().length)
+      for(const [i,a] of visible.entries()){
+        const r=a.getBoundingClientRect()
+        if(r.left<box.left-1 || r.right>box.right+1 || r.top<box.top-1 || r.bottom>box.bottom+1)
+          failures.push(index+' bounds '+a.className)
+        for(const b of visible.slice(0,i)){
+          const s=b.getBoundingClientRect()
+          if(Math.min(s.right,r.right)-Math.max(s.left,r.left)>1 && Math.min(s.bottom,r.bottom)-Math.max(s.top,r.top)>1)
+            failures.push(index+' overlap '+a.className+' / '+b.className+' at '+innerWidth+' px '+
+              JSON.stringify([r.left,r.top,r.width,r.height,s.left,s.top,s.width,s.height].map(Math.round)))
+        }
+      }
+    }
+    return failures
+  })
+  assert.deepEqual(failures,[])
+}
+
+// Time only the in-page click-to-second-frame interval. It is a sample,
+// never a pass threshold. Scrolling into view and the test driver stay out.
+async function browseAgain(rows:Locator){
+  const times:number[]=[]
+  for(const i of [1,3,6,7,0,8,5,2,4,0,6,1]){
+    const row=rows.nth(i)
+    const probe=await row.evaluateHandle(el=>{
+      let sample:Promise<number[]>|undefined
+      function click(){
+        const start=performance.now(),{x,y}=el.getBoundingClientRect()
+        sample=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          const next=el.getBoundingClientRect()
+          resolve([performance.now()-start,next.x-x,next.y-y])
+        })))
+      }
+      el.addEventListener('click',click,{capture:true,once:true})
+      return {el,read:()=>sample,clear:()=>el.removeEventListener('click',click,true)}
+    })
+    try{
+      await once(row)
+      const result=await probe.evaluate(r=>r.read())
+      assert.ok(result && result.length===3 && Math.abs(result[1]!)<2 && Math.abs(result[2]!)<2,JSON.stringify(result))
+      assert.ok(await probe.evaluate(r=>r.el.isConnected && r.el.hasAttribute('data-swn-chosen')))
+      times.push(result[0]!)
+    }finally{
+      await probe.evaluate(r=>r.clear())
+      await probe.dispose()
+    }
+  }
+  times.sort((a,b)=>a-b)
+  return ((times[5]!+times[6]!)/2).toFixed(1)
+}
+
+export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
+  // From a new Bedroom, as in enterStore. Never grant money or clothes.
+  if(!fixed)await p.setViewportSize({width:1363,height:876})
+  await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Shopping Centre Top')})
+  await once(p.locator('#passage-shopping-centre-top a[data-passage="Clothing Shop"]'))
+  await rail(p,true,once)
+  const root=p.locator('#clothingShop-div')
+  const entry=root.locator(':scope > a').filter({hasText:/查看头饰$/})
+  const title=p.locator('[data-swn-store-title]')
+  await title.waitFor()
+  assert.match(await title.innerText(),/余额\s*£5/)
+  await once(entry)
+  const list=root.locator('#clothes-list[data-swn-catalog][data-swn-rack]')
+  const rows=list.locator(active)
+  const detail=list.locator('.clothing-details')
+  const back=list.locator(':scope > .button-back-to-shop')
+  await list.locator('[data-swn-fitting] figure img').first().waitFor()
+  await settle(p)
+  assert.ok(await rows.count()>=9)
+  assert.equal(await rows.first().locator('[data-swn-meter]').count(),3)
+  await cards(rows)
+  const ledger=await list.evaluateHandle(n=>{
+    const game=Reflect.get(window,'SugarCube')
+    const renderer=game.Macro.get('updateclotheslist').handler
+    const nodes=['#shop-list-pages','#shopCategories','.optionsBar','.searchBar input','.clothing-details',
+      '[data-swn-shop-tools]','.clothing-shop-page:not(.hidden)'].map(s=>n.querySelector(s))
+    const v=game.State.variables
+    const state=()=>[v.money,v.worn.head?.name,v.tryOn.tryingOn.head?.name,v.shopPage]
+    const initial=state()
+    let paints=0
+    const watch=new MutationObserver(entries=>{
+      for(const entry of entries)for(const node of entry.addedNodes)
+        if(node instanceof HTMLElement && node.matches('.try-buttons'))paints++
+    })
+    watch.observe(n.querySelector('.clothing-details')!,{childList:true})
+    return {watch,read:()=>({
+      live:nodes.every(el=>el?.isConnected),safe:game.Macro.get('updateclotheslist').handler===renderer,
+      unchanged:JSON.stringify(initial)===JSON.stringify(state()),paints
+    })}
+  })
+  const read=()=>ledger.evaluate(l=>l.read())
+  try{
+    for(const [i,target] of ['image','name','key','row'].entries()){
+      const row=rows.nth([1,3,2,0][i]!)
+      const name=row.locator('.clothing-name > a')
+      const position=()=>row.evaluate(n=>{const r=n.getBoundingClientRect();return [r.x,r.y] as const})
+      await row.scrollIntoViewIfNeeded()
+      const [x,y]=await position()
+      if(target==='key')await name.press('Enter')
+      else if(target==='row')await once(row)
+      else if(target==='name')await once(name)
+      else await once(row.locator('.clothing-icon'))
+      await row.and(p.locator('[data-swn-chosen]')).waitFor()
+      await detail.locator(':scope > .try-buttons').waitFor()
+      await settle(p)
+      const [left,top]=await position()
+      assert.ok(Math.abs(left-x)<2 && Math.abs(top-y)<2,JSON.stringify({target,x,y,left,top}))
+      assert.equal(await row.getAttribute('data-swn-chosen'),'')
+      assert.ok((await name.innerText()).endsWith((await detail.getAttribute('data-swn-product'))!))
+      assert.deepEqual(await read(),{live:true,safe:true,unchanged:true,paints:i+1})
+    }
+    await cards(rows)
+    await once(back)
+    await list.locator('[data-swn-fitting]').waitFor()
+    assert.deepEqual(await read(),{live:true,safe:true,unchanged:true,paints:4})
+    report('Clothing Shop · four native entries, four detail renders, same catalogue, controls and row position. Back kept list and balance')
+    const median=await browseAgain(rows)
+    await once(back)
+    await list.locator('[data-swn-fitting]').waitFor()
+    const expected={live:true,safe:true,unchanged:true,paints:16}
+    assert.deepEqual(await read(),expected)
+    report('Clothing Shop · 12 more selections, same rows, one detail each. Click to second animation frame median '+median+' ms')
+    const tab=(name:string)=>root.locator('#shopCategories .category-tab[title="'+name+'"]')
+    for(const name of ['套装','上装','内衣套装']){
+      await once(tab(name))
+      const activeTab=root.locator('.category-tab.active[title="'+name+'"]')
+      await activeTab.waitFor()
+      await settle(p)
+      const first=await rows.first().elementHandle()
+      await once(rows.first())
+      await detail.locator(':scope > .try-buttons').waitFor()
+      assert.ok(await first!.evaluate(n=>n.isConnected),name)
+      assert.ok(await activeTab.isVisible())
+      await first!.dispose()
+      await once(back)
+      await list.locator('[data-swn-fitting]').waitFor()
+    }
+    await once(tab('头饰'))
+    await root.locator('.category-tab.active[title="头饰"]').waitFor()
+    report('Clothing Shop · independent outfit and single-piece tabs retained on selection')
+    if(!fixed){
+      for(const width of [864,390,320]){
+        await p.setViewportSize({width,height:width===320?480:760})
+        await rail(p,false,once)
+        await settle(p)
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        await cards(root.locator(active))
+      }
+      // Enter from another tab. The native pager can expose all 46 links
+      // here even when entering All directly would use a numeric counter.
+      await once(tab('全部'))
+      const pager=root.locator('#shop-pagination')
+      const arrows=pager.locator('.btn-pagination')
+      await pager.locator('.shop-pages > .page:nth-child(12)').waitFor({state:'attached'})
+      const currentPage=()=>p.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.shopPage)
+      for(const index of [1,0]){
+        await settle(p)
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        await once(arrows.nth(index))
+        await settle(p)
+        assert.equal(await currentPage(),index)
+        await cards(root.locator(active))
+      }
+      await once(tab('头饰'))
+      await root.locator('.category-tab.active[title="头饰"]').waitFor()
+      await p.setViewportSize({width:1363,height:876})
+      await settle(p)
+    }
+    // A foreign control opts the item out of the local repaint.
+    const before=await rows.first().elementHandle()
+    await rows.first().evaluate(n=>{
+      const marker=document.createElement('span')
+      marker.dataset.sfOwner='qa'
+      n.append(marker)
+    })
+    // The native div-link forwards clicks from its name, with pointer-events
+    // disabled on the nested anchor. Do not force a click through the name.
+    await once(rows.first().locator('.clothing-name'))
+    await detail.locator(':scope > .try-buttons').waitFor()
+    assert.equal(await before!.evaluate(n=>n.isConnected),false)
+    await before!.dispose()
+    assert.deepEqual(await read(),{...expected,live:false})
+    await once(list.locator('[data-swn-shop-tools] button').filter({hasText:'原始布局'}))
+    assert.equal(await p.locator('[data-swn-store-title],[data-swn-catalog],[data-swn-meter],[data-swn-fitting],[data-swn-shop-tools],[data-swn-shop]').count(),0)
+    assert.ok(await root.locator('.clothing-details > .try-buttons').isVisible())
+    await once(p.locator('[data-swn-shop-restore]'))
+    await title.waitFor()
+    assert.equal(await p.locator('#passages .error').count(),0)
+    report('Clothing Shop · card bounds, foreign control fell back to full native render, original layout and return')
+  }finally{
+    await ledger.evaluate(l=>l.watch.disconnect())
+    await ledger.dispose()
+  }
+}

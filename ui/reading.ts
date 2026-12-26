@@ -34,7 +34,7 @@ export function passageBody(passage:HTMLElement){
   if(passage.querySelector(':scope > div[id]:not([id^="passage-"],#gameVersionDisplay,#gameVersionDisplay2,#customOverlayContainer)'))return
   const usable=children.filter(el=>!el.matches('[data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[aria-hidden=true]'))
   const targets=usable.filter(el=>el.querySelector(':scope > :is(#wardrobeList,#clothingShop-div)') ||
-    (el.querySelector('#next a[data-passage]') && el.querySelector('input[type=radio][id^="radiobutton-leftaction-"]')))
+    (el.querySelector('#next a[data-passage]') && el.querySelector('input[type=radio][id^="radiobutton-leftaction-"],#listContainer #listbox-leftaction')))
   if(targets.length)return targets.length===1?targets[0]:undefined
   const prose=usable.filter(el=>el.querySelector(':scope > :is(p,a.link-internal[data-passage],br)') ||
     [...el.childNodes].some(n=>n instanceof Text && n.data.trim()))

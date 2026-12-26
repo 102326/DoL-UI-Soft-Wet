@@ -24,6 +24,7 @@ import type { AvoidTargets } from './placement'
 import css from './game.css?inline'
 import characterCss from './overview.css?inline'
 import shopCss from './shop.css?inline'
+import catalogCss from './shop-catalog.css?inline'
 import sheetCss from './live-sheet.css?inline'
 import wardrobeCss from './wardrobe.css?inline'
 import shelfCss from './wardrobe-shelf.css?inline'
@@ -185,7 +186,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         if(ready)edge.refresh()
       }))
     }
-    enable('shopEnabled',shopCss,()=>clothingShop(host,nodes,layoutChanged,()=>store.read().shopType))
+    enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,()=>store.read().shopType))
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
     const sheet=rules('sheet',sheetCss)

@@ -16,6 +16,9 @@ import { checkLayers } from './review/layout/layers.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
 import { checkJumps } from './review/layout/jumps.mts'
 import { checkRoundPlan } from './review/layout/round-plan.mts'
+import { checkCatalog } from './review/layout/shop-catalog.mts'
+import { checkKitchen } from './review/layout/kitchen.mts'
+import { checkTutorial } from './review/layout/tutorial.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves, checkSessionSignals } from './review/layout/native-saves.mts'
 import { checkShopTools } from './review/layout/market.mts'
@@ -53,7 +56,7 @@ const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
-  '--visual','--visual-play','--visual-rooms','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
+  '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -84,7 +87,7 @@ const roomAppearance=scenario==='visual-rooms'
 const glassAppearance=scenario==='visual-glass'
 const partnerAppearance=scenario==='visual-partners'
 const rollbackTest=scenario==='rollback'
-const mixedVisual=playAppearance||roomAppearance||glassAppearance||partnerAppearance
+const mixedVisual=playAppearance||roomAppearance||glassAppearance||partnerAppearance||scenario==='visual-journey'
 const mixedTest=scenario==='layers'||rollbackTest||matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||retentionTest||mixedVisual
 const visualTest=scenario==='visual'
 const upgradeTest=rollbackTest||scenario==='upgrade'
@@ -948,6 +951,15 @@ try{
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
+    else if(scenario==='visual-journey'){
+      await bedroom(p)
+      for(const visit of [checkCatalog,checkKitchen]){
+        await visit(p,check)
+        await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Bedroom')})
+        await p.locator('#passage-bedroom').waitFor()
+      }
+      await checkTutorial(p,check)
+    }
     else if(roomAppearance)await checkRoomAppearance(p,check)
     else if(glassAppearance)await checkGlassContrast(p,check)
     else if(partnerAppearance){

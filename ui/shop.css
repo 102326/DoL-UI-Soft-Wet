@@ -1,11 +1,11 @@
 /* Resolve the rail before measuring the focused search, item or drawer.
    A late margin change can push the restored item above the viewport. */
-#story:has(> #passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within) {
+#story:has(> #passages[data-sw-next] :is(#clothes-list[data-swn-shop]:focus-within,#clothingShop-div[data-swn-store])) {
   transition:margin-left 0s
 }
 /* A short viewport moves the folded bar from the bottom to the left.
    It is already closed. Sliding it over the active filter blocks taps. */
-body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
+body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:is(:focus-within,[data-swn-shop=sheet]))
   > #ui-bar[data-sw-next].stowed:not([data-swn-overview]) {
   transition:left 0s
 }
@@ -215,7 +215,7 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
   &[data-swn-shop="browse"] > #shop-list-pages .clothing-shop-page {
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21em),1fr))
   }
-  &[data-swn-shop="browse"]:has(> .optionsBar > [data-swn-shop-tools]) > #shop-list-pages .clothing-shop-page {
+  &[data-swn-shop="browse"]:not([data-swn-catalog]):has(> .optionsBar > [data-swn-shop-tools]) > #shop-list-pages .clothing-shop-page {
     grid-template-columns:repeat(auto-fit,minmax(min(100%,max(275px,16em)),1fr))
   }
   &[data-swn-shop="browse"] > #shop-list-pages .clothing-shop-page.hidden {display:none}
@@ -280,9 +280,9 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
       & > .legend-caption {color:var(--swn-accent)}
     }
     @media (max-width:414px) {
-      & > .button-back-to-shop {max-width:100%;margin-bottom:56px}
-      & > :is(.filters-button,.clothingshop-options-button,.shop-legend-button).div-link {top:48px}
-      & > #shop-legend.shop-legend {top:98px;max-height:calc(100dvh - 164px)}
+      & > .button-back-to-shop {min-width:0;line-height:1.3;gap:5px}
+      & > .button-back-to-shop::before {flex:none}
+      & > .button-back-to-shop > a {min-width:0}
     }
   }
 

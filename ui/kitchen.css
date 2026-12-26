@@ -1,0 +1,141 @@
+/* The same cooking widget is used in several places. Let the game own
+   the selected recipe, foldouts and mobileHidden, including its close layer. */
+#passages[data-sw-next] > .passage:not(.passage-out)
+  #kitchenDisplay.food_ui.no-numberify:not([data-sf-owner] *,[data-sw-owner] *,[data-sf-owner],[data-sw-owner]):has(
+    > #body > #mainSection > #search > input#textbox--foodsearch.macro-textbox):has(
+    > #body > #mainSection > #itemList):has(> #body > #altSection + #mobileCloser) {
+  width:100%;max-width:100%;height:clamp(268px,74dvh,850px);
+  border:1px solid var(--swn-border-subtle);border-radius:18px;
+  background:var(--swn-rim-light,none),var(--swn-surface);
+  color:var(--swn-text);line-height:1.5;overflow-wrap:anywhere;
+  & > #body {
+    border-radius:inherit;min-height:0;min-width:0;
+    & > :is(#mainSection,#altSection) {
+      display:flex;flex-direction:column;box-sizing:border-box;
+      min-width:0;min-height:0;border-color:var(--swn-border-subtle);
+      & > :is(#search,#basket) {
+        flex:none;box-sizing:border-box;height:auto;min-height:64px;padding:9px 12px;
+        gap:8px;color:var(--swn-secondary);font:550 var(--swn-action)/1.4 var(--swn-control-font);
+        background-color:var(--swn-raised)!important;border-color:var(--swn-border-subtle);
+      }
+      & > :is(#itemList,#basketItems) {
+        height:auto;flex:1;min-height:0;padding:12px;max-width:100%;overflow:auto;
+        scrollbar-color:var(--swn-stroke) transparent;scrollbar-width:thin;
+      }
+    }
+    & > #mainSection {
+      width:61%;
+      & > #search {
+        & > #textbox--foodsearch {
+          box-sizing:border-box;flex:auto;width:1px;min-width:2em;min-height:44px;
+          padding:7px 10px;margin:0;border:1px solid var(--swn-stroke);border-radius:10px;
+          color:var(--swn-text);background:var(--swn-well);font:400 var(--swn-action)/1.4 var(--swn-control-font);
+        }
+        & > a.link-internal {flex:none;white-space:nowrap}
+      }
+      & > #itemList {
+        align-content:flex-start;gap:10px;
+        & > .info {
+          padding:10px 12px;color:var(--swn-secondary);border:none;line-height:1.6;
+          background:var(--swn-fill-subtle);border-radius:12px;
+        }
+        & > .foldout {
+          border:1px solid var(--swn-border-subtle);border-radius:12px;min-width:0;
+          background:var(--swn-raised);
+          & > .foldoutHeader:has(> .foldoutToggle) {
+            display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;
+            padding:8px 12px;box-sizing:border-box;color:var(--swn-text);border-radius:11px;
+            font:600 var(--swn-action)/1.4 var(--swn-control-font);touch-action:manipulation;
+            & > .foldoutToggle {flex:none;border-color:currentColor;border-width:0 2px 2px 0}
+            &:has(> .extended) {color:var(--swn-accent);background:var(--swn-current)}
+            @media(hover:hover){&:hover {color:var(--swn-accent);background:var(--swn-hover)}}
+          }
+          & > .foldoutBody {
+            padding:0 10px;
+            & > hr {background:var(--swn-border-subtle);border:0;height:1px;margin:0}
+            & > .item:has(> .details + .recipe) {
+              align-items:center;gap:8px;padding:8px 0;margin:0;flex-direction:row;
+              & > .details {
+                display:block;padding:0;flex:1;min-width:0;width:auto;text-align:left;
+                font-size:.93em;line-height:1.55;color:var(--swn-secondary);
+                & .white {color:var(--swn-text);font-weight:550}
+                & img.icon {max-width:32px;max-height:32px;object-fit:contain;vertical-align:middle}
+              }
+              & > .recipe {
+                width:auto;min-width:44px;max-width:40%;flex:none;text-align:center;
+                & > a.link-internal:has(> img.icon:only-child) {
+                  padding:4px;box-sizing:border-box;display:inline-grid;place-items:center;
+                  min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--swn-stroke);
+                  background:var(--swn-control);touch-action:manipulation;
+                  & > img {width:34px;height:34px;object-fit:contain;border:0}
+                  &:is(:focus-visible,:active) {border-color:var(--swn-accent)}
+                  @media(hover:hover){&:hover {background:var(--swn-hover);border-color:var(--swn-emphasis)}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    & > #altSection {
+      width:39%;background:var(--swn-raised);
+      & > #basket {
+        & > span.gold,& .recipeTitle {color:var(--swn-accent)}
+        & > div:not(.mobileOnly) {min-width:0;display:flex;align-items:center;gap:6px}
+        & > .mobileOnly {flex:none}
+      }
+      & > #basketItems {
+        font-size:.94em;line-height:1.7;
+        & hr {background:var(--swn-border-subtle);height:1px;border:0;margin:12px 0}
+        & select.macro-listbox {
+          min-height:44px;max-width:100%;min-width:0;
+          border:1px solid var(--swn-stroke);border-radius:10px;color:var(--swn-text);
+          box-sizing:border-box;background-color:var(--swn-well);
+          padding:6px 24px 6px 10px;font:400 var(--swn-action)/1.4 var(--swn-control-font)
+        }
+        & > label:has(> input.macro-checkbox) {
+          display:inline-flex;min-height:44px;gap:4px;align-items:center;cursor:pointer;
+          & input {flex:none;width:19px;height:19px;accent-color:var(--swn-accent)}
+        }
+        & .basketItem {
+          display:flex;flex-wrap:wrap;gap:5px;align-items:center;height:auto;min-height:44px;
+          padding:4px 8px;box-sizing:border-box;border-radius:10px;background:var(--swn-fill-subtle);
+        }
+        & .basketItem > a.link-internal {margin-inline-start:auto}
+        & #requiredForRecipe > .itemSummary {margin-block:8px}
+        & #requiredForRecipe > div > a.link-internal.macro-link {
+          display:inline-flex;align-items:center;justify-content:center;
+          min-height:44px;margin-block:4px;padding-inline:10px;box-sizing:border-box;
+          background:var(--swn-current);border:1px solid var(--swn-emphasis);border-radius:10px;
+          font:550 var(--swn-action)/1.4 var(--swn-control-font);text-decoration:none;color:var(--swn-accent);
+          &:is(:focus-visible,:active) {background:var(--swn-pressed)}
+          @media(hover:hover){&:hover {background:var(--swn-hover)}}
+        }
+        & > .recipe {align-items:center;min-height:40px;gap:8px}
+      }
+    }
+    & :is(#search,#basket > .mobileOnly,.basketItem) > a.link-internal.macro-link:not([data-sf-owner],[data-sw-owner]) {
+      display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+      min-width:44px;min-height:44px;padding:6px 10px;touch-action:manipulation;
+      font:550 var(--swn-action)/1.4 var(--swn-control-font);text-decoration:none;
+      color:var(--swn-accent);background:var(--swn-current);border-radius:10px;
+      &:active {background:var(--swn-pressed)}
+      @media(hover:hover){&:hover {background:var(--swn-hover)}}
+    }
+    & :is(a,input,select):focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    @media(max-width:600px){
+      & > #mainSection {width:100%;border:0}
+      & > #altSection {
+        width:calc(100% - 16px);left:8px;top:8px;max-height:calc(100% - 16px);
+        z-index:2;border-color:var(--swn-stroke);border-radius:14px;box-shadow:0 8px 24px #0004;
+        & > #basket {border-radius:13px 13px 0 0}
+        & > #basketItems {overscroll-behavior:contain}
+      }
+      & > #mobileCloser {z-index:1;background:#080b114d}
+    }
+    @media(max-width:760px){
+      & > #mainSection > #search {padding:6px;gap:4px;min-height:56px}
+      & > #mainSection > #itemList,& > #altSection > #basketItems {padding:7px}
+    }
+  }
+}

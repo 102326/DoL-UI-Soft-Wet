@@ -5,6 +5,8 @@ import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
 import {shopHints} from './shop-hints'
+import {shopPreview} from './shop-preview'
+import {shopDisplay} from './shop-display'
 import {tabSwipe} from './tab-swipe'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
@@ -38,7 +40,7 @@ function locationOf(row:HTMLElement,search:string){
   const name=row.querySelector<HTMLElement>(link)
   if(!name || !page?.matches('#shop-list-pages > .clothing-shop-page:not(.hidden)'))return
   return {search,name:label(name),page:page.className,index:[...page.children].indexOf(row),
-    top:row.getBoundingClientRect().top,scroll:window.scrollY}
+    top:row.getBoundingClientRect().top,scroll:window.scrollY,width:page.clientWidth}
 }
 
 // A native department link replaces the contents of the current shop.
@@ -112,8 +114,11 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   let expire=0
   const events=new AbortController()
   const {signal}=events
+  const preview=shopPreview(root,signal)
+  const display=shopDisplay(root,original,signal)
   shopHints(root,()=>view,signal)
   tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
+  tabSwipe(root,'#shop-pagination > .shop-pages',strip=>view?.list.contains(strip)===true,signal)
   let activeTab:Element|undefined
   let tabWidth=0
   function revealCategory({categories}:View){
@@ -176,7 +181,13 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     const scroll=window.scrollY,width=innerWidth,height=innerHeight
     retryReturn=()=>{
       if(document.activeElement!==link || scroll!==window.scrollY || width!==innerWidth || height!==innerHeight ||
-        !shortcut.test(link.textContent.trim()) || !available(link) || departmentLink(root,spot)!==link)return stopRetry()
+        !available(link) || departmentLink(root,spot)!==link)return stopRetry()
+      // The heading and the game may both update the menu before
+      // numberify. Re-arm after the root observer's disconnect in sync().
+      if(!shortcut.test(link.textContent.trim())){
+        observer.observe(link,{childList:true,characterData:true,subtree:true})
+        return
+      }
       const delta=link.getBoundingClientRect().top-top
       if(delta>document.documentElement.scrollHeight-height-scroll+1){
         resize.observe(root)
@@ -264,6 +275,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(!returnsToList())return
     const frame=liveSheet(host,v.detail,'商品详情','返回列表',request,motion,animate)
     if(!frame)return
+    if(v.detail.dataset.swnProduct)frame.button.dataset.swnTitle=v.detail.dataset.swnProduct
     if(signal.aborted){frame.dispose();return}
     const dispose=()=>{closeSheet=undefined;frame.dispose()}
     closeSheet=dispose
@@ -276,17 +288,21 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     return frame.button
   }
 
+  function reserveRail({list,pages}:View){
+    const covered=Math.max(0,Math.ceil(foldedRailEdge(rail)-pages.getBoundingClientRect().left))
+    if(covered)list.style.setProperty('--swn-shop-rail',covered+'px')
+    else list.style.removeProperty('--swn-shop-rail')
+  }
   function layout(animate=true){
     if(!view || signal.aborted)return
     const {list,detail,back}=view
-    const covered=Math.max(0,Math.ceil(foldedRailEdge(rail)-view.pages.getBoundingClientRect().left))
-    if(covered)list.style.setProperty('--swn-shop-rail',covered+'px')
-    else list.style.removeProperty('--swn-shop-rail')
+    reserveRail(view)
     const width=list.clientWidth
     const selected=!!detail.querySelector(':scope > .try-buttons')
     // The rail may open or fold without a window resize. Measure the actual
     // list and allow more room for the text as reading size increases.
     const wide=width>=Math.max(730,41*parseFloat(getComputedStyle(list).fontSize))
+    list.toggleAttribute('data-swn-rack',wide && list.hasAttribute('data-swn-catalog'))
     const active=document.activeElement
     // The user has moved back to the search field. Keep the current detail
     // inline through this edit, even when the keyboard subsequently hides.
@@ -330,12 +346,18 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(changed){
       lane?.clear()
       lane=next && itemLane(next.pages)
+      if(next)preview?.prepare(next.pages)
     }
     if(next?.input!==view?.input){
       stopInput?.()
       stopInput=next && shopSearch(root,next.input)
     }
     const replaced=view?.detail!==next?.detail || view?.list!==next?.list
+    const local=!!next && !replaced && view?.back!==next.back
+    if(local && current){
+      delete current.dataset.swnChosen
+      current=undefined
+    }
     // Trying on a garment can replace every node inside one open drawer.
     // Reattach the new controls without treating the redraw as navigation.
     const redraw=!!closeSheet && !pending && !returning
@@ -349,6 +371,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     view=next
     if(!next){
       tools.sync()
+      display.sync()
       activeTab=undefined
       const spot=returning && origin
       motion.stop()
@@ -364,18 +387,36 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     const target=item(next)
     if(!target)choice=undefined
     tools.sync(next,target?.row)
+    display.sync(next,target?.row)
     layout(!redraw)
     if(signal.aborted)return
     if(changed)layoutChanged()
-    if(replaced && choice && target){
+    if((replaced || local) && choice && target){
       if(pending || returning){
+        // Regaining focus finishes a mobile rail transition. A measurement
+        // made while it is sliding can temporarily reduce a card to 60px.
+        if(!closeSheet){
+          target.name.focus({preventScroll:true})
+          if(signal.aborted || !target.name.isConnected)return
+          reserveRail(next)
+        }
         // The game scrolls to the top and rebuilds the results on selection.
         // Anchor a single verified result, never match by translated name alone.
         const rect=target.row.getBoundingClientRect()
         const limit=Math.max(0,bottomEdge()-rect.height-10)
         const old=choice.scroll>0 || returning ? choice.top : rect.top
-        window.scrollBy({top:rect.top-Math.min(limit,Math.max(0,old)),behavior:'instant'})
-        if(!closeSheet)target.name.focus({preventScroll:true})
+        // Do not pan to a partially visible row that stayed under the finger.
+        let top=local && choice.top<bottomEdge() && choice.top+rect.height>0
+          ?choice.top:Math.min(limit,Math.max(0,old))
+        // After rotation the same item may now be several lines lower.
+        // Preserve the new position when both it and the filter already fit.
+        if(returning && choice.width!==target.row.parentElement?.clientWidth){
+          const field=next.input.getBoundingClientRect()
+          const space=rect.top-field.top
+          if(space>=0 && space+8<=limit)
+            top=Math.max(space+8,Math.min(limit,rect.top))
+        }
+        if(Math.abs(rect.top-top)>=1)window.scrollBy({top:rect.top-top,behavior:'instant'})
       }
       if(returning)choice=undefined
       else {
@@ -403,12 +444,13 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       if(!opening)return
     }else if(view.back.parentElement?.contains(e.target)){
       returning=true
+      preview?.arm(e,view,view.back.parentElement,true)
     }else{
-      if(e instanceof KeyboardEvent)return
       const row=e.target.closest<HTMLElement>('.clothing-item.div-link')
       if(!row || !view.pages.contains(row))return
       choice=locationOf(row,view.input.value)
       pending=true
+      if(choice)preview?.arm(e,view,row,false)
     }
     // A cancelled action must not turn a later redraw into a return.
     cancelAnimationFrame(expire)
@@ -416,6 +458,9 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }
   root.addEventListener('click',activate,{capture:true,signal})
   root.addEventListener('keydown',activate,{capture:true,signal})
+  // SugarCube forwards keyboard activation synchronously from keypress.
+  // The keydown dispatch may have already finished before that callback.
+  root.addEventListener('keypress',activate,{capture:true,signal})
   root.addEventListener('focusout',stopRetry,{capture:true,signal})
   return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
     events.abort()
