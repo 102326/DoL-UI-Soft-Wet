@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
-import {checkPartTargets} from './part-targets.mts'
+import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {checkPartSpacing} from './shelf-edges.mts'
 import {settle} from './desk-settings.mts'
 
@@ -29,7 +29,7 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   const parts=[]
   for(const label of ['腿饰','鞋子']){
     const {mode,names,height}=await checkPartTargets(p)
-    parts.push({mode,count:names.length,height})
+    parts.push({mode,count:names.length,height,ink:await checkShelfPaint(p)})
     await once(p.locator('#wardrobeLinks a').filter({hasText:label}))
     await shelf.locator('.swn-shelf-head > strong').filter({hasText:label}).waitFor()
     await once(p.locator('#ui-bar-toggle'))

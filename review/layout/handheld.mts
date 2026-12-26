@@ -114,12 +114,23 @@ export async function heldItem(page:Page,next:boolean){
     }finally{await native.dispose()}
   }else await link(/^\s*撬棍\s*$/).click()
   const right=await state('right')
+  const more=page.locator('details[data-swn-more] summary')
+  if(inShelf){
+    await link(/换手/).waitFor({state:'attached'})
+    assert.ok(!await link(/换手/).isVisible())
+    await more.click()
+    await rack.waitFor({state:'detached'})
+  }
   await link(/换手/).click()
   // This upstream version continues to display the original right layer
   // with this item in the left hand too. Do not mirror or add a second one.
   assert.deepEqual(await state('left'),right)
   await link(/换手/).click()
   assert.deepEqual(await state('right'),right)
+  if(inShelf){
+    await more.click()
+    await rack.waitFor()
+  }
   const off=rack.getByRole('button',{name:'脱掉',exact:true})
   if(await off.isVisible())await off.click()
   else await link(/脱掉/).click()

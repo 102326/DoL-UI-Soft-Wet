@@ -46,3 +46,49 @@ export async function checkPartTargets(p:Page){
   assert.ok(sample.fixed && sample.centered && sample.compact && sample.outside && sample.clear,JSON.stringify(sample))
   return sample
 }
+
+// Some WebViews returned full-height hit boxes but squashed all glyphs
+// above the rack. Compare text pixels in that strip only, in CSS pixels.
+export async function checkShelfPaint(p:Page){
+  const fields=['.swn-shelf-head strong','.swn-worn strong','.swn-find input','.swn-find button:first-of-type','.swn-refine']
+  const {clip,regions}=await p.locator('[data-swn-inventory]').evaluate((shelf,fields)=>{
+    const boxes=fields.map(field=>{
+      const n=shelf.querySelector(field)!
+      const {x,y,width,height}=n.getBoundingClientRect()
+      return {field,x,y,width,height,font:parseFloat(getComputedStyle(n).fontSize)}
+    })
+    const x=Math.floor(Math.min(...boxes.map(b=>b.x))),y=Math.floor(Math.min(...boxes.map(b=>b.y)))
+    const width=Math.ceil(Math.max(...boxes.map(b=>b.x+b.width)))-x
+    const height=Math.ceil(Math.max(...boxes.map(b=>b.y+b.height)))-y
+    if(x<0||y<0||x+width>innerWidth||y+height>innerHeight)throw Error('Shelf controls not in view')
+    return {clip:{x,y,width,height},regions:boxes.map(b=>({...b,x:b.x-x,y:b.y-y}))}
+  },fields)
+  const style=fields.map(s=>'[data-swn-inventory] '+s+(s.endsWith('input')?'::placeholder':'')).join(',')+
+    '{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}'
+  const shot=async(style?:string)=>(await p.screenshot({clip,style,scale:'css'})).toString('base64')
+  const actual=await shot(),hidden=await shot(style)
+  const counts=await p.evaluate(async({actual,hidden,regions})=>{
+    async function pixels(data:string){
+      const png=new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'})
+      const image=await createImageBitmap(png)
+      const canvas=document.createElement('canvas')
+      canvas.width=image.width;canvas.height=image.height
+      const ctx=canvas.getContext('2d')!
+      try{ctx.drawImage(image,0,0)}finally{image.close()}
+      return ctx.getImageData(0,0,canvas.width,canvas.height)
+    }
+    const a=await pixels(actual),b=await pixels(hidden)
+    return regions.map(r=>{
+      let rows=0
+      for(let y=Math.ceil(r.y)+1;y<r.y+r.height-1;y++){
+        for(let x=Math.ceil(r.x)+3;x<r.x+r.width-3;x++){
+          const i=4*(y*a.width+x)
+          if(Math.abs(a.data[i+1]!-b.data[i+1]!)>=32){rows++;break}
+        }
+      }
+      return rows
+    })
+  },{actual,hidden,regions})
+  for(const [i,r] of regions.entries())assert.ok(counts[i]!>=r.font*.5,r.field+' text rows '+counts[i]+' / '+r.font+'px')
+  return counts
+}

@@ -34,10 +34,11 @@
       font-size:0;gap:0;
       & > :where(a + a) {margin-block-start:5px}
     }
-    @media (max-height:779px),(max-width:760px) {
+    /* Leave room for a multi-line native message on shorter tablets. */
+    @media (max-height:849px),(max-width:760px) {
       & > #wardrobeLinks[data-swn-dividers] {
         flex-flow:row wrap;align-items:stretch;justify-content:space-between;row-gap:5px;
-        & > a {flex:1 0 calc(50% - 6px);min-width:min(100%,6em);margin:0 2px;padding-inline:3px}
+        & > a {flex:1 0 calc(50% - 6px);min-width:min(100%,5em);margin:0 2px;padding-inline:3px}
       }
     }
   }
@@ -59,7 +60,9 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
 }
 #passages[data-sw-next] [data-swn-inventory] {
   color:var(--swn-text);font:400 15px/1.45 var(--swn-control-font);overflow-wrap:anywhere;
-  min-width:0;container-type:inline-size;overflow-anchor:none;box-sizing:border-box;
+  /* Android WebView can squash the controls above the scrolling rack
+     when they share a paint layer with neighbouring content. */
+  min-width:0;container-type:inline-size;isolation:isolate;overflow-anchor:none;box-sizing:border-box;
   & :is(.swn-shelf-head,.swn-worn,.swn-find,.swn-card-actions,footer,.swn-ref header) {
     display:flex;align-items:center;flex-wrap:wrap;gap:5px;
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
-import {checkPartTargets} from './part-targets.mts'
+import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {settle} from './desk-settings.mts'
 
 // The rack and the fitting portrait span two rows on wide screens. A tall
@@ -83,12 +83,27 @@ export async function checkShelfEdges(p:Page,url:string){
   await shelf.waitFor()
   await checkPartSpacing(p)
   await checkPartTargets(p)
+  await checkShelfPaint(p)
   await p.locator('#ui-bar-toggle').tap()
   await p.locator('#ui-bar.stowed').waitFor()
   await checkPartTargets(p)
+  await checkShelfPaint(p)
+  const size=p.viewportSize()!
+  const message=p.locator('#clotheson')
+  const extra=await message.evaluateHandle(n=>n.appendChild(document.createTextNode('整理完毕。'.repeat(35))))
+  try{
+    await p.setViewportSize({width:1280,height:800})
+    await checkPartTargets(p)
+    assert.ok(await message.evaluate(n=>n.scrollHeight>n.clientHeight && getComputedStyle(n).overflowY==='auto'))
+  }finally{
+    await extra.evaluate(n=>n.remove())
+    await extra.dispose()
+    await p.setViewportSize(size)
+  }
   await p.locator('#ui-bar-toggle').tap()
   await p.locator('#ui-bar:not(.stowed)').waitFor()
   await checkPartTargets(p)
+  await checkShelfPaint(p)
   const retained=await shelf.elementHandle()
   const card=(title:string)=>shelf.locator('article').filter({hasText:title})
   const wear=(i:number)=>card('值班外套 '+i).first().getByRole('button',{name:'穿上'})
