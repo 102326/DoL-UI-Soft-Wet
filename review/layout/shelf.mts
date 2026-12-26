@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
+import {checkPartTargets} from './part-targets.mts'
 import {checkPartSpacing} from './shelf-edges.mts'
 import {settle} from './desk-settings.mts'
 
@@ -22,7 +23,19 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
     return JSON.stringify([v.worn,v.wardrobe,v.money,v.timeStamp])
   })
   const wearing=()=>p.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.worn.upper.name)
+  await p.setViewportSize({width:1363,height:876})
   await once(bedroom)
+  await shelf.waitFor()
+  const parts=[]
+  for(const label of ['腿饰','鞋子']){
+    const {mode,names,height}=await checkPartTargets(p)
+    parts.push({mode,count:names.length,height})
+    await once(p.locator('#wardrobeLinks a').filter({hasText:label}))
+    await shelf.locator('.swn-shelf-head > strong').filter({hasText:label}).waitFor()
+    await once(p.locator('#ui-bar-toggle'))
+  }
+  assert.deepEqual(parts.map(part=>part.mode),['desk','folded'])
+  check('11/11 part centres, legs and shoes selected once '+JSON.stringify(parts))
   await once(upper)
   await shelf.waitFor()
   const start=await snapshot()

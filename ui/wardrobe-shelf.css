@@ -2,26 +2,31 @@
    together. Only rows with a positively identified twin are suppressed. */
 #passages[data-sw-next] #passage-wardrobe [data-swn-wardrobe-tools] > button[hidden] {display:none}
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe] {
-  /* Native status text can gain multiple lines after every operation.
-     Keep it in flow below the rack, with the original exit above it. */
+  /* Keep every part in the document flow, including the last two.
+     The native separators are text nodes, hence zero font and no flex gap. */
   &:has(> [data-swn-inventory]) {
     & > #wardrobeExits {order:-5}
     & > [data-swn-wardrobe-tools] {order:-4}
     & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory]) {order:-3}
-    --swn-worn-height:clamp(74px,5.5em,116px);
-    & > #clotheson {height:var(--swn-worn-height);box-sizing:border-box;overflow:auto;scrollbar-width:thin}
     &[data-swn-wardrobe=wide] {
-      /* Keep the worn summary in one fixed row. Put the optional exit
-         and the tools before it, so only the row below grows with A/B. */
-      grid-template-rows:var(--swn-worn-height);
-      & > #wardrobeExits {grid-row:-4}
-      & > [data-swn-wardrobe-tools] {grid-row:-3}
-      & > #clotheson {height:100%}
+      /* Only the second row stretches to fit the rack or comparison. */
+      grid-template-rows:auto minmax(min-content,1fr);
+      & > #wardrobeExits {grid-row:-5}
+      & > [data-swn-wardrobe-tools] {grid-row:-4}
       & > #wardrobeLinks {order:-2}
     }
     & > #wardrobewear {order:-1;max-height:5lh;overflow:auto}
     & > br {display:none}
-    & > #wardrobeLinks[data-swn-dividers] {font-size:0;gap:4px}
+    & > #wardrobeLinks[data-swn-dividers] {
+      font-size:0;gap:0;
+      & > :where(a + a) {margin-block-start:5px}
+    }
+    @media (max-height:779px),(max-width:760px) {
+      & > #wardrobeLinks[data-swn-dividers] {
+        flex-flow:row wrap;align-items:stretch;justify-content:space-between;row-gap:5px;
+        & > a {flex:1 0 calc(50% - 6px);min-width:min(100%,6em);margin:0 2px;padding-inline:3px}
+      }
+    }
   }
   & > [data-swn-inventory] {grid-column:2;grid-row:span 2}
   &[data-swn-wardrobe=compact] > [data-swn-inventory] {grid-column:1/-1;grid-row:auto}

@@ -10,6 +10,22 @@ const narrow={width:320,height:700}
 const desktop={width:1280,height:800}
 const settle=(p:Page)=>p.waitForTimeout(420)
 
+// Hit testing misses fixed, pointer-transparent labels. The exact same
+// title strip must be painted whether those background labels draw or not.
+export async function checkHubTop(p:Page){
+  const labels='#gameVersionDisplay,#CE-cheatExtended-version'
+  const clip=await p.locator(labels).evaluateAll(nodes=>{
+    const area=document.querySelector('#passages[data-swc-hub=modloader] #customOverlayContainer')!
+    const x=Math.ceil(area.getBoundingClientRect().left)
+    const boxes=nodes.map(n=>n.getBoundingClientRect())
+    if(boxes.length!==2 || boxes.some(r=>r.width<=0 || r.height<=0 || r.right<=x))throw Error('Expected both version labels')
+    return {x,y:0,width:innerWidth-x,height:Math.ceil(Math.max(...boxes.map(r=>r.bottom)))+3}
+  })
+  const actual=await p.screenshot({clip})
+  const masked=await p.screenshot({clip,style:'#gameVersionDisplay,#CE-cheatExtended-version{visibility:hidden!important}'})
+  assert.ok(actual.equals(masked),'Version text crosses ModHub header at '+JSON.stringify(clip))
+}
+
 async function hub(p:Page,c:Colors){
   const entry=p.locator('#story-caption span.modhub-sidebar-entry > button')
   const panel=p.locator('#passages[data-swc-hub=modloader] #customOverlay')
@@ -18,6 +34,7 @@ async function hub(p:Page,c:Colors){
   for(const size of [desktop,narrow]){
     await p.setViewportSize(size)
     await settle(p)
+    await checkHubTop(p)
     const tabs=await paint(panel.locator('#overlayTabs > .modhub-core-tab'))
     assert.equal(tabs.length,5)
     assert.equal(tabs.filter(t=>t.selected).length,1)
@@ -75,6 +92,8 @@ async function hub(p:Page,c:Colors){
   await settle(p)
   await tap(panel.locator('.customOverlayClose'))
   await finishModHub(p,entry)
+  assert.ok(await p.locator('#gameVersionDisplay,#CE-cheatExtended-version').evaluateAll(nodes=>
+    nodes.length===2 && nodes.every(n=>getComputedStyle(n).visibility==='visible' && n.getClientRects().length>0)))
 }
 
 async function modules(p:Page,c:Colors){
@@ -147,7 +166,7 @@ export async function checkManagementAppearance(p:Page,record:(event:string)=>vo
   const game=await p.evaluate(()=>Reflect.get(window,'StartConfig').version)
   assert.ok(game&&(await p.locator('#gameVersionDisplay').innerText()).includes(game))
   await hub(p,c)
-  record('ModHub · wide and narrow tabs, toolbar, 20 rows, delete, menu, empty results and UI/game versions')
+  record('ModHub · wide and narrow title masks, tabs, toolbar, 20 rows, delete, menu, empty results and UI/game versions')
   await modules(p,c)
   record('MapleBirch · read-only status, select and deselect without changing active modules, exit debug mode')
   return c

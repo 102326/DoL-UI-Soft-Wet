@@ -83,7 +83,8 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
 /* The game's fixed status strip remains active when the rail folds.
    Filtering its ancestor pins it to the offscreen rail instead of the viewport. */
 #ui-bar[data-sw-next].stowed:has(#story-caption > #mobileStats) {
-  backdrop-filter:none;background-color:rgb(var(--swn-rail));
+  backdrop-filter:none;
+  &:not([data-swn-fitting]) {background-color:rgb(var(--swn-rail))}
   & #story-caption > #mobileStats {
     max-height:calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom));
     overflow-y:auto;scrollbar-width:none;

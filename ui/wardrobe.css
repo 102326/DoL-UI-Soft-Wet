@@ -13,14 +13,17 @@
   & > #wardrobeList ~ * {order:3}
   & > [data-swn-fitting] {display:none}
   & > #clotheson {
-    grid-column:1;margin:0;line-height:1.5;padding:12px 14px;
+    grid-column:1;margin:0;line-height:1.5;padding:8px 12px;
+    box-sizing:border-box;height:auto;min-height:42px;max-height:clamp(72px,5lh,144px);
+    overflow:auto;scrollbar-width:thin;
+    & > br:last-child {display:none}
     border:1px solid var(--wardrobe-edge);border-radius:14px;
     background:linear-gradient(135deg,#ffffff06,transparent),var(--swn-raised);
     overflow-wrap:anywhere;text-wrap:balance
   }
   & > #wardrobeLinks {
     grid-column:1;display:flex;flex-direction:column;gap:6px;
-    max-height:53dvh;overflow:auto;scrollbar-width:thin;
+    max-height:none;overflow:visible;
   }
   & > #wardrobeList {
     grid-column:2;grid-row:span 2;margin:0;max-height:65dvh;overflow:auto;
@@ -32,7 +35,7 @@
     font-size:var(--swn-action);line-height:1.4;
   }
   & > #wardrobeLinks a {
-    flex:none;padding:7px 12px;border:1px solid var(--swn-stroke);
+    flex:none;justify-content:center;text-align:center;padding:6px 8px;border:1px solid var(--swn-stroke);
     font:500 var(--swn-action)/1.4 var(--swn-control-font);
     color:var(--swn-text);border-radius:var(--swn-control-radius);background-color:var(--swn-control);
     @media (hover:hover) {&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
@@ -40,7 +43,7 @@
       color:var(--swn-accent);background-color:var(--swn-current);font-weight:650;
       border-color:var(--swn-emphasis);position:relative;box-shadow:inset 0 1px var(--swn-sheen);
       &::after {
-        content:'';position:absolute;pointer-events:none;inset:auto 16% 0;height:3px;
+        content:'';position:absolute;pointer-events:none;inset:auto 0 0;width:min(48%,4em);margin-inline:auto;height:3px;
         background:var(--swn-accent);border-radius:4px
       }
     }
@@ -64,11 +67,8 @@
 }
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=compact] {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:8px 12px;
-  & > #clotheson {
-    grid-column:1/-1;box-sizing:border-box;height:clamp(72px,3em + 16px,96px);
-    overflow:auto;scrollbar-width:thin;padding:7px 10px
-  }
-  & > #wardrobeLinks {grid-column:1/-1;max-height:clamp(100px,19dvh,160px)}
+  & > #clotheson {grid-column:1/-1;padding:7px 10px}
+  & > #wardrobeLinks {grid-column:1/-1}
   & > #wardrobeList {grid-column:1/-1;grid-row:auto;max-height:clamp(160px,40dvh,420px)}
 }
 
@@ -76,11 +76,14 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & > [data-swn-fitting] {
     display:block;grid-column:1;grid-row:span 2;align-self:stretch;
     anchor-name:--swn-outfit;min-height:144px;
-    border-radius:14px;background-color:#ffffff04;box-shadow:inset 0 0 0 1px #dce7ff18
+    border-radius:18px;background:radial-gradient(ellipse closest-side,var(--swn-current),transparent)
   }
   & > #clotheson, & > #wardrobeLinks {grid-column:2}
   &[data-swn-wardrobe=wide] {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);
+    &:has(> [data-swn-inventory]) > [data-swn-fitting] {
+      align-self:center;height:clamp(200px,30dvh,280px);max-height:100%
+    }
     & > #wardrobeList {grid-column:3}
   }
 }
