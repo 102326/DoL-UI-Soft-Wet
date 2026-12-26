@@ -115,6 +115,12 @@ async function shop(p:Page,c:Colors,narrow:boolean){
   if(!narrow){
     const dots=await paint(pages.locator('.shop-pages > .page'))
     assert.ok(dots.length>1&&dots.every(t=>t.height>=44&&t.width>=44&&Math.abs(t.y-dots[0]!.y)<1))
+    // A pointer can rest on a different tab while the selected icon is
+    // still visible. The native hover filter darkens just that other icon.
+    const other=strip.locator('.category-tab:not(.active) > img.icon[src="img/ui/clothes/categories/lower.png"]')
+    await other.hover()
+    assert.equal(await other.evaluate(n=>n.parentElement!.matches(':hover') && getComputedStyle(n).filter),'none')
+    await p.mouse.move(0,0)
     return
   }
   assert.ok(nav.overflow>200)
@@ -322,7 +328,7 @@ export async function checkPlayAppearance(p:Page,record:Report){
     await shop(p,c,false)
     await resize(p,320)
     await shop(p,c,true)
-    record('Store · '+theme.name+' · 14 tabs, both swipe directions, gap clear of grip, search, page size and pagination')
+    record('Store · '+theme.name+' · 14 tabs, hover, both swipe directions, gap clear of grip, search, page size and pagination')
     if(theme.name!=='暮砂'){
       await resize(p,1280)
       await tap(p.locator('#shop-list-pages .clothing-item:visible').filter({hasText:'毛线帽'}))
