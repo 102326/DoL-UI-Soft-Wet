@@ -99,6 +99,9 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
     transition-property:visibility;
     max-height:max(48px,calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom) - var(--swn-meter-inset,0px)));
     overflow-y:auto;scrollbar-width:none;
+    /* Android WebView can ignore scrollbar-width and reserve 8px on
+       both axes. Keep the whole chip touchable while scrolling. */
+    &::-webkit-scrollbar {display:none;width:0;height:0}
   }
 }
 #ui-bar[data-sw-next] #story-title {font-size:1.2em;font-weight:600;letter-spacing:.01em}

@@ -41,6 +41,14 @@ export async function checkFoldedMeters(p:Page,short:boolean){
   // refresh rates two frames can still be inside that transition.
   await chips.first().waitFor({state:'visible'})
   const strip=p.locator('#ui-bar.stowed #mobileStats')
+  const track=await strip.evaluate(n=>({
+    width:n.clientWidth,outer:n.offsetWidth,content:n.scrollWidth,
+    last:n.querySelector('.stat:last-child')!.getBoundingClientRect().width
+  }))
+  // In WebView a vertical scrollbar can steal a quarter of a chip,
+  // triggering a second scrollbar under the last item.
+  assert.ok(track.width===track.outer && track.content<=track.width+1 &&
+    track.last>=track.width-1,JSON.stringify(track))
   if(short){
     // On a short screen the strip scrolls separately. The last chip must
     // clear the closed overview even when the entire strip cannot fit.
