@@ -42,7 +42,7 @@ export async function checkFoldedMeters(p:Page,short:boolean){
   await chips.first().waitFor({state:'visible'})
   const strip=p.locator('#ui-bar.stowed #mobileStats')
   const track=await strip.evaluate(n=>({
-    width:n.clientWidth,outer:n.offsetWidth,content:n.scrollWidth,
+    width:n.clientWidth,outer:Math.round(n.getBoundingClientRect().width),content:n.scrollWidth,
     last:n.querySelector('.stat:last-child')!.getBoundingClientRect().width
   }))
   // In WebView a vertical scrollbar can steal a quarter of a chip,
