@@ -3,6 +3,28 @@ import type {Page} from 'playwright'
 import {inventory,makeInventory,once,saveCycle} from './save-cycle.mts'
 import {contrast,one} from './visual-style.mts'
 
+// Open saves from the title. The bedroom never shows the native red
+// "saving unavailable" line, even when its export reminder is visible.
+export async function checkTitleWarnings(p:Page){
+  const list=p.locator('#customOverlay[data-overlay=saves] #saveList')
+  const create=list.locator('[data-swn-saves] .swn-create')
+  await create.waitFor()
+  assert.ok(await create.isDisabled())
+  const starts=await list.evaluate(n=>{
+    const firstText=(selector:string)=>{
+      const line=n.querySelector(selector)!
+      const text=document.createRange()
+      text.selectNodeContents(line)
+      const rect=text.getBoundingClientRect()
+      return rect.height>0 ? rect.left : null
+    }
+    return [firstText(':scope > h3.red'),firstText(':scope > #saves-export-reminder'),
+      n.querySelector('[data-swn-saves]')!.getBoundingClientRect().left]
+  })
+  assert.ok(starts.every(x=>x!==null && Math.abs(x-starts[2]!)<=1),'Title save warning offsets '+JSON.stringify(starts))
+  return starts
+}
+
 export async function checkSlotLayout(p:Page){
   const cards=p.locator('[data-swn-saves]')
   const top=cards.locator('article[data-slot="1"]')

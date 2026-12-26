@@ -19,7 +19,7 @@ import { checkRoundPlan } from './review/layout/round-plan.mts'
 import { exerciseRound } from './review/layout/round-path.mts'
 import { checkSaves, checkSessionSignals } from './review/layout/native-saves.mts'
 import { checkShopTools } from './review/layout/market.mts'
-import { checkSaveCards } from './review/layout/slot-cards.mts'
+import { checkSaveCards, checkTitleWarnings } from './review/layout/slot-cards.mts'
 import { checkStability } from './review/layout/stability.mts'
 import { checkTypeface } from './review/layout/typeface.mts'
 import { mapleReading, moduleState, setAvatarModule } from './review/layout/maple.mts'
@@ -875,6 +875,9 @@ try{
   else if(scenario==='slot-cards'){
     await install(names)
     await start(names)
+    await exerciseOverlay(p,'saves','rail',async()=>{
+      check('Title save warnings and controls '+JSON.stringify(await checkTitleWarnings(p)))
+    })
     await checkSaveCards(p,check)
   }
   else if(scenario==='wardrobe'){
