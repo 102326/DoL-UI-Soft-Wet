@@ -3,10 +3,10 @@
 #story:has(> #passages[data-sw-next] :is(#clothes-list[data-swn-shop],#clothingShop-div[data-swn-store])) {
   transition:margin-left 0s
 }
-/* A short viewport moves the folded bar from the bottom to the left.
-   It is already closed. Sliding it over the active filter blocks taps. */
-body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:is(:focus-within,[data-swn-shop=sheet]))
-  > #ui-bar[data-sw-next].stowed:not([data-swn-overview]) {
+/* Resolve the rail before .stowed or the overview mode changes. A
+   ResizeObserver sees the new width, but won't run again when a sliding
+   rail reaches its final left edge. A stale inset squeezes every card. */
+body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]) > #ui-bar[data-sw-next] {
   transition:left 0s
 }
 /* Only the recognised native department. Preserve item swatches, icons, status

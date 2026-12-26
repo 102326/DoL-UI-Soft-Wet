@@ -169,12 +169,28 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     await root.locator('.category-tab.active[title="头饰"]').waitFor()
     report('Clothing Shop · independent outfit and single-piece tabs retained on selection')
     if(!fixed){
-      for(const width of [864,390,320]){
+      // Fold a desktop rail, switch to the bottom sheet, then grow back
+      // to a three-column rack without opening the sheet in between.
+      for(const width of [864,390,864,320]){
         await p.setViewportSize({width,height:width===320?480:760})
         await rail(p,false,once)
         await settle(p)
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-        await cards(root.locator(active))
+        if(width===864){
+          const inset=await list.evaluate(n=>{
+            const bar=document.getElementById('ui-bar')!
+            const right=bar.getBoundingClientRect().right
+            const left=n.querySelector('#shop-list-pages')!.getBoundingClientRect().left
+            return {right,left,reserved:n.style.getPropertyValue('--swn-shop-rail'),
+              sliding:bar.getAnimations().some(a=>a instanceof CSSTransition && a.transitionProperty==='left')}
+          })
+          assert.ok(!inset.sliding && inset.right<=inset.left && !inset.reserved,JSON.stringify(inset))
+        }
+        // The wide preview rack is absent at phone widths. Inspect its
+        // original catalogue through the shop root at every width.
+        const displayed=root.locator(active)
+        assert.ok(await displayed.count()>=9,'Missing cards at '+width+'px')
+        await cards(displayed)
       }
       // Enter from another tab. The native pager can expose all 46 links
       // here even when entering All directly would use a numeric counter.
