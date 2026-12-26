@@ -9,8 +9,8 @@
 ## 2.0 本地开发包
 
 - [主包与操作说明](docs/TEST_UI.md)包含阅读、设置、衣柜、存档、商店、战斗和快捷工具。单装可用，已内置 Stone Free。
-- [可选天气](weather/README.md)排在主包后。雨、雪、雾和凝水只沿玻璃窗边缘显示，角色侧栏更淡，正文保持清晰。四张 WebP、设置和场景判断只在天气包里，默认关闭。
-- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。[范围与验证](docs/NEXT-2.md)
+- [天气氛围](weather/README.md)从 alpha.17 起随主包安装。先停用旧版 SoftWetWeather 并重载。在「界面设置 → 界面外观」的 Acrylic 玻璃下方选静态或轻动态。默认关闭。雨、雪、雾和凝水只沿玻璃窗边缘显示，角色侧栏更淡。
+- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。使用 ModHub 时，请同步更新到适配包 0.1.3，修复管理窗和启动日志顶栏的版本字穿透。[本地候选与验证](docs/NEXT-2.md#当前候选)
 
 ## Soft & Wet Next 1.0.0
 
@@ -51,7 +51,7 @@ npm run build:desk
 - **偏好与窗口**　`npm test` 执行类型和浏览器等检查。`npm run build` 可单独生成 `dist/index.html?settings`、`?controls` 对照入口及 `dist/studio.html` 海岸材质页。
 - **阅读和页面**　`npm run test:desk` 生成并检查工作台。传入环境变量 `DOL_NEXT_TEST_TTF` 指向可用的本地测试字体可加验保存和重载。未提供时只验取消信号和无效文件。需要连续点按或换轮时追加 `-- --input-stress --round-stress`。
 - **安装包与扩展**　另需 Python 3。`npm run build:mods` 生成 UI 和独立引擎，`npm run build:examples` 加上两个扩展包和 `dist/authors.html` 离线示例。摘要在 `dist/mods/` 和 `dist/examples/` 各自的 `SHA256SUMS.txt`。
-- **天气包**　`npm run build:weather` 独立生成 `dist/weather/` 下的 ZIP 和校验文件。运行 `npm run build:desk` 后用 `npm run test:weather` 验证离线信号、界面与释放。只在维护纹理时用 `node weather/bake.mts` 重新生成四张图片，并复查画面和摘要。
+- **天气氛围**　`npm run build:examples` 会把四张 WebP 打入主包。再运行 `npm run build:desk` 和 `npm run test:weather` 验证资源、界面与释放。只在维护纹理时用 `node weather/bake.mts` 重新生成四张图片，并复查画面和摘要。
 - **连接与生命周期**　构建示例后运行 `npm run test:versions` 和 `npm run test:examples`。[真实 Loader 复验](docs/LOADER.md#如何复验)另用家庭隔离环境。
 
 [研发总纲与兼容范围](docs/CHARTER.md) · [从源码改设置或加工具](docs/ARCHITECTURE.md#从哪里改)
