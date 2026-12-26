@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {edges,material,checkGlass,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
+import {edges,material,checkGlass,rainCycle,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
 import {shortcutControls} from './shortcuts.mts'
 import {enterReader} from './immersion.mts'
 import {exerciseOverlay} from './overlay-path.mts'
 
-export const weatherName='SoftWetWeather'
+export async function appearance(p:Page){
+  assert.equal(await p.locator('#sw-weather-settings').count(),0)
+  await p.locator('#sw-next-settings').tap()
+  const panel=p.locator('dialog.settings[open]')
+  await panel.getByRole('button',{name:'界面外观',exact:true}).tap()
+  await panel.getByRole('radiogroup',{name:'天气氛围'}).waitFor()
+  return panel
+}
+
 export async function weatherSettings(p:Page,mode:'关闭'|'静态'|'轻动态',strength=60){
   const toggle=p.locator('#ui-bar-toggle')
   if(await p.locator('#ui-bar.stowed').count())await toggle.tap()
-  await p.locator('#sw-weather-settings').tap()
-  const panel=p.getByRole('dialog',{name:'天气氛围'})
-  await panel.getByRole('radio',{name:mode,exact:true}).check()
-  const input=panel.getByRole('slider')
+  const panel=await appearance(p)
+  const group=panel.getByRole('radiogroup',{name:'天气氛围'})
+  const radio=group.getByRole('radio',{name:mode,exact:true})
+  if(!await radio.isChecked())await radio.tap()
+  assert.ok(await radio.isChecked())
+  const input=panel.getByRole('slider',{name:'边缘强度'})
   if(mode!=='关闭')await input.fill(String(strength))
   else assert.ok(await input.isDisabled())
   await panel.getByRole('button',{name:'保存',exact:true}).tap()
@@ -31,7 +41,7 @@ export async function weatherState(p:Page){
     const rules=document.querySelectorAll<HTMLStyleElement>('style[data-sww-rules]')
     const node=rules[0],rule=node?.sheet?.cssRules[0]
     const opacity=rule instanceof CSSStyleRule?rule.style.getPropertyValue('--sww-strength'):''
-    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName==='swn-glass-drift').length
+    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&/^swn-glass-(rain|drift)$/.test(a.animationName)).length
     return {subscriptions,rules:rules.length,effect:node?.dataset.swwRules??'',mode:node?.dataset.mode??'',opacity,animations}
   })
 }
@@ -64,7 +74,7 @@ export async function checkWeatherOpening(p:Page,report:(line:string)=>void){
     await settle(p)
     const state=await weatherState(p)
     assert.equal(state.rules,0)
-    assert.equal(state.subscriptions.length,3)
+    assert.equal(state.subscriptions.length,0)
     const action=name==='Start'?current.locator('button').filter({hasText:/开始游戏[！!]$/}):
       current.locator('[data-passage="'+next+'"]:visible')
     await action.tap()
@@ -82,7 +92,7 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
     const state=await weatherState(p)
     assert.equal(state.rules,1)
     assert.equal(state.effect,effect)
-    assert.deepEqual(state.subscriptions,[':onWeatherChange',':passageend',':storyready'])
+    assert.deepEqual(state.subscriptions,[])
     const motion=state.mode==='light' && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)
     await checkGlass(bar,Number(state.opacity)*.32,motion)
     return state
@@ -93,7 +103,7 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
     const state=await weatherState(p)
     assert.equal(state.rules,0)
     assert.equal(state.animations,0)
-    assert.equal(state.subscriptions.length,3)
+    assert.equal(state.subscriptions.length,0)
     await unpainted(p.locator('#ui-bar,#story,#passages,.passage,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
   }
   const enter=async(page:string)=>{
@@ -107,12 +117,12 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   assert.equal(cold[0],'snow')
   assert.ok(cold[2]>=8)
   await assertWeatherOff(p)
-  // Time from the actual save click to a second frame with the decoded
+  // Time from the actual mode selection to a second frame with the decoded
   // ribbon. The UI and browser are both included, without a timing gate.
   const cost=await p.evaluateHandle(()=>{
     const values={start:0,frames:0}
     const collect=(e:Event)=>{
-      if(!(e.composedPath()[0] instanceof Element) || !(e.composedPath()[0] as Element).matches('.sww-save'))return
+      if(!(e.composedPath()[0] instanceof Element) || !(e.composedPath()[0] as Element).matches('input[name=weather]'))return
       values.start=performance.now()
       document.removeEventListener('click',collect,true)
     }
@@ -130,14 +140,15 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   await p.waitForFunction(state=>state.frames>0,cost)
   const ms=await cost.evaluate(state=>Math.round(state.frames))
   await cost.dispose()
-  report('First condensation image, save click to second frame '+ms+' ms, '+JSON.stringify(frost))
+  report('First condensation image, preview tap to second frame '+ms+' ms, '+JSON.stringify(frost))
   assert.equal(frost.animations,0)
   assert.equal(frost.opacity,'0.65')
-  const first=await light.elementHandle()
-  assert.ok(first)
   await opaquePreview(p,.65)
   await savedGlass(p,.65)
-  report('Saved opaque and restored glass for the rail, journal and quick panel with one weather texture')
+  await wait('condensation')
+  const first=await light.elementHandle()
+  assert.ok(first)
+  report('Opaque glass release and restore for the rail, journal and quick panel with one active texture')
   const frames:[string,Awaited<ReturnType<typeof checkGlass>>][]=[]
   for(const kind of ['journal','characteristics','social','saves','options','feats'] as const){
     await exerciseOverlay(p,kind,'rail',async()=>{
@@ -200,6 +211,8 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   const indoors=await wait('rain')
   assert.equal(indoors.opacity,'1')
   assert.equal(indoors.animations,2)
+  const cycle=await rainCycle(bar)
+  report('Rain motion sampled at 5 phases, one full tile, stable alpha '+JSON.stringify(cycle))
   await exerciseOverlay(p,'journal','rail',async()=>{
     await checkGlass(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'),1,true)
     assert.equal((await weatherState(p)).animations,4)

@@ -1,16 +1,22 @@
-# Soft & Wet Weather 0.2.3
+# 玻璃边缘天气
 
-这个可选包在玻璃窗边缘显示雨、雪、雾和凝水。只装 SoftWetNext 即可游玩。
+从 SoftWetNext 2.0.0-alpha.17 起，四张 WebP 随主包提供。旧测试版用户先停用独立的 SoftWetWeather 并重载，避免两个提供方同时接管。第三方适配仍按目标 Mod 单独安装。
 
-1. 启用带玻璃窗边缘支持的 SoftWetNext 2.0，导入 `SoftWetWeather-0.2.3.mod.zip`，排在主包后面并重载。升级时先撤下旧天气包，保留一个版本。若另装 StoneFreeNext，将它放在最前。
-2. 在「界面设置 → 界面外观」开启「Acrylic 玻璃」。从原生侧栏打开「天气氛围」，选择静态或轻动态，调整边缘强度（10% 到 100%），点「保存」。首次安装默认关闭。系统要求减少动态时只显示静态。
-3. 在合适的天气下，打开界面设置、日志、属性、社交、存档或快捷面板查看。雨天可以看窗框内侧的水珠和斜雨丝。展开的角色侧栏更淡。收起窗口后正文保持干净。标题、开局、商店、衣柜、战斗和沉浸阅读中隐藏。
-4. 在「天气氛围」里选择「关闭」并保存，会释放纹理、样式、动画和天气监听。停用天气包并重载可移除入口。天气包不改游戏天气、存档和主界面偏好。
+在「界面设置 → 界面外观」开启「Acrylic 玻璃」，选择关闭、静态或轻动态，再调节边缘强度（10% 到 100%）。保存后生效，取消恢复原设置。新安装默认关闭。关玻璃暂停效果，保留档位和强度。系统要求减少动态时显示静态。
 
-室内和室外都能看到雨雪。没有降水且原生雾量达到 0.3 时显示雾。遇到雨、雪或雾，且室内比室外暖至少 8 °C 时，室内玻璃改为显示凝水。晴朗无雾时不显示。信号不明时隐藏。图片只从本包按需读取，缺失或损坏时自动关闭。主包缺失或顺序颠倒时没有天气入口。
+雨、雪、雾和凝水只沿设置、日志、属性、社交、存档等玻璃窗口和快捷面板的内侧显示。展开的角色侧栏更淡。正文没有天气图层。标题、开局、商店、衣柜、战斗和沉浸阅读中隐藏。
+
+## 实现与检查
+
+- 本目录独立维护条件、资源、效果及旧偏好读取。游戏适配层传入主包读取器和生命周期。UI 管理设置、草稿、窗口和侧栏，天气层不导入 UI、Host 或 SDK。
+- `ribbons/*.webp` 列入主包的 `additionFile`，不进预载图片表。按当前天气读一张 256 × 1024 图，异步返回后复查场景并关闭验证位图。关窗复用同一材质。效果关闭、玻璃关闭、天气转晴或界面卸载时撤掉样式，终止过期请求，释放可见性监听。资源失败时停止绘制并提示，重新开启可重试。
+- 切页复用主界面生命周期。天气开启时复用原有侧栏时钟观察器识别天空提示变化，以便原地从晴转雨。无独立天气事件订阅、轮询或逐帧脚本。降雨在两条窄边内错相匀速滚动完整的 384 px 纹理周期，透明度由强度决定。
+- 原生信号有雨雪时优先显示降水。无降水且雾量达到 0.3 时显示雾。室内比室外暖至少 8 °C 且有雨雪或雾时改为凝水。晴朗、战斗或信号不明时隐藏。
+- 首次读取主界面偏好时可沿用本机有效的 `soft-wet.weather.v1`，不回写旧记录。后续保存使用主界面 `next2` 下的两个字段。没有游戏存档字段。
+- 运行 `npm run build:mods`、`npm run build:desk`、`npm run test:weather`。真机或实载另按[加载器检查](../docs/LOADER.md)准备隔离副本。
 
 ## English
 
-Replace any previous weather ZIP with `SoftWetWeather-0.2.3.mod.zip`. Load it after a SoftWetNext 2.0 build with glass edge support and reload. Enable Acrylic 玻璃 in 界面设置 → 界面外观. In the sidebar open 天气氛围, choose 关闭 (off, the default), 静态 (still) or 轻动态 (gentle motion), adjust intensity and press 保存. Reduced motion uses still images.
+Weather is included in SoftWetNext. Disable the previous SoftWetWeather add-on and reload. In 界面设置 → 界面外观 enable Acrylic 玻璃, choose 关闭 (off), 静态 (still) or 轻动态 (gentle motion), adjust 边缘强度 and press 保存. Reduced motion keeps the edges still. Turning off glass pauses the effect without changing your selection.
 
-Look for rain, snow, fog or condensation along the inside of glass windows and the quick panel. Rain, snow and fog appear indoors too. When the room is at least 8 °C warmer than the wet or foggy outdoors, the glass shows condensation instead. The expanded character sidebar uses a softer effect. The text area stays clear. Effects are hidden on the title and introduction pages, in shops, wardrobes, combat and immersive reading. Turning the effect off releases the material and listeners. Disable the add-on and reload to remove its entry.
+Rain, snow, fog and condensation appear on the inside edges of glass windows and the quick panel. The character sidebar uses a softer effect. Reading text stays clear.

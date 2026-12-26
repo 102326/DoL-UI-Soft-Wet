@@ -1,3 +1,4 @@
+import {previous, strengthRange, validMode, type Mode} from '../weather/preferences.ts'
 import {defaultOrder,validOrder} from './shortcuts.ts'
 
 // Deliberately separate from the released game's preferences.
@@ -30,7 +31,7 @@ export const shopTypes={game:'沿用游戏',feminine:'女性及中性',female:'�
 export type ShopType=keyof typeof shopTypes
 const nextDefaults={
   shortcutOrder:defaultOrder,shortcutLayout:'edge' as 'edge'|'bottom',
-  shopType:'game' as ShopType,
+  shopType:'game' as ShopType,weatherMode:'off' as Mode,weatherStrength:60,
   shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,
   compactStats:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
 }
@@ -58,7 +59,7 @@ export const defaults: Readonly<Preferences> = Object.freeze({
 })
 export const limits = {
   column:[24,84,2], font: [50, 150, 5], line: [130, 210, 5], gap: [0, 32, 2],
-  controls: [85, 140, 5], clarity: [0, 100, 1]
+  controls: [85, 140, 5], clarity: [0, 100, 1], weatherStrength:strengthRange
 } as const
 export type Scale = keyof typeof limits
 
@@ -80,6 +81,7 @@ function decode(value: unknown): Preferences {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
+  if('weatherMode' in value && validMode(value.weatherMode))result.weatherMode=value.weatherMode
   if('shortcutLayout' in value && (value.shortcutLayout==='bottom'||value.shortcutLayout==='edge'))result.shortcutLayout=value.shortcutLayout
   if('shortcutOrder' in value && validOrder(value.shortcutOrder))result.shortcutOrder=value.shortcutOrder
   if ('shopType' in value && typeof value.shopType==='string' && Object.hasOwn(shopTypes,value.shopType))
@@ -140,13 +142,20 @@ export function preferences(storage: () => Pick<Storage,'getItem'|'setItem'>, ke
   let notifying = 0
   function readRecord(store:Pick<Storage,'getItem'>): Record<string,unknown> {
     const text = store.getItem(key)
+    let record:Record<string,unknown>={}
     if (text !== null) {
       try {
         const data: unknown = JSON.parse(text)
-        if (data && typeof data === 'object' && !Array.isArray(data)) return {...data}
-      } catch { /* Recover on an explicit save, never on mount. */ }
+        if (!data || typeof data !== 'object' || Array.isArray(data))return {}
+        record={...data}
+      } catch { return {} }
     }
-    return {}
+    const extra=extension(record)
+    if(key==='soft-wet.next.game.v1' && !('weatherMode' in extra || 'weatherStrength' in extra)){
+      const old=previous(store)
+      if(old)record.next2={...extra,weatherMode:old.mode,weatherStrength:old.strength}
+    }
+    return record
   }
   let saved = {...defaults}
   try { saved = fromRecord(readRecord(storage())) } catch { /* Retry unavailable storage before writing. */ }

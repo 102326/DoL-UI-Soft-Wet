@@ -6,15 +6,15 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.17.mod.zip`。已内置 Stone Free 0.1.7，无需另装框架或手动排序。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.17.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
 5. 在服装店往下翻，点「查看头饰」。从列表开头搜「羽毛」。键盘弹出后，页面会按浏览器报告的可见范围露出搜索框和清空按钮。空间够时，第一件商品也会露出来。点开「羽毛帽」再返回，搜索词会保留。再点「返回到商店」，回到原分类入口。若浏览器没有报告键盘遮挡，可先收起键盘。
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
-6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「原始布局」可在本次衣柜访问中撤回分栏和立绘增强。
+6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
 
-在「穿上」模式中，紧凑清单默认优先展示最近脱下的单件衣物。可勾选跨部位搜索，先切到结果所属部位，再确认是否穿上。点「固定 A」和另一件的「对比 B」只比较属性，退出衣柜即清除。遇到同名衣物、其他穿衣动作或额外控件时，用「原生清单」查看游戏原件。
+在「穿上」模式中，清单优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。展开「整理模式」可用游戏原来的清单、丢弃、剪开套装及其他扩展操作。
 
 社交、属性、日志等长窗口顶部可横滑选择分组。「回顶」只滚动当前窗口。分组按钮不会展开或切换原来的项目，减少动态时会直接定位。
 
@@ -52,15 +52,15 @@
 
 以游戏中实际启用的目标为准。想恢复某个 Mod 原有的界面，只要停用对应的兼容包并重载。当前中文整合包里，作弊拓展 rebuild.30 有 7 处上游补丁未匹配。相应玩法仍需单独核实。
 
-**天气氛围**　选装 `SoftWetWeather` 时先撤下旧天气包，只保留一份，将它排在 `SoftWetNext` 之后并重载。开启「界面外观」中的「Acrylic 玻璃」，在侧栏打开「天气氛围」。默认关闭，可选静态或轻动态并调节强度。系统开启减少动态时只显示静态。
+**天气氛围**　打开「界面设置」→「界面外观」，在「Acrylic 玻璃」下方选择关闭、静态或轻动态，调节边缘强度并保存。首次使用默认关闭。曾用独立天气包的玩家可沿用本机有效设置。关掉玻璃会暂停天气，保留档位和强度。系统开启减少动态时只显示静态。
 
-下雨、下雪、起雾或室内出现凝水时，纹理只沿设置、日志、属性、社交、存档等玻璃窗和快捷面板的内侧显示。展开的角色侧栏更淡。正文始终不叠加天气。标题、开局、商店、衣柜、战斗和沉浸阅读时隐藏。选「关闭」并保存会释放纹理、动画和监听。停用该包并重载可移除入口。
+雨、雪、雾和室内凝水只沿设置、日志、属性、社交、存档等玻璃窗和快捷面板的内侧显示。展开的角色侧栏更淡。正文始终不叠加天气。标题、开局、商店、衣柜、战斗和沉浸阅读时隐藏。天气晴朗或关闭效果时会释放纹理和动画。
 
 ## 升级、回退和卸载
 
 先保存游戏，备份配置和上一个单包。用原生管理器移除旧 SoftWetNext 并导入新版，确认列表里只有一份，再重载。无需移除 ModHub 或清空站点数据。核对字号和工具柄位置。此路径适用于二代单包，不会导入一代偏好。
 
-要回到 1.0，先停用天气包和 2.0 的独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
+要回到 1.0，先停用 2.0 的独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
 ## 快捷面板与底栏
 
@@ -91,9 +91,9 @@ Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-p
 
 Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.17.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
-For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. For weather effects, replace any previous weather ZIP with the current SoftWetWeather package and load it after SoftWetNext. Turn on Acrylic 玻璃 and open 天气氛围 in the sidebar. Only glass window edges and the expanded character sidebar show the effect. Text stays clear.
+For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. Only glass window edges and the expanded character sidebar show the effect. Text stays clear.
 
-Keep your previous ZIP. Before rolling back to 1.0, disable all SoftWetCompat packages and SoftWetWeather. Replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
+Keep your previous ZIP. Before rolling back to 1.0, disable all SoftWetCompat packages. Replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
 
 Reorder or hide shortcuts in 界面设置 → 快捷工具. The optional bottom bar (底栏) shows the first three available actions and 更多 (More). Both layouts share one order. To restore a hidden bar, turn 显示底栏 back on from the sidebar and save.
 

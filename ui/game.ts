@@ -13,6 +13,7 @@ import { localFonts } from './local-font'
 import { mountSettings } from './settings-entry'
 import { mountEdge } from './edge'
 import { overview } from './overview'
+import { weatherPanel } from './weather'
 import { clothingShop } from './shop'
 import { currentPassage } from './passage'
 import { wardrobe } from './wardrobe'
@@ -100,16 +101,18 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         opener.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)))return opener
       return rail.querySelector<HTMLElement>('#ui-bar-toggle') ?? opener
     }
-    const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,reading(panel){
+    const layoutChanged=()=>edge.refresh()
+    const pages=new Set<PageAdapter>()
+    const view=overview(host,nodes,layoutChanged,()=>[...pages].some(page=>page.engaged()))
+    undo.push(view.leave)
+    const climate=weatherPanel(nodes,store,view.watchSky)
+    undo.push(climate.dispose)
+    const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,reading(panel){
       const page=currentPassage(passages)
       if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)
     }})
     undo.push(settings)
-    const layoutChanged=()=>edge.refresh()
-    const pages=new Set<PageAdapter>()
-    const view=overview(host,nodes,layoutChanged,()=>[...pages].some(page=>page.engaged()))
-    undo.push(view.leave)
     let overlays:ReturnType<typeof nativeOverlays>|undefined
     let ready=false
     let covered=false
@@ -117,6 +120,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       const hide=covered || !!reader?.active
       edge.setBlocked(hide)
       view.refresh(hide)
+      if(ready)climate.refresh()
     }
     function cover(blocked:boolean){
       covered=blocked
@@ -197,6 +201,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }
     }))
     undo.push(()=>passages.removeAttribute('data-swn-native-only'))
+    undo.push(store.subscribe(['glass','weatherMode','weatherStrength'],()=>{if(ready)climate.refresh()}))
     undo.push(store.subscribe(['compactStats'],p=>rail.toggleAttribute('data-swn-compact',p.compactStats)))
     undo.push(()=>rail.removeAttribute('data-swn-compact'))
     return {dispose:release,leave(){
@@ -220,6 +225,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       if(overlays)overlays.watch()
       else cover(false)
       for(const page of pages)page.refresh()
+      climate.refresh()
       edge.refresh()
     }}
   } catch(error){release();throw error}

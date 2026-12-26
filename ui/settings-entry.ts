@@ -5,13 +5,15 @@ import type { createDialog } from '../host/dialog'
 import type { PreferenceStore } from './preferences'
 import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
+import type { WeatherPreview } from './weather'
 import Settings from './Settings.vue'
 import css from './settings.css?inline'
 
 const bindings = new WeakMap<HTMLButtonElement, () => void>()
 
 export function mountSettings(createSurface: typeof createDialog, trigger: HTMLButtonElement, store: PreferenceStore,
-  {dress, returnTarget, reading, fonts, exitMs=0, root}: {
+  {dress, returnTarget, reading, fonts, weather, exitMs=0, root}: {
+    weather?:WeatherPreview
     root?:ShadowRoot
     fonts?:LocalFonts
     exitMs?:number
@@ -58,7 +60,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
       if (!app) {
         app = createApp({
           render: () => h(Settings, {
-            initial: initial.value, dress, fonts, preview:preview.value,
+            initial: initial.value, dress, fonts, weather, preview:preview.value,
             save: store.commit,
             onClose: close,
             onSaved: close

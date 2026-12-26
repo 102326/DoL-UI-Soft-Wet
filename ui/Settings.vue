@@ -7,13 +7,15 @@ import {vRadioGroup} from './radio'
 import { accents, shopTypes, validColor, validFontName, defaults, palettes, preferenceChanges, type Preferences } from './preferences'
 import type { ReadingPreview } from './reading'
 import type { LocalFonts } from './local-font'
+import type { WeatherPreview } from './weather'
+import {choices as weatherChoices} from '../weather/preferences'
 import Scale from './Scale.vue'
 import Switch from './Switch.vue'
 import ShortcutOrder from './ShortcutOrder.vue'
 import Segments from './Segments.vue'
 import Coast from './Coast.vue'
 
-const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
+const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; weather?:WeatherPreview; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
 const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
 const layouts=[['edge','侧边工具柄'],['bottom','底栏']] as const
@@ -100,7 +102,12 @@ onMounted(()=>{
   }
 })
 watch(()=>[draft.glass,draft.clarity],()=>light?.update(draft))
+watch(()=>[draft.glass,draft.weatherMode,draft.weatherStrength],()=>{
+  const {glass,weatherMode,weatherStrength}=draft
+  props.weather?.change({glass,weatherMode,weatherStrength})
+})
 onBeforeUnmount(()=>{
+  props.weather?.change()
   stopTabs?.()
   endEdit()
   phone.removeEventListener('change',trial)
@@ -162,8 +169,8 @@ function resetSection() {
     const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
     Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
   } else {
-    const {palette, accent, customColor, glass, clarity} = defaults
-    Object.assign(draft, {palette, accent, customColor, glass, clarity})
+    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength} = defaults
+    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength})
   }
 }
 </script>
@@ -292,6 +299,21 @@ function resetSection() {
           </fieldset>
           <Switch v-model="draft.glass">Acrylic 玻璃</Switch>
           <Scale field="clarity" label="玻璃通透度" unit="%" v-model="draft.clarity" :disabled="!draft.glass"/>
+          <template v-if="weather">
+            <div class="position weather">
+              <span>天气氛围</span>
+              <Segments name="weather" label="天气氛围" :options="weatherChoices" v-model="draft.weatherMode"
+                :disabled="!draft.glass || weather.legacy"/>
+            </div>
+            <Scale field="weatherStrength" label="边缘强度" unit="%" v-model="draft.weatherStrength"
+              :disabled="!draft.glass || draft.weatherMode==='off' || weather.legacy"/>
+            <p class="hint weather-hint" aria-live="polite">
+              <template v-if="weather.legacy">请停用旧版独立天气包并重载。天气已随主包提供。</template>
+              <template v-else-if="!draft.glass">开启 Acrylic 玻璃后可见天气效果。已保留档位和强度。</template>
+              <template v-else-if="draft.weatherMode==='off'">雨、雪、雾和凝水只出现在玻璃窗边缘，侧栏更淡。</template>
+              <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
+            </p>
+          </template>
         </template>
       </section>
       <aside v-if="!live" aria-label="阅读预览">

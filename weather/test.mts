@@ -7,10 +7,10 @@ import {pathToFileURL} from 'node:url'
 import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {condition,labels} from './conditions.ts'
-import {weatherSettings} from '../review/layout/weather.mts'
+import {appearance,weatherSettings} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
-import {edges,unpainted,checkGlass,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
+import {edges,unpainted,checkGlass,rainCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
 
 // Compare the WebP with transparent paint on the same composited surfaces.
@@ -94,25 +94,27 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
   console.log('Glass edge pixels',JSON.stringify(result))
 }
 
-const dir=resolve(import.meta.dirname,'../dist/weather')
-const product='SoftWetWeather'
+const dir=resolve(import.meta.dirname,'../dist/mods')
+const product='SoftWetNext'
 const root=resolve(dir,product)
 const boot=JSON.parse(readFileSync(resolve(root,'boot.json'),'utf8'))
-const script=readFileSync(resolve(root,boot.scriptFileList[0]),'utf8')
 const archive=product+'-'+boot.version+'.mod.zip'
 const digest=createHash('sha256').update(readFileSync(resolve(dir,archive))).digest('hex')
-assert.equal(readFileSync(resolve(dir,'SHA256SUMS.txt'),'utf8'),digest+'  '+archive+'\n')
-assert.deepEqual(boot.scriptFileList,['soft-wet-weather.js'])
+assert.ok(readFileSync(resolve(dir,'SHA256SUMS.txt'),'utf8').split('\n').includes(digest+'  '+archive))
+assert.deepEqual(boot.scriptFileList,['soft-wet-next.host.js','soft-wet-next.js'])
 assert.deepEqual(boot.imgFileList,[])
-assert.deepEqual(boot.additionFile,['README.md',...Object.keys(labels).map(name=>'ribbons/'+name+'.webp')])
-const assets=Object.fromEntries(boot.additionFile.slice(1).map((name:string)=>{
+assert.deepEqual(boot.additionFile,['README.md','Vue-LICENSE.txt',...Object.keys(labels).map(name=>'ribbons/'+name+'.webp')])
+const assets=Object.fromEntries(boot.additionFile.slice(2).map((name:string)=>{
   const bytes=readFileSync(resolve(root,name))
   assert.deepEqual(bytes,readFileSync(resolve(import.meta.dirname,name)))
   return [name,bytes.toString('base64')]
 }))
 const modules=JSON.parse(readFileSync(resolve(dir,product+'.modules.json'),'utf8')) as string[]
-assert.ok(modules.every(m=>m==='sdk/connect.ts'||m.startsWith('weather/')&&!/test|bake/.test(m)))
-assert.doesNotMatch(script,/setInterval|setTimeout|requestAnimationFrame|getContext\(|\.setTemperature|\.Engine\.|\.variables\s*=/)
+assert.deepEqual(modules.filter(m=>m.startsWith('weather/')),['weather/conditions.ts','weather/effect.ts','weather/preferences.ts','weather/ribbons.css'])
+for(const module of modules.filter(m=>m.startsWith('weather/'))){
+  const source=readFileSync(resolve(import.meta.dirname,'..',module),'utf8')
+  assert.doesNotMatch(source,/from ['"]\.\.|setInterval|setTimeout|requestAnimationFrame|getContext\(|\.setTemperature|\.Engine\.|\.variables\s*=|new MutationObserver|\.sww\b/)
+}
 const valid={combat:0,outside:1,precipitation:'rain',fog:.8,temperature:10,insideTemperature:18}
 assert.equal(condition(valid),'rain')
 assert.equal(condition({...valid,precipitation:'snow'}),'snow')
@@ -139,35 +141,35 @@ try{
   p.setDefaultTimeout(4500)
   p.on('pageerror',e=>errors.push(e.message))
   const url=pathToFileURL(resolve(dir,'../desk.html')).href+'?rail'
-  const inject=async(order:'early'|'missing'|'normal')=>{
+  const inject=async()=>{
     await p.goto(url)
     await p.locator('#sw-next-settings').waitFor()
-    await p.evaluate(({assets,version,order})=>{
-      const mod=Reflect.get(window,'modUtils'),base=mod.getModListName()
-      const get=mod.getMod
-      mod.getModListName=()=>order==='early'?['SoftWetWeather',...base]:
-        order==='missing'?['SoftWetWeather']:[...base,'SoftWetWeather']
-      mod.getMod=(key:string)=>key==='SoftWetWeather'?{version}:get(key)
+    await p.evaluate(assets=>{
+      const mod=Reflect.get(window,'modUtils')
       const page=document.querySelector<HTMLElement>('.passage')!
       page.dataset.passage='Harbour'
       const state={passage:'Harbour',variables:{outside:1,weatherObj:{},combat:0}}
       const sky={precipitation:'rain',fog:0,temperature:10,insideTemperature:20}
       Reflect.set(window,'SugarCube',{State:state})
       Reflect.set(window,'Weather',sky)
-      const record={read:[] as string[],hooks:0,late:false,unblock:()=>{},corrupt:'',state,sky}
+      const record={read:[] as string[],hooks:0,decodes:0,late:false,unblock:()=>{},corrupt:'',state,sky}
       Reflect.set(window,'fixture',record)
-      const jquery=Reflect.get(window,'jQuery')
-      Reflect.set(window,'jQuery',(node:Document)=>{
-        const original=jquery(node)
-        return {on(names:string,callback:()=>void){
-          if(names.includes('.sww'))record.hooks+=names.split(' ').length
-          original.on(names,callback)
-        },off(names:string,callback:()=>void){
-          if(names.includes('.sww'))record.hooks-=names.split(' ').length
-          original.off(names,callback)
-        }}
+      document.addEventListener=new Proxy(document.addEventListener,{
+        apply(fn,target,args){
+          if(args[0]==='visibilitychange' && args[2]?.signal){
+            record.hooks++
+            args[2].signal.addEventListener('abort',()=>{record.hooks--},{once:true})
+          }
+          return Reflect.apply(fn,target,args)
+        }
       })
-      mod.getModZip=(id:string)=>id==='SoftWetWeather'?{getZipFile:async()=>({
+      window.createImageBitmap=new Proxy(window.createImageBitmap,{
+        apply(fn,target,args){
+          if(args[0]?.type==='image/webp')record.decodes++
+          return Reflect.apply(fn,target,args)
+        }
+      })
+      mod.getModZip=(id:string)=>id==='SoftWetNext'?{getZipFile:async()=>({
         file(path:string){
           if(record.corrupt==='missing')return null
           return {async:async(format:string)=>{
@@ -179,39 +181,36 @@ try{
           }}
         }
       })}:undefined
-    },{assets,version:boot.version,order})
-    await p.addScriptTag({content:script})
+      document.dispatchEvent(new Event(':passageend'))
+    },assets)
     await settle(p)
+    assert.equal(await p.locator('#sw-weather-settings').count(),0)
   }
-  const control=p.locator('#sw-weather-settings')
   const layer=p.locator(edges)
   const bar=p.locator('#ui-bar'),grip=p.locator('.grip')
   const status=()=>p.evaluate(()=>{
     const r=Reflect.get(window,'fixture')
     const sheets=document.querySelectorAll('style[data-sww-rules]')
-    return {hooks:r.hooks,loads:r.read.length,css:sheets.length,
-      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName==='swn-glass-drift').length}
+    return {hooks:r.hooks,loads:r.read.length,decodes:r.decodes,css:sheets.length,
+      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&/^swn-glass-(drift|rain)$/.test(a.animationName)).length}
   })
-  const off=async(loads:number)=>{
+  const off=async(loads:number,decodes=loads)=>{
     await settle(p)
-    assert.deepEqual(await status(),{hooks:0,loads,css:0,animations:0})
+    assert.deepEqual(await status(),{hooks:0,loads,decodes,css:0,animations:0})
     assert.equal(await p.locator('#sw-weather-ribbons').count(),0)
     await unpainted(p.locator('#ui-bar,#passages,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
   }
-  for(const order of ['early','missing'] as const){
-    await inject(order)
-    assert.equal(await control.count(),0)
-    await off(0)
-  }
+  await inject()
+  await off(0)
   await p.evaluate(()=>localStorage.setItem('soft-wet.weather.v1','{"mode":"light"'))
-  await inject('normal')
-  assert.equal(await control.count(),1)
+  await inject()
   await off(0)
   await weatherSettings(p,'轻动态',70)
   await material(p,'rain')
   await checkGlass(bar,.224,true)
-  assert.deepEqual(await status(),{hooks:3,loads:1,css:1,animations:2})
-  await p.evaluate(()=>{for(let i=0;i<100;i++)document.dispatchEvent(new Event(':onWeatherChange'))})
+  assert.deepEqual(await status(),{hooks:1,loads:1,decodes:1,css:1,animations:2})
+  await rainCycle(bar)
+  await p.evaluate(()=>{for(let i=0;i<100;i++)document.querySelector('#canvasSkybox')!.setAttribute('tooltip','rain'+i)})
   await settle(p)
   assert.equal((await status()).loads,1)
   await weatherSettings(p,'静态',60)
@@ -220,7 +219,7 @@ try{
   await weatherSettings(p,'静态',90)
   assert.equal((await status()).animations,0)
   assert.equal((await status()).loads,1)
-  await inject('normal')
+  await inject()
   await material(p,'rain')
   assert.equal(await layer.getAttribute('data-mode'),'static')
   await checkGlass(bar,.288,false)
@@ -244,9 +243,9 @@ try{
     await unpainted(p.locator('#customOverlay'))
     await comparePixels(p,[bar,journal])
   })
-  assert.equal((await status()).loads,1)
+  assert.equal((await status()).loads,2)
   await savedGlass(p,.90)
-  assert.equal((await status()).loads,1)
+  assert.equal((await status()).loads,3)
   const signal=async(outside:number,precipitation:string,fog:number,combat=0)=>{
     await p.evaluate(data=>{
       const f=Reflect.get(window,'fixture')
@@ -254,7 +253,7 @@ try{
       f.state.variables.combat=data.combat
       f.sky.precipitation=data.precipitation
       f.sky.fog=data.fog
-      document.dispatchEvent(new Event(':onWeatherChange'))
+      document.querySelector('#canvasSkybox')!.setAttribute('tooltip',JSON.stringify(data))
     },{outside,precipitation,fog,combat})
   }
   for(const [width,height] of [[1280,800],[320,480],[844,390],[568,300]] as const){
@@ -278,7 +277,7 @@ try{
     await material(p,'rain')
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
-  assert.equal((await status()).loads,1)
+  assert.equal((await status()).loads,3)
   // A recognised signal never authorises a full-viewport layer.
   for(const name of ['Start','Start2','Orphanage Intro','Clothing Shop','School Library Shop','Farm Wardrobe','Possessed Fight']){
     await p.evaluate(name=>{
@@ -322,6 +321,9 @@ try{
   await material(p,'fog')
   await signal(0,'none',0)
   await layer.waitFor({state:'detached'})
+  const dry=(await status()).loads
+  for(let i=0;i<12;i++)await signal(i%2,'none',0)
+  await off(dry)
   await signal(0,'rain',0)
   await material(p,'rain')
   await signal(0,'rain',0,1)
@@ -345,30 +347,34 @@ try{
   await retired.dispose()
   await signal(1,'snow',0)
   await off(loads)
-  console.log('PASS weather: package isolation, missing or early, corrupt preference, four sizes, four signals, no replay on 100 events or intensity, glass edges only, navigation and off')
+  console.log('PASS weather: one main ZIP, no old entry, corrupt preference, four sizes, four signals, no replay on 100 events or intensity, glass edges only, navigation and off')
 
   await p.setViewportSize({width:1280,height:800})
-  await inject('normal')
+  await inject()
   await off(0)
   // The panel's shadow root is shared between openings. A named radio group
   // can retain a closed form even when the weather service never started.
   for(let i=0;i<3;i++){
-    await control.tap()
-    const pane=p.getByRole('dialog',{name:'天气氛围'})
-    await pane.getByRole('radio',{name:'轻动态'}).check()
-    assert.equal(await pane.getByRole('radio',{checked:true}).count(),1)
+    const pane=await appearance(p)
+    const group=pane.getByRole('radiogroup',{name:'天气氛围'})
+    await group.getByRole('radio',{name:'轻动态'}).check()
+    assert.equal(await group.getByRole('radio',{checked:true}).count(),1)
+    await material(p,'rain')
     await p.keyboard.press('Escape')
     await pane.waitFor({state:'hidden'})
+    await off(2*i+1)
     await weatherSettings(p,'静态')
     await material(p,'rain')
     await weatherSettings(p,'关闭')
-    await off(i+1)
+    await off(2*i+2)
   }
+  // Allow the last finite entry animation to retire, as in ink-check.
+  await p.waitForTimeout(260)
   const cdp=await p.context().newCDPSession(p)
   try{
     await cdp.send('HeapProfiler.collectGarbage')
     const {detachedNodes}=await cdp.send('DOM.getDetachedDomNodes')
-    const stale=detachedNodes.filter(({treeNode})=>JSON.stringify(treeNode).includes('sww-panel'))
+    const stale=detachedNodes.filter(({treeNode})=>JSON.stringify(treeNode).includes('weather-hint'))
     assert.equal(stale.length,0,'Detached weather panels after cancel and save')
     // All image elements in this fixture have an explicit source. An
     // abandoned image decoder remains as an empty, detached IMG.
@@ -376,14 +382,14 @@ try{
     assert.equal(probes.length,0,'Detached image decoders after shutdown')
   }finally{await cdp.detach()}
   console.log('PASS weather: no retired panels or image probes after repeated cancel, enable and disable')
-  await inject('normal')
+  await inject()
   await off(0)
   await p.evaluate(()=>{Reflect.get(window,'fixture').late=true})
   await weatherSettings(p,'静态')
   await p.waitForFunction(()=>Reflect.get(window,'fixture').read.length===1)
   await weatherSettings(p,'关闭')
   await p.evaluate(()=>Reflect.get(window,'fixture').unblock())
-  await off(1)
+  await off(1,0)
   await p.evaluate(()=>{Reflect.get(window,'fixture').late=false})
   // A decode that resolves after "off" must close its own bitmap, not
   // repaint the retired page or cancel a newer preference.
@@ -408,30 +414,28 @@ try{
   await delayed.evaluate(gate=>gate.release())
   await p.waitForFunction(gate=>gate.bitmap?.width===0,delayed)
   await delayed.dispose()
-  await off(2)
+  await off(2,1)
   let count=2
   for(const fault of ['missing','decode']){
     await p.evaluate(mode=>{Reflect.get(window,'fixture').corrupt=mode},fault)
     await weatherSettings(p,'轻动态')
-    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('soft-wet.weather.v1')!).mode==='off')
     if(fault==='decode')count++
-    await off(count)
-    await control.tap()
-    const panel=p.getByRole('dialog',{name:'天气氛围'})
+    await off(count,count-1)
+    const panel=await appearance(p)
     await panel.getByText(/资源读取失败/).waitFor()
     await p.keyboard.press('Escape')
     await panel.waitFor({state:'hidden'})
+    await weatherSettings(p,'关闭')
   }
   await p.evaluate(()=>{Reflect.get(window,'fixture').corrupt=''})
   await weatherSettings(p,'静态')
   await layer.waitFor({state:'attached'})
   await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Unavailable','QuotaExceededError')}})
-  await control.tap()
-  const form=p.getByRole('dialog',{name:'天气氛围'})
-  await form.getByRole('radio',{name:'关闭'}).check()
-  await form.getByRole('button',{name:'保存'}).tap()
-  await form.getByText(/暂时无法保存/).waitFor()
-  await off(count+1)
+  const form=await appearance(p)
+  await form.getByRole('radiogroup',{name:'天气氛围'}).getByRole('radio',{name:'关闭'}).check()
+  await form.getByRole('button',{name:'保存',exact:true}).tap()
+  await form.getByText(/保存失败/).waitFor()
+  await off(count+1,count)
   assert.deepEqual(errors,[])
   console.log('PASS weather: off during decompression and bitmap decode, missing and corrupt WebP, retry, full storage still releases effect')
 }finally{await browser.close()}

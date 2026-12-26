@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
-import { weatherName,checkWeatherOpening,checkWeather,weatherSettings,weatherState,assertWeatherOff } from './review/layout/weather.mts'
+import { checkWeatherOpening,checkWeather,weatherSettings,assertWeatherOff } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
 import { checkLayers } from './review/layout/layers.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
@@ -99,7 +99,6 @@ function packages(dir:string,ids:string[]){
   })
 }
 const expected=packages(folder,[framework,ui])
-if(weatherTest||stabilityTest||rollbackTest)expected.push(...packages(resolve(folder,'../weather'),[weatherName]))
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const requested:readonly Adapter[]=nativePartners?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
   avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
@@ -201,7 +200,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,weatherName,hub,npc,ce,...compat])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce,...compat])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
@@ -221,7 +220,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     check(mod.name+' '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
   }
   const provider=ids.includes(framework)||ids.includes(ui)
-  const noHost=owned.some(name=>name!==weatherName && !compat.includes(name)) && !provider
+  const noHost=owned.some(name=>!compat.includes(name)) && !provider
   assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
   assert.equal(inactive-previousWarnings,Number(noHost))
   assert.equal(ceCompatible-previousCheck,Number(ids.includes(ce)))
@@ -231,7 +230,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await p.locator('#sf-reader-mode').count(),primary===reader?1:0)
   assert.equal(await p.locator('[data-sf-paper]').count(),primary===reader?2:0)
   assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)&&provider?1:0)
-  assert.equal(await p.locator('#sw-weather-settings').count(),active && ids.indexOf(weatherName)>ids.indexOf(ui)?1:0)
+  assert.equal(await p.locator('#sw-weather-settings').count(),0)
   assert.equal(await opener.count(),active?1:0)
   assert.equal(await grip.count(),active?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
@@ -598,7 +597,7 @@ async function upgrade(){
   // --upgrade also covers adapters left installed on 1.0. The normal
   // --rollback route removes extras first and never removes a target Mod.
   const retained=rollbackTest?[hub,npc,ce]:[hub,...compat]
-  const extras=rollbackTest?[...compat,weatherName]:[]
+  const extras=rollbackTest?[...compat]:[]
   if(rollbackTest)assert.equal(saved[0],'1.0.0')
   const inventory=()=>removeList.locator('option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value))
   let prefs:string|undefined,step=0
@@ -616,7 +615,7 @@ async function upgrade(){
       if(rollbackTest && next===old){
         for(const name of [...extras].reverse())await remove(name)
         assert.deepEqual(await inventory(),[...retained,ui])
-        check('Removed weather and five adapters before switching to 1.0. All target Mods still installed')
+        check('Removed five adapters before switching to 1.0. All target Mods still installed')
       }
       await remove(ui)
       assert.deepEqual(await inventory(),retained)
@@ -627,15 +626,20 @@ async function upgrade(){
     }
     await start(order,true,ui,'#passage-start',next)
     if(rollbackTest){
-      if(step===1)await weatherSettings(p,'静态',45)
-      const state=await p.evaluate(()=>localStorage.getItem('soft-wet.weather.v1'))
-      assert.deepEqual(state && JSON.parse(state),step?{mode:'static',strength:45}:null)
-      if(next===old)await assertWeatherOff(p)
-      else assert.deepEqual((await weatherState(p)).subscriptions,[':onWeatherChange',':passageend',':storyready'])
+      if(step===1){
+        await weatherSettings(p,'静态',45)
+        prefs=JSON.stringify({...JSON.parse(prefs!),next2:{weatherMode:'static',weatherStrength:45}})
+      }
+      assert.equal(await p.evaluate(()=>localStorage.getItem('soft-wet.weather.v1')),null)
+      await assertWeatherOff(p) // title never decodes, even on upgrade
       if(step===3){
         await weatherSettings(p,'关闭')
+        const record=JSON.parse(prefs!)
+        assert.equal(record.next2.weatherMode,'static')
+        record.next2.weatherMode='off'
+        prefs=JSON.stringify(record)
         await assertWeatherOff(p)
-        check('Weather preference retained while absent, listener set restored once and released on disable')
+        check('Embedded weather preference preserved through a 1.0 edit. Disabled without a separate ZIP or listener')
       }
     }
     if(!prefs){
@@ -666,7 +670,7 @@ async function upgrade(){
       if(step<3){
         await modal.getByRole('button',{name:'保存',exact:true}).click()
         const record=JSON.parse(prefs)
-        if(step===1)record.next2={compactStats:true}
+        if(step===1)record.next2={...record.next2,compactStats:true}
         else record.edgeSwipe=false
         prefs=JSON.stringify(record)
         assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('soft-wet.next.game.v1')!)),record)
@@ -827,16 +831,10 @@ try{
   if(authorTest)await extensions()
   else if(readingTest)await coldReading()
   else if(weatherTest){
-    await install([weatherName])
-    await start([weatherName])
     await install([ui])
-    await start([weatherName,ui])
-    await manage()
-    await remove(weatherName)
     await start([ui])
-    check('Missing main, weather before main and main alone: no weather entry')
-    await install([weatherName])
-    await start([ui,weatherName])
+    await assertWeatherOff(p)
+    check('Only the main ZIP added. No separate weather entry or plugin')
     await checkWeatherOpening(p,check)
     await checkWeather(p,check)
   }
@@ -928,7 +926,7 @@ try{
     check('Imported avatar script and images verified after cold start')
   }
   else if(stabilityTest||playAppearance||partnerAppearance){
-    const all=[hub,npc,ce,ui,...compat,...(stabilityTest?[weatherName]:[])]
+    const all=[hub,npc,ce,ui,...compat]
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)

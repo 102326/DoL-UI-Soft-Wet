@@ -35,7 +35,8 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
         alpha:parseFloat(s.opacity),animation:s.animationName
       }
     })
-    return {id:n.id||n.className,area:[area.width,area.height],width:n.clientWidth,height:n.clientHeight,
+    const rain=document.querySelector('style[data-sww-rules="rain"]')!==null
+    return {id:n.id||n.className,rain,area:[area.width,area.height],width:n.clientWidth,height:n.clientHeight,
       opacity:own.getPropertyValue('--swn-panel-opacity'),glass:own.backdropFilter,position:own.position,sides}
   })
   const why=JSON.stringify(data)
@@ -45,10 +46,46 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
     assert.ok(s.width>0 && s.width<=96 && s.inset>=0 && s.width+s.inset<=data.width*.17,why)
     // Both ends of the 16px travel must remain inside the window.
     assert.ok(s.height>0 && s.top>=8 && s.bottom>=8 && s.top+s.height+s.bottom<=data.height+1,why)
-    assert.equal(s.animation,moving?'swn-glass-drift':'none',why)
-    if(!moving)assert.ok(Math.abs(s.alpha-strength)<.002,why)
+    assert.equal(s.animation,moving?(data.rain?'swn-glass-rain':'swn-glass-drift'):'none',why)
+    if(!moving || data.rain)assert.ok(Math.abs(s.alpha-strength)<.002,why)
   }
   return {frame:data.id,width:data.width,height:data.height,band:data.sides[0]!.width}
+}
+
+// Sample the compositor at exact fractions, including the wrap. No opacity
+// pulses, repaint of the frame, or abrupt teleport smaller than one tile.
+export async function rainCycle(box:Locator){
+  const result=await box.evaluate(n=>{
+    const rain=n.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation && a.animationName==='swn-glass-rain')
+    const durations=rain.map(a=>Number(a.effect!.getTiming().duration))
+    const delays=rain.map(a=>a.effect!.getTiming().delay)
+    const times=rain.map(a=>a.currentTime)
+    try{
+      const frames=[0,.25,.5,.75,1].map(progress=>{
+        rain.forEach((a,i)=>{a.pause();a.currentTime=progress*durations[i]!})
+        return ['::before','::after'].map(side=>{
+          const s=getComputedStyle(n,side)
+          return {alpha:Number(s.opacity),y:parseFloat(s.backgroundPositionY),tile:parseFloat(s.backgroundSize.split(' ')[1]!)}
+        })
+      })
+      return {durations,delays,frames}
+    }finally{
+      rain.forEach((a,i)=>{a.currentTime=times[i]!;a.play()})
+    }
+  })
+  assert.equal(result.durations.length,2)
+  assert.ok(result.durations.every(d=>d>=4000 && d<=8000))
+  assert.notEqual(...result.delays as [number,number])
+  for(const i of [0,1]){
+    const start=result.frames[0]![i]!
+    assert.ok(start.tile===384 && start.alpha>0)
+    for(const [k,f] of result.frames.entries()){
+      const {y,alpha}=f[i]!
+      assert.equal(alpha,start.alpha)
+      assert.ok(Math.abs((y-start.y+start.tile)%start.tile-(k%4)*start.tile/4)<.1,JSON.stringify(result))
+    }
+  }
+  return result
 }
 
 export async function opaquePreview(p:Page,strength:number){
@@ -64,7 +101,12 @@ export async function opaquePreview(p:Page,strength:number){
   await settle(p)
   await unpainted(sheet)
   assert.equal(await sheet.evaluate(n=>getComputedStyle(n).backdropFilter),'none')
+  assert.ok(await settings.getByRole('slider',{name:'边缘强度'}).isDisabled())
+  assert.equal(await settings.locator('input[name=weather]:disabled').count(),3)
+  await settings.getByText(/开启 Acrylic 玻璃后可见/).waitFor()
+  await p.locator(edges).waitFor({state:'detached'})
   await control.tap()
+  await p.locator(edges).waitFor({state:'attached'})
   await settle(p)
   await checkGlass(sheet,strength,false)
   await settings.getByRole('button',{name:'取消',exact:true}).tap()
@@ -89,6 +131,8 @@ export async function savedGlass(p:Page,strength:number){
       await dialog.getByRole('button',{name:'保存',exact:true}).tap()
       await dialog.waitFor({state:'hidden'})
       await settle(p)
+      await original.waitFor({state:glass?'attached':'detached'})
+      assert.equal(await original.count(),Number(glass))
       const check=async(box:Locator,scale=1)=>{
         await box.waitFor()
         if(glass)await checkGlass(box,strength*scale,false)
@@ -106,7 +150,7 @@ export async function savedGlass(p:Page,strength:number){
       await exerciseOverlay(p,'journal','rail',async()=>{
         await check(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'))
       },close=>close.tap())
-      assert.ok(await handle.evaluate(n=>n.isConnected))
+      assert.ok(await handle.evaluate(n=>!n.isConnected))
     }
   }finally{await handle.dispose()}
 }

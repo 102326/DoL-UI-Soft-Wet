@@ -144,6 +144,8 @@ dialog.settings {
     & button {border-color:var(--swn-rule);color:var(--swn-accent);padding-inline:9px}
     & .segments label {flex-basis:auto}
   }
+  & .weather {margin-top:8px}
+  & .fields .weather-hint {margin-block:4px 0;line-height:1.6}
   & .module-options {margin-block-start:20px}
   & .shortcut-order {
     list-style:none;margin:10px 0 0;padding:0;

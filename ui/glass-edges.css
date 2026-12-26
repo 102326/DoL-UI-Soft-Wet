@@ -23,14 +23,20 @@
       &::after {right:2px;--swn-fade-to:left;background-position:right 117px}
       @media (prefers-reduced-motion:no-preference){
         @container style(--swn-panel-period) {
-          &::before,&::after {animation:swn-glass-drift var(--swn-panel-period) linear infinite}
+          &::before,&::after {animation:var(--swn-panel-motion,swn-glass-drift) var(--swn-panel-period) linear infinite}
           &::after {animation-delay:calc(-.45 * var(--swn-panel-period))}
         }
       }
     }
   }
 }
-/* Move only the two narrow bands. Their travel stays inside the frame. */
+/* One whole repeat at constant opacity. The mask and the frame stay still.
+   The opposite edge starts part way through the same seamless cycle. */
+@keyframes swn-glass-rain {
+  from {background-position-y:0}
+  to {background-position-y:384px}
+}
+/* Snow, fog and condensation move slowly within the frame. */
 @keyframes swn-glass-drift {
   from {translate:0 -8px;opacity:0}
   20%,80% {opacity:var(--swn-panel-opacity,.5)}

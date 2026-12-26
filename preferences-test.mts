@@ -196,3 +196,32 @@ for(const {raised,ink} of Object.values(palettes)){
   }
 }
 console.log('PASS 375 custom accents across all three palettes, including pressed text contrast')
+
+// Adopt an earlier test installation without changing its fallback ZIP or
+// handing optional game settings to the standalone review workbench.
+{
+  const key='soft-wet.next.game.v1',legacy='soft-wet.weather.v1'
+  const records=new Map<string,string>()
+  const store=()=>({getItem:(k:string)=>records.get(k)??null,setItem:(k:string,v:string)=>{records.set(k,v)}})
+  for(const bad of ['{','null','{"mode":"toString","strength":60}','{"mode":"light","strength":101}',
+    '{"mode":"light","strength":17}','{"mode":false,"strength":60}']){
+    records.set(legacy,bad)
+    assert.deepEqual(preferences(store,key).read(),defaults)
+  }
+  const prior=JSON.stringify({mode:'light',strength:95})
+  records.set(legacy,prior)
+  assert.deepEqual(preferences(store).read(),defaults)
+  const a=preferences(store,key),b=preferences(store,key)
+  assert.deepEqual(a.read(),{...defaults,weatherMode:'light',weatherStrength:95})
+  assert.equal(records.size,1)
+  a.commit({weatherStrength:40})
+  b.commit({weatherMode:'off'})
+  assert.deepEqual(preferences(store,key).read(),{...defaults,weatherStrength:40})
+  assert.equal(records.get(legacy),prior)
+  assert.throws(()=>b.commit({weatherMode:'mist' as never}),/Invalid/)
+  assert.throws(()=>b.commit({weatherStrength:12}),/Invalid/)
+  records.set(key,'{')
+  assert.deepEqual(preferences(store,key).read(),defaults)
+  assert.equal(records.get(key),'{')
+  console.log('PASS embedded weather: legacy read only, scopes, combined edits and corrupt records')
+}

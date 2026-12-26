@@ -15,7 +15,10 @@ def package(root: Path, name: str):
     if name == 'SoftWetNext':
         assert boot['scriptFileList'] == ['soft-wet-next.host.js', 'soft-wet-next.js']
         assert (folder / 'soft-wet-next.host.js').read_bytes() == (root / 'StoneFreeNext' / 'stone-free-next.js').read_bytes()
-        assert 'Vue-LICENSE.txt' in boot['additionFile']
+        tiles = [f'ribbons/{kind}.webp' for kind in ('rain', 'snow', 'fog', 'condensation')]
+        assert boot['additionFile'] == ['README.md', 'Vue-LICENSE.txt', *tiles] and not boot['imgFileList']
+        for file in tiles:
+            assert (folder / file).read_bytes() == (Path(__file__).parent / 'weather' / file).read_bytes()
     else:
         assert len(boot['scriptFileList']) == 1
     target = root / f"{name}-{boot['version']}.mod.zip"
@@ -32,9 +35,7 @@ def package(root: Path, name: str):
 
 
 groups = {'mods': ('StoneFreeNext', 'SoftWetNext')}
-if '--weather' in sys.argv:
-    groups = {'weather': ('SoftWetWeather',)}
-elif '--examples' in sys.argv:
+if '--examples' in sys.argv:
     groups['examples'] = ('SFTravelNotes', 'SFPlainReader')
 for group, names in groups.items():
     folder = Path(__file__).parent / 'dist' / group

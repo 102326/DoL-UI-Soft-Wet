@@ -48,7 +48,8 @@ def collect(compat, report=None):
                                  scripts=[dict(file=s, sha256=digest(z.read(s))) for s in scripts])
         files[folder + archive] = data
 
-    include(dist / 'mods', 'SoftWetNext', ['soft-wet-next.host.js', 'soft-wet-next.js'], ['Vue-LICENSE.txt'])
+    images = ['ribbons/' + kind + '.webp' for kind in ('rain', 'snow', 'fog', 'condensation')]
+    include(dist / 'mods', 'SoftWetNext', ['soft-wet-next.host.js', 'soft-wet-next.js'], ['Vue-LICENSE.txt', *images])
     include(dist / 'mods', 'StoneFreeNext', ['stone-free-next.js'], folder='authors/')
     checked(records['SoftWetNext']['scripts'][0]['sha256'] == records['StoneFreeNext']['scripts'][0]['sha256'],
             'Embedded and standalone Stone Free scripts differ')
@@ -58,8 +59,8 @@ def collect(compat, report=None):
     checked(guide == (root / 'docs/TEST_UI.md').read_bytes(), 'Rebuild the main package after editing the guide')
     for mod in adapters:
         include(compat, 'SoftWetCompat-' + mod, ['soft-wet-compat-' + mod.lower() + '.js'], folder='compat/')
-    images = ['ribbons/' + kind + '.webp' for kind in ('rain', 'snow', 'fog', 'condensation')]
-    include(dist / 'weather', 'SoftWetWeather', ['soft-wet-weather.js'], images, 'weather/')
+    for image in images:
+        checked((ui / image).read_bytes() == (root / 'weather' / image).read_bytes(), image)
     if report:
         proof = json.loads(report.read_bytes())
         expected = proof['expected']

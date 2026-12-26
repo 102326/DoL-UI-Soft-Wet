@@ -108,7 +108,7 @@ async function climate(p:Page,i:number){
   const moving=motion && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)
   await checkGlass(p.locator('#ui-bar'),.6*.32,moving)
   const state=await weatherState(p)
-  assert.equal(state.subscriptions.length,3)
+  assert.equal(state.subscriptions.length,0)
   assert.equal(state.animations,moving?2:0)
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
@@ -155,7 +155,7 @@ async function recovery(p:Page,cycle:Cycle,report:Report){
       handlers:(Reflect.get(window,'jQuery')._data(window,'events')?.resize??[])
         .filter((r:{namespace:string})=>r.namespace==='tooltip').length
     })),{popups:0,handlers:0},'No leftover tooltip or window handler after a load')
-    assert.equal(await p.locator('#sw-weather-settings').count(),1)
+    assert.equal(await p.locator('#sw-weather-settings').count(),0)
     assert.equal(await p.locator('#sw-next-settings').count(),1)
     assert.equal(await p.locator('.grip').count(),1)
     await p.locator('#passage-bedroom a[data-passage=Wardrobe]').tap({trial:true})

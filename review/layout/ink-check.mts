@@ -87,7 +87,7 @@ async function checkRadioRelease(page:Page,opener:Locator,panel:Locator){
       await opener.tap()
       await panel.getByRole('button',{name,exact:true}).tap()
       const radios=panel.locator('input[type=radio][name]')
-      assert.equal(await radios.count(),name==='界面外观'?7:4)
+      assert.equal(await radios.count(),name==='界面外观'?10:4)
       if(name==='快捷工具')assert.deepEqual(await radios.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('name'))),
         ['shortcut-layout','shortcut-layout','edge-side','edge-side'])
       const retired=await panel.evaluateHandle(n=>({

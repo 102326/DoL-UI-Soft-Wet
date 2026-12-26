@@ -33,9 +33,25 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
     if(value && /^\d{1,2}:\d{2}$/.test(value))toggle.dataset.swnTime=value
     else delete toggle.dataset.swnTime
   }
-  const clock=new MutationObserver(time)
-  clock.observe(stats,{childList:true,characterData:true,subtree:true})
-  time()
+  // The native sky updates its tooltip on same-page weather changes.
+  // Share the existing clock observer. Do not subscribe to jQuery or scan
+  // the passage tree. Restore the original scope on disable.
+  let skyChanged:(()=>void)|undefined
+  const clock=new MutationObserver(records=>{
+    if(records.some(r=>r.type!=='attributes'))time()
+    if(records.some(r=>r.type==='attributes'))skyChanged?.()
+  })
+  function observe(){
+    clock.disconnect()
+    clock.observe(stats,{childList:true,characterData:true,subtree:true})
+    if(skyChanged){
+      clock.observe(sky,{attributeFilter:['tooltip']})
+      clock.observe(passages,{attributeFilter:['data-sw-next','data-swn-immersive']})
+      clock.observe(rail,{attributeFilter:['data-sw-next']})
+    }
+    time()
+  }
+  observe()
 
   let blocked=false
   let releaseBack:(()=>void)|undefined
@@ -196,6 +212,9 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   image.parentElement?.addEventListener('toggle',reflow,{signal})
   window.addEventListener('resize',reflow,{signal})
   return {
+    watchSky(notify?:()=>void){
+      if(notify!==skyChanged){skyChanged=notify;observe()}
+    },
     update(overlay:boolean){blocked=overlay;layout()},
     dispose(){
       events.abort()
@@ -223,7 +242,8 @@ export function overview(host:StoneFree,region:Region,changed:()=>void,keepConte
   function avoid({controls}:AvoidTargets){
     if(current && region.rail.hasAttribute('data-swn-overview'))controls.push(current.image,current.stats)
   }
-  return {leave,avoid,refresh(overlay:boolean){
+  function watchSky(notify?:()=>void){active?.watchSky(notify)}
+  return {leave,avoid,watchSky,refresh(overlay:boolean){
     if(current!==region.character){
       leave()
       current=region.character
