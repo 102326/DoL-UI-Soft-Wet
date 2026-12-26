@@ -25,11 +25,23 @@ async function checkNarrowShop(p:Page){
     const widest=Math.max(...Array.from(select.options,o=>ctx.measureText(o.text).width))
     const width=select.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)
     const a=select.getBoundingClientRect(),b=button.getBoundingClientRect()
-    return {font:parseFloat(style.fontSize),room:width-widest,lines:back.getBoundingClientRect().height/parseFloat(getComputedStyle(back).lineHeight),
+    const shrinking=n.closest('#story')!.getAnimations().some(a=>a instanceof CSSTransition && a.transitionProperty==='margin-left')
+    return {shrinking,font:parseFloat(style.fontSize),room:width-widest,lines:back.getBoundingClientRect().height/parseFloat(getComputedStyle(back).lineHeight),
       fits:a.height>=44&&b.height>=44&&a.right<=b.left&&b.right<=innerWidth&&a.top<b.bottom&&a.bottom>b.top,
       spill:Math.max(button.scrollHeight-button.clientHeight,button.scrollWidth-button.clientWidth,document.documentElement.scrollWidth-innerWidth)}
   })
-  assert.ok(bounds.font>=22&&bounds.room>=16&&bounds.lines<=2.05&&bounds.fits&&bounds.spill<=1,JSON.stringify(bounds))
+  assert.ok(!bounds.shrinking&&bounds.font>=22&&bounds.room>=16&&bounds.lines<=2.05&&bounds.fits&&bounds.spill<=1,JSON.stringify(bounds))
+  const grip=p.locator('[data-sw-next-tools] button.grip')
+  for(const height of [505,390]){
+    await p.setViewportSize({width:320,height})
+    await selector.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
+    await settle(p)
+    const handle=await grip.boundingBox()
+    const controls=await list.locator(':scope > .optionsBar').boundingBox()
+    assert.ok(handle&&controls&&controls.x+controls.width<=handle.x+.1,JSON.stringify({handle,controls}))
+  }
+  await p.setViewportSize({width:320,height:568})
+  await settle(p)
   await selector.selectOption('integrity')
   await settle(p)
   assert.equal(await selector.inputValue(),'integrity')
@@ -37,6 +49,8 @@ async function checkNarrowShop(p:Page){
   await restore.tap()
   await list.waitFor({state:'detached'})
   await p.locator('#clothes-list > .optionsBar').waitFor()
+  assert.ok(await p.locator('#clothes-list').evaluate(n=>
+    ![...n.style].some(key=>key.startsWith('--swn-grip-')||key.startsWith('--swn-pad-'))))
 }
 
 export async function checkShopTools(p:Page,report:(s:string)=>void){

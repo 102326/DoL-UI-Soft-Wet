@@ -90,8 +90,14 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
 #ui-bar[data-sw-next].stowed:has(#story-caption > #mobileStats) {
   backdrop-filter:none;
   &:not([data-swn-fitting]) {background-color:rgb(var(--swn-rail))}
+  /* Only shorten a full column when the 84px grip shares this edge.
+     Its space includes a small gap above and below. */
+  &[data-swn-left-grip] {--swn-meter-inset:96px}
   & #story-caption > #mobileStats {
-    max-height:calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom));
+    /* Keep the native reveal delay, without delaying a height change
+       when the player switches the handle from one edge to the other. */
+    transition-property:visibility;
+    max-height:max(48px,calc(100dvh - 54px - var(--swn-head,0px) - env(safe-area-inset-bottom) - var(--swn-meter-inset,0px)));
     overflow-y:auto;scrollbar-width:none;
   }
 }

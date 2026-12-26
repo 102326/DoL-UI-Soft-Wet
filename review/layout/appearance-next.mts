@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {checkFoldedMeters,checkMeterPaint,checkMeterVariants} from './status-meters.mts'
+import {checkFoldedGrip,checkFoldedMeters,checkMeterPaint,checkMeterVariants} from './status-meters.mts'
 
 export async function appearanceNext(p:Page,url?:string){
   if(url)await p.goto(url)
@@ -204,10 +204,12 @@ export async function checkCompactStats(p:Page){
         return [rect.left+16,rect.right-16].every(x=>n.contains(document.elementFromPoint(x,footer.top+footer.height/2)))
       }),'fixed footer over the closed overview')
       await checkFoldedMeters(p,false)
+      await checkFoldedGrip(p)
       await show()
     }else if(width===320){
       await toggle.click()
       await checkFoldedMeters(p,true)
+      await checkFoldedGrip(p)
       await show()
     }
     const current=await profile()

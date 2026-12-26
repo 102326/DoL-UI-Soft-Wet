@@ -81,17 +81,17 @@ function match(root:HTMLElement){
 
 // Keep item text at a stable width. Only the strip next to the handle
 // switches between clickable padding and non-clickable margin.
-function itemLane(node:HTMLElement):GripLane{
+function itemLane(list:HTMLElement,node:HTMLElement):GripLane{
   let applied:string|undefined
   function clear(){
-    if(applied)node.style.removeProperty(applied)
+    if(applied)list.style.removeProperty(applied)
     applied=undefined
   }
   return {node,clear,reserve(side,inset,alongside){
     const key=(alongside?'--swn-grip-':'--swn-pad-')+side
     if(!inset || applied!==key)clear()
-    if(!inset || node.style.getPropertyValue(key)===inset+'px')return
-    node.style.setProperty(key,inset+'px')
+    if(!inset || list.style.getPropertyValue(key)===inset+'px')return
+    list.style.setProperty(key,inset+'px')
     applied=key
   }}
 }
@@ -134,11 +134,14 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }
   function avoid(targets:AvoidTargets){
     if(!view || !lane || !view.pages.isConnected || !view.list.contains(view.pages))return
-    const {pages,back,detail}=view
+    const {pages,detail,list,categories}=view
     // The whole item is a target. Do not also pin the handle against
     // every name inside it. Other controls keep their own hit areas.
     targets.controls=targets.controls.filter(n=>!pages.contains(n) || !n.matches('.clothing-item.div-link '+link))
-    if(back.parentElement)targets.controls.push(back.parentElement)
+    // The native links can be empty. A touch starting in the gap between
+    // buttons still belongs to the strip, including its outermost pixels.
+    targets.swipes=[categories,...list.querySelectorAll<HTMLElement>(':scope > #shop-pagination')]
+    targets.controls.push(...list.querySelectorAll<HTMLElement>(':scope > .div-link'))
     targets.controls.push(...detail.querySelectorAll<HTMLElement>('.div-link'))
     targets.lane=lane
   }
@@ -342,10 +345,10 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     observer.observe(root,{childList:true})
     const next=match(root)
     if(next)stopRetry()
-    const changed=view?.pages!==next?.pages
+    const changed=view?.pages!==next?.pages || view?.list!==next?.list
     if(changed){
       lane?.clear()
-      lane=next && itemLane(next.pages)
+      lane=next && itemLane(next.list,next.pages)
       if(next)preview?.prepare(next.pages)
     }
     if(next?.input!==view?.input){

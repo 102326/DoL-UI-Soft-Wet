@@ -1,6 +1,6 @@
-/* Resolve the rail before measuring the focused search, item or drawer.
-   A late margin change can push the restored item above the viewport. */
-#story:has(> #passages[data-sw-next] :is(#clothes-list[data-swn-shop]:focus-within,#clothingShop-div[data-swn-store])) {
+/* Resolve the rail before measuring any shop view. An animated margin
+   briefly squeezes the controls to one character when the rail folds. */
+#story:has(> #passages[data-sw-next] :is(#clothes-list[data-swn-shop],#clothingShop-div[data-swn-store])) {
   transition:margin-left 0s
 }
 /* A short viewport moves the folded bar from the bottom to the left.
@@ -57,6 +57,11 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:is(:focus-within,[
     display:flex;gap:6px;align-items:center;flex-wrap:wrap;
     width:100%;min-width:0;padding:0;margin:0 0 7px;
     background-image:var(--swn-rim-light,none);border-radius:var(--swn-control-radius);
+  }
+  /* A short window can leave no full-height gap between the three
+     tool rows. Keep the outside edge clear even while the list scrolls. */
+  & > .optionsBar:has(> [data-swn-shop-tools]) {
+    max-width:calc(100% - var(--swn-grip-right,var(--swn-pad-right,0px)))
   }
   & > .optionsBar .searchGroup {
     display:flex;align-items:flex-end;gap:8px;flex:1 1 17rem;

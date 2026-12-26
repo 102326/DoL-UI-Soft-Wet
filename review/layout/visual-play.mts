@@ -36,6 +36,35 @@ async function toggles(nodes:Locator,colors:Colors){
   }
 }
 
+// A tap-sized contact on the gap can be routed to a nearby clickable
+// grip even when elementFromPoint() reports the strip. Move a real gap
+// under the same starting point as swipeTabs and check the drag itself.
+async function swipeGap(strip:Locator){
+  const inGap=await strip.evaluate(async el=>{
+    const b=el.getBoundingClientRect(),x=b.right-14,y=b.top+b.height/2
+    for(const tab of el.querySelectorAll('.category-tab + .category-tab')){
+      const end=tab.previousElementSibling!.getBoundingClientRect().right
+      const start=tab.getBoundingClientRect().left
+      const left=el.scrollLeft+(end+start)/2-x
+      if(start-end<2||left<44||left+205>el.scrollWidth-el.clientWidth)continue
+      el.scrollTo({left,behavior:'instant'})
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+      const hit=document.elementFromPoint(x,y)
+      return !!hit && el.contains(hit) && hit.matches('.category-group')
+    }
+    return false
+  })
+  assert.ok(inGap,'Start the swipe between two native category buttons')
+  const p=strip.page(),grip=p.locator('[data-sw-next-tools] button.grip')
+  const handle=await grip.boundingBox(),tabs=await strip.boundingBox()
+  assert.ok(handle&&tabs)
+  await swipeTabs(strip,'left')
+  assert.equal((await grip.boundingBox())?.x,handle.x,'Dragging the tab gap moved the grip')
+  const gap=Math.max(handle.x-tabs.x-tabs.width,tabs.x-handle.x-handle.width,
+    handle.y-tabs.y-tabs.height,tabs.y-handle.y-handle.height)
+  assert.ok(gap>=11.9,JSON.stringify({handle,tabs,gap}))
+}
+
 async function shop(p:Page,c:Colors,narrow:boolean){
   const list=p.locator('#clothes-list[data-swn-shop=browse]')
   const strip=list.locator('#shopCategories')
@@ -95,6 +124,9 @@ async function shop(p:Page,c:Colors,narrow:boolean){
     assert.equal(await p.locator('#ui-bar.stowed').count(),1)
     assert.equal(await strip.locator('.active').count(),1)
   }
+  await swipeGap(strip)
+  assert.equal(await p.locator('#ui-bar.stowed').count(),1)
+  assert.equal(await strip.locator('.active').count(),1)
 }
 
 async function tools(p:Page,c:Colors){
@@ -290,7 +322,7 @@ export async function checkPlayAppearance(p:Page,record:Report){
     await shop(p,c,false)
     await resize(p,320)
     await shop(p,c,true)
-    record('Store · '+theme.name+' · 14 tabs, both swipe directions, search, page size and pagination')
+    record('Store · '+theme.name+' · 14 tabs, both swipe directions, gap clear of grip, search, page size and pagination')
     if(theme.name!=='暮砂'){
       await resize(p,1280)
       await tap(p.locator('#shop-list-pages .clothing-item:visible').filter({hasText:'毛线帽'}))

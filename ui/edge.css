@@ -26,7 +26,7 @@
   }
   .grip[aria-expanded=true] .turn {transform:translateX(20px) scaleX(-1)}
   [data-side=left] .grip{left:0;right:auto;transform:scaleX(-1)}
-  .anchor {position:absolute;inset:8px 46px 8px auto;display:flex;flex-direction:column;width:min(188px,100vw - 58px)}
+  .anchor {position:absolute;inset:8px 46px calc(8px + var(--dock-foot)) auto;display:flex;flex-direction:column;width:min(188px,100vw - 58px)}
   [data-side=left] .anchor {left:46px;right:auto}
   .anchor::before {content:'';flex:0 1 max(0px,var(--center) - 173px)}
   .tool-frame {

@@ -11,6 +11,8 @@ export interface GripLane {
 export interface AvoidTargets {
   controls: HTMLElement[]
   reading: HTMLElement[]
+  swipes?: HTMLElement[]
+  folded?: HTMLElement[]
   // A full column of clickable rows can make room if no vertical gap exists.
   lane?: GripLane
 }
@@ -36,14 +38,23 @@ export function restingPosition(p: Pick<Preferences,'edgeY'|'edgeSide'>, width: 
   const lane=area?.getBoundingClientRect()
   let best = move?.from ?? desired
   const groups=[targets.controls]
+  if(targets.swipes)groups.unshift(targets.swipes)
+  // Preserve the left slot between the scrollable meters and the closed
+  // overview even if there is no other full-height gap in the viewport.
+  if(left && targets.folded)groups.unshift(targets.folded)
   if(area)groups.push([area])
   groups.push(targets.reading)
   for (const group of groups) {
+    // A finger near the edge of a scrolling strip can be routed to
+    // the grip even when its centre falls outside the button.
+    const swipe=group===targets.swipes
+    const buffer=swipe?12:0
+    const margin=half+(swipe?12:4)
     for (const element of group) {
       const r = element===area && lane ? lane : element.getBoundingClientRect()
       if (!r.width || !r.height || r.bottom<=0 || r.top>=height) continue
-      if (left ? r.left>=edge : r.right<=edge) continue
-      bands.push([r.top-half-4, r.bottom+half+4])
+      if (left ? r.left>=edge+buffer : r.right<=edge-buffer) continue
+      bands.push([r.top-margin, r.bottom+margin])
     }
     const free = [desired,...bands.flat()]
       .filter(y => clampY(y,height)===y && bands.every(([a,b])=>y<=a || y>=b))

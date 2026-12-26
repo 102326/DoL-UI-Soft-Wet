@@ -4,6 +4,37 @@ import {contrastRatio,paint} from './visual-style.mts'
 
 const root='#ui-bar #storyCaptionContent > #statmeters'
 
+export async function checkFoldedGrip(p:Page){
+  const rail=p.locator('#ui-bar.stowed'),strip=rail.locator('#mobileStats')
+  const grip=p.locator('[data-sw-next-tools] button.grip')
+  const original=await strip.evaluate(n=>n.clientHeight)
+  await grip.press('ArrowLeft')
+  await p.locator('#ui-bar[data-swn-left-grip]').waitFor({state:'attached'})
+  const handle=await grip.boundingBox(),stats=await strip.boundingBox()
+  const tray=await rail.locator('#ui-bar-toggle').boundingBox()
+  assert.ok(handle&&stats&&tray)
+  assert.ok(handle.x===0&&handle.y>=stats.y+stats.height+4&&
+    handle.y+handle.height+4<=tray.y,JSON.stringify({handle,stats,tray}))
+  // Check a direct touch. A keyboard shortcut or a visible lip does not
+  // prove the hit target is above the folded rail.
+  await p.touchscreen.tap(handle.x+handle.width/2,handle.y+handle.height/2)
+  const panel=p.locator('[data-sw-next-tools] #shortcuts')
+  await panel.waitFor()
+  assert.equal(await grip.getAttribute('aria-expanded'),'true')
+  const hide=panel.getByRole('button',{name:'隐藏工具柄',exact:true})
+  await hide.tap({trial:true})
+  const last=await hide.boundingBox()
+  assert.ok(last&&last.y+last.height<=tray.y,JSON.stringify({last,tray}))
+  await grip.tap()
+  await panel.waitFor({state:'hidden'})
+  assert.equal(await grip.getAttribute('aria-expanded'),'false')
+  if(await strip.evaluate(n=>n.scrollHeight>n.clientHeight))await checkFoldedMeters(p,true)
+  await grip.press('ArrowRight')
+  await p.locator('#ui-bar[data-swn-left-grip]').waitFor({state:'detached'})
+  assert.equal(await strip.evaluate(n=>n.clientHeight),original)
+  assert.ok((await grip.boundingBox())!.x>0)
+}
+
 export async function checkFoldedMeters(p:Page,short:boolean){
   const chips=p.locator('#ui-bar.stowed #mobileStats > .stat > mouse.tooltip-centertop:only-child')
   // The game delays visibility until the old caption leaves. At high

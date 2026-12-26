@@ -33,17 +33,18 @@ const choices=shallowRef<Choice[]>([])
 const dock=shallowRef<ReturnType<typeof dockFrame>>()
 const bar=ref<HTMLElement>()
 const first=computed(()=>choices.value.slice(0,3))
-const {passages}=tools.region??{}
+const {passages,rail}=tools.region??{}
 let releaseBack:(()=>void)|undefined
 let suspended=false
 const failure = ref(false)
 const side = ref(prefs.value.edgeSide)
 const center = ref(0)
+const trayHeight = ref(0)
 const paint = computed(()=>({
   ...material(prefs.value), '--swn-action-size':15*prefs.value.controls/100+'px',
   '--center':center.value+'px',
   '--dock-left':(dock.value?.left??0)+'px','--dock-width':(dock.value?.width??0)+'px',
-  '--dock-foot':dock.value?.below?dock.value.below+'px':'env(safe-area-inset-bottom,0px)'
+  '--dock-foot':`max(env(safe-area-inset-bottom,0px),${dock.value?.below??trayHeight.value}px)`
 }))
 type Drag = {id:number; x:number; y:number; start:number; moved:boolean}
 let drag: Drag | undefined
@@ -97,12 +98,16 @@ function positionDock(){
 }
 function place() {
   if (drag || !prefs.value.edgeEnabled || suspended) return
-  if(positionDock()){
+  const docked=positionDock()
+  rail?.toggleAttribute('data-swn-left-grip',!docked && prefs.value.edgeSide==='left')
+  if(docked){
     reserved?.clear()
     reserved=undefined
     return
   }
   side.value = prefs.value.edgeSide
+  trayHeight.value=rail?.matches('[data-swn-overview=sheet].stowed')
+    ? Math.max(0,Math.ceil(win.innerHeight-rail.getBoundingClientRect().top)):0
   const targets=tools.avoid()
   const {y,inset,alongside}=restingPosition(prefs.value,win.innerWidth,win.innerHeight,targets)
   center.value=y
@@ -271,6 +276,7 @@ function leave(){
 let refreshTargets: (()=>void)|undefined
 function suspend(retire=false){
   suspended=true
+  rail?.removeAttribute('data-swn-left-grip')
   leave()
   if(retire)choices.value=[]
   passages?.removeAttribute('data-swn-dock')
@@ -291,8 +297,8 @@ function observe() {
   // targets and recalculate once even if the same controls merely moved.
   let watched=new Set<HTMLElement>()
   refreshTargets=()=>{
-    const {controls,reading,lane}=tools.avoid()
-    const next=new Set([...controls,...reading])
+    const {controls,reading,lane,swipes=[],folded=[]}=tools.avoid()
+    const next=new Set([...controls,...reading,...swipes,...folded])
     if(lane)next.add(lane.node)
     for(const node of watched) if(!next.has(node)) observer.unobserve(node)
     for(const node of next) if(!watched.has(node)) observer.observe(node)
@@ -325,6 +331,7 @@ function observe() {
     frame=0
     dock.value=undefined
     passages?.removeAttribute('data-swn-dock')
+    rail?.removeAttribute('data-swn-left-grip')
     choices.value=[]
     leave()
     reserved?.clear()

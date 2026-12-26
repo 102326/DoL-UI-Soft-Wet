@@ -147,6 +147,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       },
       avoid(){
         const targets:AvoidTargets={
+          folded:rail.matches('.stowed')?[...rail.querySelectorAll<HTMLElement>('#story-caption > #mobileStats,#ui-bar-toggle')]:undefined,
           controls:[...rail.querySelectorAll('button'),
             ...passages.querySelectorAll<HTMLElement>(':is(button,a,input,select,textarea):not(.passage-out *)')],
           reading:[...passages.querySelectorAll<HTMLElement>('.passage:not(.passage-out) > :is(p,h1,h2)')]
