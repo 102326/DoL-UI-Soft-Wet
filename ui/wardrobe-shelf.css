@@ -3,7 +3,8 @@
 #passages[data-sw-next] [data-swn-wardrobe-tools] > details[data-swn-more] {
   margin:0;padding:0;border:0;color:var(--swn-secondary);background:none;
   & summary {
-    display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding-inline:10px;
+    display:flex;align-items:center;gap:8px;min-height:44px;min-width:calc(5em + 36px);
+    margin:0;padding:0 10px;box-sizing:border-box;
     font:500 var(--swn-action)/1.4 var(--swn-control-font);border-radius:var(--swn-control-radius);
     list-style:none;cursor:pointer;touch-action:manipulation;
     &::before {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;rotate:-45deg}
@@ -17,10 +18,11 @@
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe] {
   /* Keep every part in the document flow, including the last two.
      The native separators are text nodes, hence zero font and no flex gap. */
-  &:has(> [data-swn-inventory]) {
+  &:has(> [data-swn-wardrobe-tools] > [data-swn-more]) {
+    overflow-anchor:none;
     & > #wardrobeExits {order:-5}
     & > [data-swn-wardrobe-tools] {order:-4}
-    & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory]) {order:-3}
+    & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory],#wardrobeList) {order:-3}
     &[data-swn-wardrobe=wide] {
       /* Only the second row stretches to fit the rack or comparison. */
       grid-template-rows:auto minmax(min-content,1fr);
@@ -30,22 +32,19 @@
     }
     & > #wardrobewear {order:-1;max-height:5lh;overflow:auto}
     & > br {display:none}
-    & > #wardrobeLinks[data-swn-dividers] {
-      font-size:0;gap:0;
-      & > :where(a + a) {margin-block-start:5px}
-    }
-    /* Reserve space for all 11 rows, including at 150% text and 140%
-       buttons. At tablet height two large or three normal lines fit
-       above them. Shorter screens keep the taller message and wrap parts. */
+    /* Reserve space for all 11 parts, including at 150% text and 140%
+       buttons. At tablet height two large or three normal lines fit. */
     @media (872px <= height < 940px) {
       &[data-swn-wardrobe=wide] > #clotheson {max-height:clamp(72px,5lh,90px)}
     }
-    @media (height < 872px),(max-width:760px) {
-      & > #wardrobeLinks[data-swn-dividers] {
-        flex-flow:row wrap;align-items:stretch;justify-content:space-between;row-gap:5px;
-        & > a {flex:1 0 calc(50% - 6px);min-width:44px;margin:0 2px;padding-inline:3px;text-wrap:balance}
-      }
+    & > #wardrobeLinks[data-swn-dividers] {
+      flex-flow:row wrap;align-items:stretch;row-gap:5px;
+      & > a {flex:1 0 calc(50% - 6px);min-width:44px;margin:0 2px;padding-inline:3px;text-wrap:balance}
     }
+  }
+  & > #wardrobeLinks[data-swn-dividers] {
+    font-size:0;gap:0;
+    & > :where(a + a) {margin-block-start:5px}
   }
   & > [data-swn-inventory] {grid-column:2;grid-row:span 2}
   &[data-swn-wardrobe=compact] > [data-swn-inventory] {grid-column:1/-1;grid-row:auto}
@@ -125,6 +124,13 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     & i[style] {background-image:none}
   }
   & .swn-card-text {min-width:0;line-height:1.4}
+  & .swn-empty {
+    display:grid;justify-items:center;gap:6px;text-align:center;
+    border:1px dashed var(--swn-stroke);border-radius:14px;
+    padding:clamp(14px,4dvh,40px) 10px;color:var(--swn-secondary);
+    & svg {width:32px;height:32px;color:var(--swn-accent)}
+    & span {font-weight:550;color:var(--swn-text)}
+  }
   & .swn-name,& .swn-values {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
   & .swn-name strong {min-width:0;font-weight:620}
   & :is(.swn-name small,.swn-recent,.swn-values) {font-size:13px}
@@ -172,5 +178,5 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
 /* When rotating from a wide rail, its previous margin can temporarily
    consume the entire 320px viewport. Keep the transition off this page. */
 @media(max-width:760px) {
-  body > #story:has(> #passages[data-sw-next] [data-swn-inventory]) {transition-property:opacity}
+  body > #story:has(> #passages[data-sw-next] [data-swn-more]) {transition-property:opacity}
 }

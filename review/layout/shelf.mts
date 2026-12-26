@@ -3,6 +3,8 @@ import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
 import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {checkPartSpacing} from './shelf-edges.mts'
+import {checkWardrobeActions} from './wardrobe-actions.mts'
+import {checkFittingRow} from './wardrobe-edges.mts'
 import {settle} from './desk-settings.mts'
 
 // The same synthetic profile as the long run. No imported records.
@@ -30,6 +32,7 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   for(const label of ['腿饰','鞋子']){
     const {mode,names,height}=await checkPartTargets(p)
     parts.push({mode,count:names.length,height,ink:await checkShelfPaint(p)})
+    if(mode==='folded')await checkFittingRow(p,'wide','cards')
     await once(p.locator('#wardrobeLinks a').filter({hasText:label}))
     await shelf.locator('.swn-shelf-head > strong').filter({hasText:label}).waitFor()
     await once(p.locator('#ui-bar-toggle'))
@@ -39,6 +42,9 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   await once(upper)
   await shelf.waitFor()
   const start=await snapshot()
+  await checkWardrobeActions(p)
+  assert.equal(await snapshot(),start)
+  check('Stationary native management, retained filter and comparison, discard guard, warmth, four actions and random filter')
   const stable=await shelf.elementHandle()
   const searchField=await search.elementHandle()
   const third=p.locator('#wardrobeList input[type=text]')
@@ -196,6 +202,8 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   await once(more)
   await shelf.waitFor()
   await once(p.getByRole('button',{name:'切换原版',exact:true}))
+  assert.ok(await p.locator('#wardrobeLinks').evaluate(n=>[...n.parentElement!.childNodes]
+    .filter(c=>c instanceof Text && c.data.trim()==='|').length>=4),'original dividers restored')
   assert.equal(await p.locator('[data-swn-more],[data-swn-source],[data-swn-listed],[data-swn-aux],[data-swn-inventory],[data-swn-wardrobe]').count(),0)
   assert.equal(await p.locator('.error').count(),0)
   check('Four widths, take off and wear, stale action blocked, A/B cleared on exit, native rows and original layout recovered')

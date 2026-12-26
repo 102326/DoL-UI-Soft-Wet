@@ -1,0 +1,166 @@
+/* Keep the passage, options, native link zones and picker in their original
+   parents. Only the recognised wardrobe has a temperature strip and tools. */
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe] {
+  & > #wardrobeExits > a.link-internal,
+  & > .wardrobe-action:not(.wardrobeItem,[data-sw-owner],[data-sf-owner]) a.link-internal,
+  & > #listoutfits > label.no-numberify > a.macro-link {
+    box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+    min-height:44px;min-width:44px;max-width:100%;margin:0;padding:6px 12px;
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);
+    text-align:center;text-decoration:none;text-wrap:balance;overflow-wrap:anywhere;
+    color:var(--swn-accent);border-radius:var(--swn-control-radius);
+    @media (hover:hover){&:hover {background:var(--swn-hover)}}
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+  }
+  & > #wardrobeExits > a.link-internal {padding-inline:5px}
+  & > #wardrobeExits > br {display:none}
+  & > #wardrobe-options-div + hr,
+  & > #listoutfits + hr,
+  & > #listoutfits + hr + u:has(+ br + #wardrobeLinks),
+  & > #warmth-description > hr:last-child {display:none}
+  & > span:has(+ .warmth-scale-container),
+  & > #randomClothingConfigure ~ u:has(~ #listoutfits) {
+    font:600 var(--swn-action)/1.45 var(--swn-control-font);
+    color:var(--swn-text);text-decoration:none;margin:4px 0 0;
+    display:flex;align-items:center;gap:9px;
+    &::before {content:'';width:4px;height:1em;border-radius:4px;background:var(--swn-accent)}
+  }
+  & > .warmth-scale-container {width:auto;margin:0 14px;box-sizing:border-box}
+  & > #warmth-description {
+    line-height:1.5;font-size:.92em;padding:10px 12px;overflow-wrap:anywhere;
+    color:var(--swn-secondary);background:var(--swn-raised);
+    border:1px solid var(--swn-border-subtle);border-radius:14px;
+  }
+  & > .wardrobe-action:not(.wardrobeItem,[data-sw-owner],[data-sf-owner]):has(> :is(a.link-internal,#wardrobe-cover)) {
+    grid-column:auto;align-self:stretch;line-height:1.4;
+    & a.link-internal {
+      width:100%;height:100%;padding-inline:6px;color:var(--swn-text);
+      border:1px solid var(--swn-stroke);background-color:var(--swn-control);
+      box-shadow:inset 0 1px var(--swn-sheen);
+      @media(hover:hover){&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
+      &:active {background:var(--swn-pressed)}
+    }
+    &:not(.wardrobe-action ~ .wardrobe-action) {grid-column-start:1}
+    &:not(.wardrobe-action ~ .wardrobe-action) a.link-internal {
+      color:var(--swn-danger);border-color:color-mix(in srgb,currentColor 35%,transparent);background:transparent
+    }
+  }
+  & > #randomClothingConfigure:not(.hidden,[hidden]) {
+    padding:8px 12px;border:1px solid var(--swn-border-subtle);border-radius:14px;background:var(--swn-raised);
+    & label {display:inline-block;min-height:44px;box-sizing:border-box;padding:9px 8px;cursor:pointer}
+    & label > input {accent-color:var(--swn-accent);vertical-align:middle}
+  }
+  & > #listoutfits:not(:popover-open,:empty),
+  & > #wardrobeList:not([data-swn-aux]):has(> label > input[name=radiobutton-wardrobeoption]) {
+    box-sizing:border-box;padding:10px 12px;overflow-wrap:anywhere;line-height:1.55;
+    border-radius:16px;background:var(--swn-raised);border:1px solid var(--swn-border-subtle);
+  }
+  & > #listoutfits {
+    & > label.no-numberify > a.macro-link {background:var(--swn-well);margin-bottom:4px}
+    & > .outfitContainer {
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr));gap:6px;margin-top:8px
+    }
+    & > .outfitContainer > button {height:auto;margin:0;text-wrap:balance}
+    & > br + br, & > #newClothingSetFromCurrent.hidden + br {display:none}
+  }
+  & > :is(#listoutfits,#wardrobeList) {
+    & > label:has(> :is(input[name=radiobutton-wardrobeoption],input[name=radiobutton-delete-outfit],input#checkbox-wardroberepeat)) {
+      font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-secondary);
+      padding:9px 8px;margin-block:3px;border-radius:10px;border:1px solid transparent;
+      &:has(> input:checked) {
+        color:var(--swn-accent);background:var(--swn-current);border-color:var(--swn-emphasis)
+      }
+      &:has(> input:checked:is(#radiobutton-delete-outfit-1,#radiobutton-delete-outfit-2)),
+      &:has(> input[name=radiobutton-wardrobeoption]) ~ label:has(> input[name=radiobutton-wardrobeoption]:checked) {
+        color:var(--swn-danger);background:color-mix(in srgb,currentColor 9%,transparent);
+        border-color:color-mix(in srgb,currentColor 55%,transparent)
+      }
+    }
+  }
+  & > #wardrobeList:not([data-swn-aux]):has(> label > input[name=radiobutton-wardrobeoption]) {
+    scrollbar-gutter:stable;scroll-padding:6px;
+    /* A native or extension search can declare a 240px minimum in a
+       224px panel. Constrain geometry without taking over its behaviour. */
+    & > :is(input[type=text],input[type=search],button,select):not([data-sw-owner],[data-sf-owner]) {
+      box-sizing:border-box;min-width:44px;max-width:100%
+    }
+    &:has(> label ~ label > input[name=radiobutton-wardrobeoption]:checked) {
+      border-color:var(--swn-danger)
+    }
+    & > br:first-child,& > br + br {display:none}
+    & > u {text-decoration:none;font-weight:650}
+    & > i {color:var(--swn-secondary);font-style:normal;font-variant-numeric:tabular-nums}
+    & > .wardrobe-action:not(.wardrobeItem) > a:only-child {
+      display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+      min-height:44px;min-width:44px;padding-inline:7px;border-radius:9px;
+      font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-accent);
+      @media(hover:hover){&:hover {background:var(--swn-hover)}}
+    }
+    & > .wardrobeItem {
+      width:100%;max-width:100%;box-sizing:border-box;margin:5px 0;
+      background:var(--swn-well);overflow-wrap:anywhere
+    }
+    & > .wardrobeItem a {color:var(--swn-accent)}
+  }
+}
+
+/* Four action cells below the fitting row. Use the same explicit rows for
+   either pane so toggling the controls cannot reorder the rest of the page. */
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe]:has(> [data-swn-wardrobe-tools] > [data-swn-more]):has(> #wardrobe-options-div):has(> span + .warmth-scale-container + #warmth-description) {
+  column-gap:10px;
+  & > #wardrobeExits {grid-row:1;grid-column:1/-2}
+  & > #wardrobe-options-div {
+    grid-row:1;grid-column:-2/-1;align-self:center;
+    & > .wardrobe-options-button {
+      position:relative;inset:auto;transform:none;margin-left:auto;width:44px;height:44px;min-width:44px;min-height:44px;
+      box-sizing:border-box;border-radius:12px;border-color:var(--swn-stroke);background:var(--swn-control);
+      & > img {width:26px;height:26px}
+    }
+  }
+  & > [data-swn-wardrobe-tools] {grid-row:2}
+  &[data-swn-wardrobe=wide] {
+    --parts:1 / 3;
+    grid-template-columns:repeat(2,minmax(0,.8fr)) repeat(2,minmax(0,1.2fr));
+    grid-template-rows:repeat(6,auto) minmax(min-content,1fr);
+    & > #clotheson {grid-column:var(--parts);grid-row:3}
+    & > #wardrobeLinks {grid-column:var(--parts);grid-row:4}
+    & > span:has(+ .warmth-scale-container) {grid-column:var(--parts);grid-row:5}
+    & > .warmth-scale-container {grid-column:var(--parts);grid-row:6}
+    & > #warmth-description {grid-column:var(--parts);grid-row:7}
+    & > :is([data-swn-inventory],#wardrobeList) {grid-column:3/-1;grid-row:3/8}
+    & > [data-swn-fitting] {grid-column:1;grid-row:3/5}
+    body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded])) & {
+      --parts:2;
+      grid-template-columns:repeat(2,minmax(0,1fr)) repeat(2,minmax(0,.86fr));
+      & > :is(.warmth-scale-container,#warmth-description,span:has(+ .warmth-scale-container)) {grid-column:1/3}
+    }
+  }
+  &[data-swn-wardrobe=compact] {
+    & > #wardrobeExits {grid-column:1/-1;padding-right:52px}
+    & > #wardrobe-options-div {justify-self:end;width:44px}
+    /* The native details element still owns the disclosure. Place it
+       immediately before the actual pane instead of a screen above it. */
+    & > [data-swn-wardrobe-tools] {
+      display:contents;
+      & > button {grid-row:2;padding-inline:5px;min-width:0;align-self:stretch}
+      & > [data-swn-original] {grid-column:2}
+      & > [data-swn-more] {
+        grid-row:5;grid-column:1/-1;justify-self:start;
+        & summary {background:var(--swn-raised)}
+        &[open] summary {background:var(--swn-current)}
+      }
+    }
+    & > :is([data-swn-inventory],#wardrobeList) {grid-row:6}
+    & > [data-swn-fitting] {height:clamp(144px,30dvh,224px);align-self:center}
+    /* Give the narrowest screens a full row of tabs below the portrait. */
+    @media(max-width:370px) {
+      & > [data-swn-fitting] {grid-row:3;min-height:96px;height:108px}
+      & > #clotheson {grid-row:3;align-self:end}
+      & > #wardrobeLinks {grid-row:4;grid-column:1/-1}
+    }
+    @media(370px < width <= 510px) {
+      grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)
+    }
+  }
+}

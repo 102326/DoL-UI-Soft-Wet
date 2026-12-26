@@ -44,7 +44,9 @@ function group(node:HTMLElement):Group|undefined{
   const label=picked?clean(text??''):'未选择'
   if(!label || label.length>180)return
   const heading=clean(head.textContent).split(/[（(：:]/)[0]?.trim()
-  const title=heading && heading.length<=10?heading:parts[id]!
+  // The full native sentence stays beside the choices. The compact strip
+  // needs a body part, not six clipped versions of “你的…是自由的”。
+  const title=heading && heading.length<=4?heading:parts[id]!
   const key=JSON.stringify([picked?.id,label,...nested.map(el=>el.value)])
   return {node,title,key,label,fields,picked}
 }
@@ -129,6 +131,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     // Native redraws may clone a previously hidden group before inserting
     // extra controls. Strip copied marks before choosing which groups to fold.
     for(const el of page.querySelectorAll('[data-swn-actions]'))el.removeAttribute('data-swn-actions')
+    for(const el of page.querySelectorAll('[data-swn-radio-divider]'))el.removeAttribute('data-swn-radio-divider')
     for(const el of page.querySelectorAll('[data-swn-turns]'))el.removeAttribute('data-swn-turns')
     for(const el of page.querySelectorAll('[data-swn-round-plan]'))if(el!==panel)el.remove()
     if(!active)return
@@ -166,6 +169,14 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     if(!active.groups.some(g=>g.node.id===part))part=active.groups[0]!.node.id
     for(const g of active.groups){
       const id=g.node.id
+      for(const field of g.fields){
+        const label=field.parentElement!
+        const tail=label.lastChild
+        if(tail instanceof Text && /^\s*\|\s*$/.test(tail.data) &&
+           [...label.childNodes].every(n=>n===tail || (n instanceof Text?!n.data.trim():
+             n instanceof Element && n.matches('input,span,#askDifficulty'))))
+          label.dataset.swnRadioDivider=''
+      }
       const here=id===part
       g.node.dataset.swnActions=!focus || here?'shown':'closed'
       let item=buttons.get(id)

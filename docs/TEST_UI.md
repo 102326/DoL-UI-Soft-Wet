@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.0.0-alpha.20
+# Soft & Wet Next 2.0.0-alpha.21
 
 本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
@@ -6,7 +6,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.20.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.21.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -14,7 +14,9 @@
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
 6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
 
-在「穿上」模式中，清单优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。展开「整理模式」可用游戏原来的清单、丢弃、剪开套装及其他扩展操作。
+在「穿上」模式中，清单优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。
+
+「整理与扩展」在衣物清单原位显示丢弃、剪开套装、重复动作和其他扩展。选中丢弃或剪开后，先选回「穿上」再点「返回换装」。原先的搜索词和对比会保留。「切换原版」则恢复整页原始布局。平板上保暖度在部位下方，随机穿搭和套装管理在两栏下方。
 
 社交、属性、日志等长窗口顶部可横滑选择分组。「回顶」只滚动当前窗口。分组按钮不会展开或切换原来的项目，减少动态时会直接定位。
 
@@ -89,7 +91,9 @@
 
 Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.20.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.21.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+
+In the wardrobe, open 整理与扩展 for the game's own actions and extensions. Select 穿上 (Wear) again before using 返回换装 to return to your filtered list. 切换原版 restores the entire original wardrobe.
 
 For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. Only glass window edges and the expanded character sidebar show the effect. Text stays clear.
 

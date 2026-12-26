@@ -40,6 +40,19 @@ async function shop(p:Page,c:Colors,narrow:boolean){
   const strip=list.locator('#shopCategories')
   const nav=await one(strip)
   const active=await one(strip.locator('.category-tab.active'))
+  const icon=strip.locator('.category-tab.active > img.icon')
+  assert.equal(await icon.evaluate(n=>getComputedStyle(n).filter),'none')
+  const products=list.locator('#shop-list-pages .clothing-item.div-link:visible > .clothing-body')
+  const titles=await paint(products.locator('.clothing-name > a.link-internal.macro-link[role=link]'))
+  assert.ok(titles.length && titles.every(s=>s.color===c.ink),'product links follow the active theme')
+  if(!narrow){
+    const tags=products.locator('.clothing-price:has(> span.true:only-child)')
+    assert.ok(await tags.count()>0)
+    assert.ok(await tags.evaluateAll(all=>all.every(el=>{
+      const r=el.getBoundingClientRect(),row=el.closest('.clothing-item')!.getBoundingClientRect()
+      return getComputedStyle(el).transform==='none' && r.right<=row.right+1 && r.top>=row.top-1
+    })))
+  }
   assert.equal(active.fill,c.selected)
   assert.match(active.shadow,/inset/)
   assert.ok(active.x>=nav.x-1&&active.x+active.width<=nav.x+nav.width+1)

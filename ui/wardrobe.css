@@ -81,7 +81,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & > #clotheson, & > #wardrobeLinks {grid-column:2}
   &[data-swn-wardrobe=wide] {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);
-    &:has(> [data-swn-inventory]) > [data-swn-fitting] {
+    &:has(> [data-swn-wardrobe-tools] > [data-swn-more]) > [data-swn-fitting] {
       align-self:center;height:clamp(200px,30dvh,280px);max-height:100%
     }
     & > #wardrobeList {grid-column:3}

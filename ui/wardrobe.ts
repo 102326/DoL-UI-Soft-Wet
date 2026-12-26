@@ -1,4 +1,5 @@
 import {wardrobeShelf} from './wardrobe-shelf'
+import {wardrobeActions} from './wardrobe-actions'
 import {tabMotion} from './tab-motion'
 import type {CharacterArea,Region,StoneFree} from '../sdk/connect'
 import {fitPortrait} from './wardrobe-portrait'
@@ -182,6 +183,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
     const releaseZoom=portraitZoom(host,area,()=>region.character===area && currentPassage(region.passages)===page &&
       page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
+    const actions=wardrobeActions(body,view.outfits)
     shelf=wardrobeShelf(view,tools)
     mode.textContent='切换原版'
     mode.dataset.swnOriginal=''
@@ -189,6 +191,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       resize.disconnect()
       shelf?.dispose()
       shelf=undefined
+      actions()
       close()
       releaseZoom()
       tabs()

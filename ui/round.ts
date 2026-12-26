@@ -132,7 +132,7 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
   function refreshSelection(view:Round){
     const choice=selected(view)
     target=choice && usable(choice)?choice:undefined
-    const name=choice?.label.innerText.trim().replace(/\s+/g,' ')
+    const name=choice?.label.innerText.trim().replace(/\s+/g,' ').replace(/\s*\|$/,'')
     const text=!name?'本组未选择':(target?'已选　':'暂不可用　')+name
     if(summary.textContent!==text)summary.textContent=text
     locate.disabled=!target

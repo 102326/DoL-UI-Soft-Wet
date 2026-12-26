@@ -167,9 +167,15 @@ watch(()=>props.view,async (next,old)=>{
         </button>
       </div>
     </article>
-    <p v-if="!visible.length" role="status">{{view.items.length?'没有匹配的衣物':'衣柜里暂无衣物'}}</p>
+    <div v-if="!visible.length && !view.pending" class="swn-empty">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6a2 2 0 1 1 2 2v2l9 6v2H3v-2l9-6"/></svg>
+      <span role="status" v-if="filter.search || filter.color || filter.category">没有符合条件的衣物</span>
+      <span role="status" v-else>{{filter.all?'衣柜里暂无衣物':'没有存放的'+caption}}</span>
+      <button v-if="filter.search || filter.color || filter.category" type="button" @click="reset">重置条件</button>
+      <small v-else-if="view.worn && !filter.all">正在穿戴的{{view.worn.title}}不占用存放位置</small>
+    </div>
   </section>
-  <footer>
+  <footer v-if="matching.length">
     <span role="status">共 {{matching.length}} 件</span>
     <template v-if="last">
       <button type="button" :disabled="page===0" @click="page--">上一页</button>

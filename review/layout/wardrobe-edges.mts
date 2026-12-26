@@ -6,14 +6,18 @@ const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimati
 
 // Scope the check to the player's current part. Scrolling the preview
 // itself into view would conceal a portrait stranded above the controls.
-export async function checkFittingRow(page:Page,layout:'compact'|'wide'){
+export async function checkFittingRow(page:Page,layout:'compact'|'wide',panel:'native'|'cards'='native'){
   await page.locator('[data-swn-wardrobe='+layout+']').waitFor()
   await page.locator('#ui-bar.stowed[data-swn-overview] div#img').waitFor()
+  // The parked native list has no layout box when the cards are visible.
+  // Check the requested pane explicitly so a fallback cannot pass as cards.
+  const selector=panel==='cards'?'[data-swn-inventory]':'#wardrobeList'
+  await page.locator(selector).waitFor()
   await page.locator('#wardrobeLinks').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   await settle(page)
-  const result=await page.evaluate(wide=>{
+  const result=await page.evaluate(({wide,selector})=>{
     const box=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect()
-    const img=box('#img'), worn=box('#clotheson'), parts=box('#wardrobeLinks'), list=box('#wardrobeList')
+    const img=box('#img'), worn=box('#clotheson'), parts=box('#wardrobeLinks'), list=box(selector)
     const zoom=document.querySelector<HTMLElement>('[data-swn-magnify]')!
     const button=zoom.getBoundingClientRect()
     return {
@@ -25,7 +29,7 @@ export async function checkFittingRow(page:Page,layout:'compact'|'wide'){
       reachable:zoom.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)),
       overflow:document.documentElement.scrollWidth>innerWidth
     }
-  },layout==='wide')
+  },{wide:layout==='wide',selector})
   assert.deepEqual(result,{beside:true,grouped:true,choices:true,size:[44,44],reachable:true,overflow:false})
 }
 

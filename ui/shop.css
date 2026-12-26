@@ -42,6 +42,9 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
         border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
         background:var(--swn-control);
         & > img.icon {transform:none;padding:0}
+        /* The stock white pictograms invert over a light active tile.
+           Our tile stays dark. Never recolour the actual clothing art. */
+        &.active > img.icon[src^="img/ui/clothes/categories/"] {filter:none}
         & > a:empty {width:0;font-size:0}
         &.active {border-color:var(--swn-emphasis);background:var(--swn-current);box-shadow:inset 0 -2px var(--swn-accent)}
         @media (hover:hover) {&:hover {border-color:var(--swn-accent);background:var(--swn-hover)}}
@@ -104,6 +107,23 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]:focus-within)
   }
   & > #shop-list-pages .clothing-body {min-width:0}
   & > #shop-list-pages .clothing-name {overflow-wrap:anywhere}
+  & > #shop-list-pages .clothing-item.div-link > .clothing-body {
+    & > .clothing-name > a.link-internal.macro-link[role=link]:not([style],[data-sw-owner],[data-sf-owner]) {
+      color:var(--swn-accent);font-weight:550;
+      @media(hover:hover){&:hover {text-decoration:underline;text-underline-offset:3px}}
+    }
+    /* Only restyle a simple price. Sale and special price widgets keep
+       their own layout, semantic colours and extra information. */
+    @media(min-width:601px) {
+      & > .clothing-price:has(> span.true:only-child:not([style])):not(:has(> span > *)) {
+        position:absolute;inset:5px 5px auto auto;transform:none;
+        box-sizing:border-box;height:auto;width:auto;min-width:40px;padding:3px 6px;
+        border-radius:8px;background:var(--swn-well);color:var(--swn-text);
+        font:600 14px/1.35 var(--swn-control-font);font-variant-numeric:tabular-nums;text-align:center;
+        &::before,&::after {display:none}
+      }
+    }
+  }
   /* The stock trait strip is 150px wide at a fixed horizontal offset.
      Let it share the row with the meters, wrapping below the name. */
   @media(min-width:601px){

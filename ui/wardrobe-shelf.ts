@@ -112,8 +112,11 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   more.dataset.swnMore=''
   const summary=document.createElement('summary')
   summary.setAttribute('aria-controls','wardrobeList')
-  summary.textContent='整理模式'
-  summary.title='展开原生操作与扩展'
+  function label(){
+    summary.textContent=original?'返回换装':'整理与扩展'
+    summary.title=original?'保留筛选与对比，返回衣物卡片':'丢弃衣物、剪开套装、重复动作及扩展工具'
+  }
+  label()
   more.append(summary)
   const marked=new Set<HTMLElement>()
   let app:ReturnType<typeof createApp>|undefined
@@ -124,7 +127,6 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     }
     marked.clear()
     delete area.list.dataset.swnAux
-    delete area.parts.dataset.swnDividers
   }
   function hide(){
     unmark()
@@ -134,14 +136,20 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     targets=undefined
     pending=undefined
     pane.remove()
-    if(!original)more.remove()
+    more.remove()
   }
   function raw(){
     original=true
     more.open=true
-    hide()
+    // Keep search, comparison and pagination in the detached Vue instance.
+    // The native panel starts at its action selector, never at a stale item.
+    unmark()
+    targets=undefined
+    pending=undefined
+    pane.remove()
+    label()
+    area.list.scrollTop=0
     summary.focus({preventScroll:true})
-    area.list.scrollIntoView({block:'nearest',behavior:'instant'})
   }
   function read(){
     if(stopped || original)return
@@ -176,13 +184,17 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       if(stopped || original)return
       const records=changes.takeRecords()
       if(!link.isConnected || to || records.length)sync()
-      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待清单更新，也可展开整理模式。'}
+      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待清单更新，也可打开「整理与扩展」。'}
     }finally{
       if(row && marked.has(row) && row.isConnected)row.dataset.swnListed=''
     }
   }
   function sync(notice=''){
-    if(stopped || original)return
+    if(stopped)return
+    area.parts.toggleAttribute('data-swn-dividers',[...area.parts.childNodes].every(node=>
+      node instanceof Text?/^[|\s]*$/.test(node.data):
+      node instanceof HTMLAnchorElement && node.matches('a[id^=dynamic-]') && !node.closest(foreign)))
+    if(original)return
     const found=read()
     if(!found){
       // A list may be briefly empty between render batches. Keep the old
@@ -212,9 +224,6 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       row.dataset.swnListed=''
     }
     area.list.dataset.swnAux=''
-    if([...area.parts.childNodes].every(node=>node instanceof Text?/^[|\s]*$/.test(node.data):
-      node instanceof HTMLAnchorElement && node.matches('a[id^=dynamic-]') && !node.closest(foreign)))
-      area.parts.dataset.swnDividers=''
     snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
       available:new Set(live.matches.keys()),icons:rowIcons(live.matches),parts:new Set(live.groups.keys()),
       takeOff:live.matches.has(0),pending:false,notice}
@@ -237,11 +246,25 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   more.ontoggle=()=>{
     if(stopped || !more.isConnected || more.open===original)return
     if(more.open)return raw()
+    // Never reset a native choice or hide an active destructive action.
+    const choice=area.list.querySelector<HTMLInputElement>(':scope > label > input[name=radiobutton-wardrobeoption]:checked')
+    if(choice && !choice.disabled && clean(choice.parentElement!.textContent)!=='穿上'){
+      more.open=true
+      summary.textContent='请先选回「穿上」'
+      choice.focus({preventScroll:true})
+      area.list.scrollTop=0
+      return
+    }
     original=false
+    label()
     sync()
     if(more.isConnected)summary.focus({preventScroll:true})
   }
-  function changed(e:Event){if(e.target instanceof Node && area.list.contains(e.target))sync()}
+  function changed(e:Event){
+    if(!(e.target instanceof Node) || !area.list.contains(e.target))return
+    if(original)label()
+    sync()
+  }
   area.body.addEventListener('change',changed)
   watch()
   return {watch,dispose(){
@@ -249,6 +272,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     changes.disconnect()
     area.body.removeEventListener('change',changed)
     hide()
+    delete area.parts.dataset.swnDividers
     recent.clear()
     more.ontoggle=null
     more.remove()
