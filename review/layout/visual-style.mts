@@ -44,10 +44,14 @@ function luminance(hex:string){
   })
   return r!*.2126+g!*.7152+b!*.0722
 }
+export function contrastRatio(foreground:string,background:string){
+  assert.match(foreground,/^[0-9a-f]{6}ff$/)
+  assert.match(background,/^[0-9a-f]{6}ff$/)
+  const a=luminance(background),b=luminance(foreground)
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+}
 export function contrast(s:Paint){
-  assert.match(s.fill,/^[0-9a-f]{6}ff$/)
-  const a=luminance(s.fill),b=luminance(s.color)
-  const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+  const ratio=contrastRatio(s.color,s.fill)
   assert.ok(ratio>=4.5,'Text contrast '+ratio.toFixed(2)+' '+s.color+' on '+s.fill)
   return ratio
 }

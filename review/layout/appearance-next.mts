@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkFoldedMeters,checkMeterPaint,checkMeterVariants} from './status-meters.mts'
 
 export async function appearanceNext(p:Page,url?:string){
   if(url)await p.goto(url)
@@ -172,6 +173,8 @@ export async function checkCompactStats(p:Page){
   await show()
   const before=await profile()
   assert.equal(before.labels.length,10)
+  assert.ok(before.height<=310,'Ten standard status rows must fit in 310 CSS pixels')
+  await checkMeterPaint(p)
   await p.locator('#sw-next-settings').click()
   await dialog.getByRole('slider',{name:'正文字号'}).fill('150')
   await dialog.getByRole('slider',{name:'按钮大小'}).fill('140')
@@ -181,12 +184,32 @@ export async function checkCompactStats(p:Page){
   await dialog.waitFor({state:'hidden'})
   await settle(p)
   const compact=await profile()
+  await checkMeterPaint(p)
+  assert.deepEqual(compact.labels,before.labels)
   assert.equal(compact.display,'grid')
   assert.ok(compact.height<before.height,JSON.stringify([before.height,compact.height]))
   console.log('Stat meters before and after',before.height,compact.height)
   for(const [width,height] of [[390,700],[320,505],[844,390]] as const){
     await p.setViewportSize({width,height})
     await show()
+    if(width===390){
+      const passage=p.locator('#passages > .passage:not(.passage-out)')
+      assert.ok(await passage.evaluate(n=>n.hasAttribute('inert') && getComputedStyle(n).isolation==='isolate'))
+      await toggle.click()
+      await settle(p)
+      assert.ok(await passage.evaluate(n=>!n.hasAttribute('inert') && getComputedStyle(n).isolation==='auto'))
+      assert.ok(await toggle.evaluate(n=>{
+        const rect=n.getBoundingClientRect()
+        const footer=document.querySelector('#gameVersionDisplay2')!.getBoundingClientRect()
+        return [rect.left+16,rect.right-16].every(x=>n.contains(document.elementFromPoint(x,footer.top+footer.height/2)))
+      }),'fixed footer over the closed overview')
+      await checkFoldedMeters(p,false)
+      await show()
+    }else if(width===320){
+      await toggle.click()
+      await checkFoldedMeters(p,true)
+      await show()
+    }
     const current=await profile()
     assert.deepEqual(current.labels,before.labels)
     assert.equal(current.overflow,false)
@@ -197,4 +220,5 @@ export async function checkCompactStats(p:Page){
       return n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
     }),String(width))
   }
+  await checkMeterVariants(p)
 }

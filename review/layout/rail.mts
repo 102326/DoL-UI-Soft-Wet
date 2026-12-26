@@ -2,9 +2,27 @@
 // positions relative to the native sky, never export a game image or text.
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
+import {watchResizeErrors} from './resize-check.mts'
 
 const settle=(p:Page)=>p.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
 const canvases='#story-caption :is(#canvasSkybox,#sidebar-img-container) canvas'
+
+// The loading screen can hide a live rail without replacing the passage.
+// Exercise the actual 0 × 0 transition without resetting a game session.
+async function hideAndReveal(p:Page){
+  const checkErrors=await watchResizeErrors(p)
+  const gate=await p.addStyleTag({content:'#ui-bar {display:none!important}'})
+  try{
+    await settle(p)
+    assert.equal(await p.locator('#ui-bar').evaluate(n=>n.clientWidth),0)
+    assert.equal(await p.locator('[data-swn-shade]').count(),0)
+  }finally{
+    await gate.evaluate(n=>{n.parentNode?.removeChild(n)})
+    await gate.dispose()
+    await settle(p)
+    await checkErrors()
+  }
+}
 
 // A launcher can deliver the caption and all three layers while the native bar is
 // still hidden. Revealing it need not send a passage or window resize event.
@@ -101,8 +119,12 @@ export async function checkRail(p:Page){
   await p.keyboard.press('Escape')
   await state(false,1)
   assert.ok(await toggle.evaluate(el=>el.matches(':focus')))
+  await hideAndReveal(p)
+  await state(false,1)
   const text=await page.boundingBox()
   await toggle.tap()
+  await state(true,2)
+  await hideAndReveal(p)
   await state(true,2)
   assert.equal(await content.evaluate(el=>el.scrollTop),0)
   await p.touchscreen.tap(110,90)

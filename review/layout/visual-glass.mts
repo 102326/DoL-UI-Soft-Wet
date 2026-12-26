@@ -9,8 +9,8 @@ import {material} from './glass-edges.mts'
 // A computed background colour alone misses the landscape, frosted layers
 // and weather behind a translucent window. Keep layout intact and sample
 // the composited background beneath each visible, enabled text fragment.
-async function measure(p:Page){
-  const sheet='dialog.settings[open] .sheet'
+async function measure(p:Page,meters=false){
+  const sheet=meters?'#ui-bar #storyCaptionContent > #statmeters':'dialog.settings[open] .sheet'
   const rows=await p.locator(sheet).evaluate(root=>{
     const text=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
     const marks=[]
@@ -36,7 +36,8 @@ async function measure(p:Page){
     }
     return marks
   })
-  assert.ok(rows.length>=15&&rows.some(r=>r.label.includes('Acrylic')),'Missing glass controls')
+  if(meters)assert.ok(rows.length>=4,'Missing status text in drawer')
+  else assert.ok(rows.length>=15&&rows.some(r=>r.label.includes('Acrylic')),'Missing glass controls')
   const png=await p.screenshot({scale:'css',style:sheet+' *{-webkit-text-fill-color:transparent!important;text-shadow:none!important}'})
   return p.evaluate(async({png,rows})=>{
     const bytes=Uint8Array.from(atob(png),v=>v.charCodeAt(0))
@@ -92,6 +93,34 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
     }
     await once(dialog.locator('button.close'))
     await dialog.waitFor({state:'hidden'})
+  }
+  // Save the preview before sampling the real drawer. A modal on top of
+  // the strip changes the background and the hit-test result.
+  await p.setViewportSize({width:390,height:700})
+  const meters=p.locator('#ui-bar #storyCaptionContent > #statmeters')
+  for(const theme of themes){
+    await rail(p,true,node=>node.tap())
+    await appearance(p)
+    await once(dialog.getByText(theme.name,{exact:true}))
+    if(!await glass.isChecked())await once(glass)
+    await level.fill('100')
+    await once(dialog.getByRole('button',{name:'保存',exact:true}))
+    await dialog.waitFor({state:'hidden'})
+    await rail(p,true,node=>node.tap())
+    await material(p,'rain')
+    assert.ok(await p.locator('#ui-bar').evaluate(n=>getComputedStyle(n).backdropFilter.includes('blur')))
+    for(const end of [false,true]){
+      await meters.evaluate((n,end)=>{
+        if(!(n instanceof HTMLElement))throw Error('Missing HTML meter group')
+        const pane=n.parentElement!
+        pane.scrollTop=n.offsetTop-(end?pane.clientHeight-n.offsetHeight-4:4)
+      },end)
+      await p.waitForTimeout(250)
+      const {count,at,ratio}=await measure(p,true)
+      const result=['Status drawer',theme.name,end?'last':'first',count,ratio.toFixed(3)].join(' · ')
+      record(result)
+      assert.ok(at&&ratio>=4.5,result)
+    }
   }
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)

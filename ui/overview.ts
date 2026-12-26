@@ -1,5 +1,7 @@
 import type { CharacterArea, Region, StoneFree } from '../sdk/connect'
 import type { AvoidTargets } from './placement'
+import { resizeOnFrame } from './resize'
+import { meterTouch } from './status-meters'
 
 // Keep SugarCube's button and stowed flag as the only collapse operation.
 // In particular, no canvas moves and no second rendering of StoryCaption.
@@ -8,6 +10,7 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   const doc=rail.ownerDocument
   const events=new AbortController()
   const {signal}=events
+  const refreshMeter=meterTouch(rail,signal)
   const shade=doc.createElement('div')
   shade.dataset.swnShade=''
   shade.setAttribute('aria-hidden','true')
@@ -137,6 +140,7 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
   // layout. Once the sheet is open its width belongs to the viewport.
   let width=0
   function layout(){
+    refreshMeter(blocked)
     // A top-layer portrait has viewport coordinates, not rail coordinates.
     if(image.parentElement?.hasAttribute('data-swn-zoomed'))return
     // A live sheet still owns input while the desktop rail is inert. Do
@@ -204,7 +208,10 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
     if(item.top<pane.top)content.scrollTop-=Math.ceil(pane.top-item.top)
     else if(item.bottom>pane.bottom)content.scrollTop+=Math.ceil(Math.min(item.top-pane.top,item.bottom-pane.bottom))
   }
-  const geometry=new ResizeObserver(reflow)
+  // The loading screen can hide the sky and portrait together. Switching
+  // between observing the rail and its children during that same delivery
+  // would leave notifications undelivered. User actions still run inline.
+  const geometry=resizeOnFrame(reflow)
   geometry.observe(rail)
   geometry.observe(image)
   geometry.observe(sky)

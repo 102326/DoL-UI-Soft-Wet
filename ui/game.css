@@ -2,6 +2,7 @@
 @import "./game-settings.css";
 @import "./mirror.css";
 @import "./kitchen.css";
+@import "./status-meters.css";
 html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:hidden}
 /* Scope every rule to verified native roots or the one button we own. */
 /* Scale each reading area once. Exclude unrelated panels and footers. */
@@ -127,12 +128,3 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
 body:has(#passages[data-swn-native-only]):has(
   #ui-overlay.open,#ui-bar.gateBlur,#customOverlayContainer:is(dialog[open],div.customOverlayContainer:not(.hidden,[hidden]))
 ) > [data-sw-next-tools] {visibility:hidden}
-#ui-bar[data-sw-next][data-swn-compact] #storyCaptionContent > #statmeters:has(> #paincaption > .meter):not(
-  [data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner],button,a,input,select,textarea)
-) {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;
-  text-align:start;line-height:1.25;font-size:max(13px,.92em);overflow-wrap:anywhere;
-  & > div {display:flex;flex-direction:column}
-  & > div > .meter {margin-block-start:auto}
-  & > :not(div[id$=caption]:has(> .meter)) {grid-column:1/-1}
-}

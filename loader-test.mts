@@ -141,7 +141,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)

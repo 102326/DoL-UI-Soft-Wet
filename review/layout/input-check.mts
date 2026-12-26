@@ -18,6 +18,16 @@ async function swipe(area:Locator,steps:number[],direction:'up'|'left'|'right',d
   // Fast bursts can produce partial movement or a fling in a WebView.
   // Keep the tab drag and the manager list drag at a controlled pace.
   const controlled=!!drag || direction!=='up'
+  if(direction!=='up'){
+    const start=await area.evaluate((el,{x,y})=>{
+      const hit=document.elementFromPoint(x,y)
+      return {x,y,inside:el.contains(hit),top:hit?.tagName,id:hit?.id,classes:hit?.className,
+        rail:!!hit?.closest('#ui-bar'),left:el.scrollLeft,max:el.scrollWidth-el.clientWidth}
+    },point(0))
+    assert.ok(start.inside,'Covered tab drag · '+JSON.stringify(start))
+    assert.ok((direction==='right'?start.left:start.max-start.left)>100,
+      'No room to swipe '+direction+' · '+JSON.stringify(start))
+  }
   const scroll=await area.evaluateHandle(n=>{
     const state={ended:false}
     n.addEventListener('scrollend',()=>{state.ended=true},{once:true})

@@ -59,6 +59,24 @@
     box-sizing:border-box;max-width:100%;
     & > input[type=range] {box-sizing:border-box;max-width:100%;margin-inline:0}
   }
+  /* A number can share the track. Rich text, tooltips and explanation
+     blocks below the other sliders keep their full native width. */
+  & .settingsGrid #sliderAllureMode > .macro-numberslider:has(
+    > #numberslider-input-settingsalluremodifier:first-child + #numberslider-value-settingsalluremodifier:last-child
+  ):not([data-sw-owner],[data-sf-owner],:is([data-sw-owner],[data-sf-owner]) *,:has(> span > *,[data-sw-owner],[data-sf-owner])) {
+    display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:8px;
+    & > span {color:var(--swn-accent);font-variant-numeric:tabular-nums;min-width:3ch;margin:0;text-align:end}
+  }
+  & #subsectionDiv .settingsGrid > .settingsHeader:not([data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner])):has(
+    > .settingsGranularToggle > #checkbox-settingsgranularbeastcontrol
+  ) {
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px;
+    & > .settingsGranularToggle {
+      display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;
+      margin:0;font:500 max(.875rem,.875em)/1.5 var(--swn-control-font);color:var(--swn-text);cursor:pointer;
+      & > input {margin:0;flex:none;width:18px;height:18px;accent-color:var(--swn-accent);color-scheme:dark}
+    }
+  }
 }
 #passages[data-sw-next] > :is(#passage-start,#passage-settings,#passage-attitudes,#passage-mirror):not(.passage-out)
   :is(#settingsDiv > .settings-container,#subsectionDiv > :is(.settings-container,.clothes-price-container),
@@ -76,16 +94,15 @@
 #passages[data-sw-next] > :is(#passage-start,#passage-settings,#passage-attitudes,#passage-mirror):not(.passage-out)
   :is(#settingsDiv,#mirror,#passage-attitudes > div[id^=passage-]) {
   & .settingsGrid > :is(.settingsToggleItem,.settingsToggleItemWide):not([data-sw-owner],[data-sf-owner]) {
-    & > span.gold:first-child:has(+ br,+ mouse.tooltip,+ span.tooltip-anchor) {
+    & > span.gold:first-child:has(+ br,+ mouse.tooltip,+ span.tooltip-anchor,+ .small-description) {
       font-weight:600;color:var(--swn-text)
     }
     & > .small-description:not([hidden],.hidden),& .macro-numberslider .small-description {
       line-height:1.55;color:var(--swn-secondary);
       & > span.red {color:var(--swn-danger)}
     }
-    & > label:has(> input.macro-radiobutton) {
+    & > label:has(> input.macro-radiobutton,> input.macro-radiovar[id^="radiovar-namednpcpreset-"]:only-child) {
       padding:8px 4px;border-radius:7px;line-height:1.45;
-      & > input.macro-radiobutton:last-child:not(:first-child) {margin:0 0 0 6px}
       &:has(> input:checked:enabled) {background:var(--swn-current)}
       @media (hover:hover) {&:has(> input:enabled):hover {background:var(--swn-hover)}}
     }

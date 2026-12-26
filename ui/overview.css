@@ -70,6 +70,21 @@ body > [data-swn-shade] {
   position:fixed; inset:0; z-index:299; background:#080a0f69;
   touch-action:none; overscroll-behavior:contain
 }
+/* A fixed version label in the passage can otherwise paint through both
+   the shade and the last status row. Release the stack with input. */
+body:has(> [data-swn-shade]) > #story > #passages[data-sw-next] > .passage[inert] {
+  isolation:isolate
+}
+/* The game's .stowed forces 298 !important below its fixed footer (1000).
+   Lift just the closed sheet and yield to native windows, including when
+   the window adapter is disabled. Never change the footer or its links. */
+@media (max-width:760px) {
+  body:has(> #story > #passages[data-sw-next]:not([data-swn-window]) #gameVersionDisplay2):not(:has(
+    #ui-overlay.open,#customOverlayContainer:is(dialog[open],div:not(.hidden,[hidden])),:modal
+  )) > #ui-bar[data-sw-next][data-swn-overview=sheet].stowed:not([inert],.gateBlur) {
+    z-index:1001!important
+  }
+}
 body:has(> #ui-bar[data-sw-next][data-swn-overview=sheet]) > #story {
   padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))
 }

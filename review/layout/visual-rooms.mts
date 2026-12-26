@@ -5,6 +5,7 @@ import {once} from './save-cycle.mts'
 import {action,contrast,field,navigation,one,paint} from './visual-style.mts'
 import {inspectSheet,rail,themes} from './visual-title.mts'
 import {watchResizeErrors} from './resize-check.mts'
+import {checkMeterPaint} from './status-meters.mts'
 
 const tap=(l:Locator)=>l.tap()
 const wait=(page:Page)=>page.waitForTimeout(420)
@@ -68,6 +69,46 @@ async function checkNpc(p:Page,narrow:boolean,well:string){
     assert.ok(s.width>=44&&s.height>=44&&s.overflow<=1)
     await hit(parts.nth(i))
   }
+}
+
+// A text node or a native tooltip can precede the marker in the DOM.
+async function checkRadioGroup(p:Page,prefix:string,count:number,ink:string){
+  const items=p.locator('#settingsDiv label:has(> input[type=radio][id^="'+prefix+'"])')
+  const labels=await paint(items)
+  const inputs=await paint(items.locator('input'))
+  assert.equal(inputs.length,count,prefix)
+  for(const [i,r] of inputs.entries()){
+    const l=labels[i]!
+    assert.ok(l.height>=44&&l.overflow<=1&&Math.abs(r.x-l.x-4)<1&&r.y>=l.y&&r.y-l.y<20,
+      prefix+' '+JSON.stringify({height:l.height,overflow:l.overflow,dx:r.x-l.x,dy:r.y-l.y}))
+    assert.equal(r.accent,ink)
+  }
+  if(prefix==='radiovar-namednpcpreset-'){
+    assert.equal(await items.locator('input:checked').count(),1)
+    assert.equal(new Set(labels.map(l=>l.fill)).size,2,'Distinct selected NPC preset')
+  }
+  await hit(items.last())
+}
+
+async function checkGeneralFields(p:Page,ink:string){
+  await checkRadioGroup(p,'radiobutton-settingsskillcheckstyle-',3,ink)
+  await checkRadioGroup(p,'radiobutton-settingsmultiplewardrobes-',2,ink)
+  const track=await one(p.locator('#numberslider-input-settingsalluremodifier'))
+  const value=await one(p.locator('#numberslider-value-settingsalluremodifier'))
+  assert.ok(track.width>=90 && track.height>=44 && value.x>=track.x+track.width)
+  assert.ok(Math.abs(track.y+track.height/2-value.y-value.height/2)<1)
+  assert.equal(value.color,ink)
+}
+
+async function checkGroupControls(p:Page,ink:string,size:number){
+  const box=p.locator('#checkbox-settingsgranularbeastcontrol')
+  const check=await one(box)
+  assert.ok(check.width>=18 && check.height>=18 && check.label>=44)
+  assert.equal(check.accent,ink)
+  await hit(box)
+  const actionButton=p.locator('#subsectionDiv .settingsToggleButton > button:visible')
+  action(await one(actionButton),size)
+  await hit(actionButton)
 }
 
 async function hair(p:Page,narrow:boolean,ink:string,well:string,size:number){
@@ -167,12 +208,15 @@ export async function checkRoomAppearance(p:Page,record:(msg:string)=>void,fixed
     await view(compact)
     await rail(p,true,tap)
     await inspectSheet(p,theme,index!==2,tap,compact)
+    await checkMeterPaint(p)
     await rail(p,!compact,tap)
     const size=compact?18.4:16
     await act(live.locator('a[data-passage=Settings]'))
     const top=live.locator('#settingsOptions > .containerStart button')
     await buttons(top,4,0,theme.ink,size)
     await fits(p)
+    await checkRadioGroup(p,'radiobutton-gamemode-',2,theme.ink)
+    await checkRadioGroup(p,'radiovar-namednpcpreset-',3,theme.ink)
     await act(top.filter({hasText:'游戏设置'}))
     const tabs=live.locator('#startTabSettings #containerStart button')
     for(let i=0;i<7;i++){
@@ -181,7 +225,9 @@ export async function checkRoomAppearance(p:Page,record:(msg:string)=>void,fixed
       await buttons(tabs,7,i,theme.ink,size)
       assert.equal(await tabs.nth(i).evaluate(n=>!!n.closest('.buttonSettingsSelected')),true)
       await fits(p)
+      if(i===0)await checkGeneralFields(p,theme.ink)
       if(i===1)await checkNpc(p,compact,theme.well)
+      if(i===2)await checkGroupControls(p,theme.ink,size)
       if(i===4){
         const sliders=await paint(live.locator('#subsectionDiv input[type=range]'))
         assert.ok(sliders.length>=5&&sliders.every(s=>s.height>=44&&s.accent===theme.ink))
@@ -198,7 +244,7 @@ export async function checkRoomAppearance(p:Page,record:(msg:string)=>void,fixed
     await act(live.locator('a[data-passage=Attitudes]'))
     assert.ok(await live.locator('.settingsGrid:visible').count()>0)
     await fits(p)
-    record('Game settings · '+theme.name+' · quick, seven sections, NPC controls, gallery entry, transfer and attitudes')
+    record('Game settings · '+theme.name+' · rail contrast, quick, seven sections, radios, slider value, group controls, NPC controls, gallery entry, transfer and attitudes')
     await home()
     await act(live.locator('a[data-passage=Mirror]'))
     const links=live.locator('#mirror > a')

@@ -1,0 +1,94 @@
+/* The game owns the numbers, colour steps, tooltips and even overlapping
+   fills. Style the two native label/track pairs in place, including peek. */
+#ui-bar[data-sw-next] {
+  & #storyCaptionDiv > #stats {
+    border-block-color:var(--swn-stroke);
+    color:var(--swn-text);font-variant-numeric:tabular-nums;
+  }
+  & :is(#storyCaptionContent > #statmeters,#story-caption > #mobileStats) {
+    & :is(.green,.greenbar) {--swn-meter-tone:#67cc98}
+    & :is(.teal,.tealbar) {--swn-meter-tone:#53caca}
+    & :is(.lblue,.lbluebar) {--swn-meter-tone:#69c4ed}
+    & :is(.blue,.bluebar) {--swn-meter-tone:#829fff}
+    & :is(.purple,.purplebar) {--swn-meter-tone:#c898ef}
+    & :is(.pink,.pinkbar) {--swn-meter-tone:#fc86b6}
+    & :is(.red,.redbar) {--swn-meter-tone:#ff8475}
+  }
+  & #story-caption > #mobileStats > .stat:is(.time,:is(.green,.teal,.lblue,.blue,.purple,.pink,.red):has(> mouse.tooltip-centertop)):not(
+    [data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner],button,a,input,select,textarea)
+  ) {
+    background:var(--swn-raised);color:var(--swn-text);font-variant-numeric:tabular-nums;
+    border-color:var(--swn-border-subtle);border-radius:0 8px 8px 0;
+    box-shadow:inset 3px 0 var(--swn-meter-tone);
+    & > mouse.tooltip-centertop {border-bottom-color:var(--swn-stroke)}
+    /* Keep each hit area inside its chip. The tooltip itself is fixed
+       to the viewport and stays the game's own touch/hover target. */
+    &:has(> mouse.tooltip-centertop:only-child) {
+      position:relative;
+      & > mouse.tooltip-centertop::before {content:"";position:absolute;inset:0}
+    }
+    &.time {box-shadow:none;color:var(--swn-secondary)}
+  }
+  & #storyCaptionContent > #statmeters:where(:has(> #tirednesscaption):has(> #stresscaption):not(
+    [data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner])
+  )) {
+    & > div[id$=caption]:where(:has(> div:first-child + :is(.meter,.rightMeter):last-child):not(
+      [hidden],.hidden,:has(a,button,input,select,textarea,[tabindex],[onclick],[role=button])
+    )) {
+      display:grid;align-items:center;gap:2px 8px;
+      padding:1px 8px 3px;box-sizing:border-box;min-width:0;
+      text-align:start;color:var(--swn-text);font-size:max(14px,.9375em);
+      line-height:1.267;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+      & > div:first-child {text-wrap:balance}
+      & > div:first-child :is(.green,.teal,.lblue,.blue,.purple,.pink,.red) {
+        color:color-mix(in srgb,var(--swn-meter-tone) 62%,var(--swn-text));
+      }
+      & > :is(.meter,.rightMeter) {
+        width:auto;height:5px;margin:0;border-radius:5px;
+        background:color-mix(in srgb,var(--swn-secondary) 17%,var(--swn-raised));
+        box-shadow:inset 0 1px 2px #0003;
+        & > div[class$=bar] {height:100%;border-radius:inherit}
+        & > :is(.greenbar,.tealbar,.lbluebar,.bluebar,.purplebar,.pinkbar,.redbar) {background-color:var(--swn-meter-tone)}
+        & > div[class$=bar] + div[class$=bar] {
+          box-shadow:inset -2px 0 var(--swn-well);
+          background-image:repeating-linear-gradient(120deg,#0003 0 2px,transparent 2px 5px);
+        }
+      }
+      &:has(> .rightMeterText) {
+        grid-template-columns:32% minmax(0,1fr);padding-block:2px;
+        & > .rightMeterText {width:auto;text-align:start}
+      }
+    }
+  }
+}
+
+/* If a second pointer restores its old position, show the touched reading
+   instead of the stale hover. The original text can change in place. */
+#ui-bar[data-sw-next].stowed #story-caption > #mobileStats:has(> .stat > mouse[data-swn-readout]) {
+  & > .stat > mouse.tooltip-centertop:not([data-swn-readout]):hover > span:last-child {display:none}
+  & > .stat > mouse.tooltip-centertop[data-swn-readout]:not(:hover) > span:last-child {
+    position:fixed;inset:20px auto auto 50%;transform:translateX(-50%);display:block;
+    color:var(--swn-text);background:var(--swn-raised);
+    border:1px solid var(--swn-stroke);border-radius:8px;font-size:.9rem;
+  }
+}
+
+/* Keep reading order and give long descriptions the entire left column.
+   If descriptions are disabled there is room for two short pairs per row. */
+#ui-bar[data-sw-next][data-swn-compact] #storyCaptionContent > #statmeters:where(:not([data-swn-peek]):has(
+  > #tirednesscaption
+):has(> #stresscaption):not(
+  [data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner],button,a,input,select,textarea,[tabindex],[onclick],[role=button]),
+  :has(> :not(div[id$=caption])),:has(> div > :not(div:first-child,.meter:last-child,.rightMeter:last-child))
+)) {
+  display:grid;grid-template-columns:minmax(0,1fr);
+  & > div[id$=caption] {
+    grid-template-columns:minmax(0,1fr) 40px;gap:4px;
+    font-size:max(14px,.875em);line-height:1.22;padding:2px 5px;
+    & > .meter {align-self:start;margin-top:calc(.61em - 2.5px)}
+  }
+  &.condensed {
+    grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;
+    & > div[id$=caption] {grid-template-columns:46% minmax(0,1fr)}
+  }
+}

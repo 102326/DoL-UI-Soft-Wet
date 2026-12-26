@@ -23,6 +23,10 @@
   #passages[data-sw-next] > #passage-settings:not(.passage-out) #settingsOptions > .containerStart >
     :is(.buttonStart,.buttonStartSelected) > button.link-internal.macro-button,
   #passages[data-sw-next] > #passage-settings:not(.passage-out) #settingsExit > div > button.link-internal.macro-button,
+  #passages[data-sw-next] > :is(#passage-start,#passage-settings):not(.passage-out)
+    #settingsDiv:has(> #startTabSettings #settingsBeast > .buttonSettingsSelected)
+    > #subsectionDiv > .settings-container > .settingsGrid:has(> .settingsHeader) >
+    .settingsToggleButton > button.link-internal.macro-button[type=button]:only-child:not(:has(*)),
   #passages[data-sw-next] > #passage-attitudes:not(.passage-out) .settingsGrid > button.link-internal.macro-button,
   #passages[data-sw-next] > :is(#passage-start,#passage-settings):not(.passage-out) #settingsDiv > #startTabSettings > #containerStart.containerWrap >
     :is(#settingsHuman,#settingsNPC,#settingsBeast,#settingsFetish,#settingsPrice,#settingsPregnancy,#settingsSizeLimits) >
@@ -301,6 +305,26 @@
     & :is(label,label > mouse.tooltip) > :is(input.macro-checkbox,input.macro-radiobutton,input.macro-radiovar,input[type=radio][name=theme]) {
       box-sizing:border-box;margin:0 6px 0 0;width:18px;height:18px;vertical-align:-.16em;
       accent-color:var(--swn-accent);color-scheme:dark;cursor:inherit;
+    }
+    /* Localisations put the same radio before or after the text node.
+       Keep a wrapped name with its first-line marker and native label. */
+    & > label:not([hidden],.hidden):is(#settingsDiv *):has(
+      > :is(input.macro-radiobutton,input.macro-radiovar):only-child,
+      > mouse.tooltip:first-child + input.macro-radiobutton:last-child,
+      > input.macro-radiobutton:first-child + mouse.tooltip:last-child
+    ) {
+      display:inline-flex;align-items:flex-start;gap:7px;
+      line-height:1.45;padding-block:max(6px,22px - .725em);
+      & > :is(input.macro-radiobutton,input.macro-radiovar) {
+        flex:none;order:-1;margin:calc(.725em - 9px) 0 0;font-size:inherit;
+      }
+      &:has(> :focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    }
+    /* Quick mode keeps the game's colour coding and the original tooltip. */
+    &#gameModeQuick > label:has(> input:is(.macro-checkbox,.macro-radiobutton)) {
+      & > mouse.tooltip.green {color:color-mix(in srgb,#67cc98 62%,var(--swn-text))}
+      & > mouse.tooltip.blue {color:color-mix(in srgb,#829fff 62%,var(--swn-text))}
+      & > mouse.tooltip.red {color:var(--swn-danger)}
     }
     & .macro-numberslider > input[type=range][id^=numberslider-input-] {
       box-sizing:border-box;min-height:44px;max-width:100%;accent-color:var(--swn-accent);color-scheme:dark;

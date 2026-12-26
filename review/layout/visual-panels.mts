@@ -25,6 +25,12 @@ export async function checkPanelAppearance(p:Page,choose:(l:Locator)=>Promise<vo
     await resize(320)
     assert.equal(await p.locator('#passages').getAttribute('data-swn-window'),kind,label)
     assert.equal(await tabs.count(),count,label)
+    const gap=await panel.evaluate(n=>{
+      const footer=n.parentElement!.parentElement!.querySelector(':scope > #gameVersionDisplay2')
+      if(!footer?.getClientRects().length)return null
+      return footer.getBoundingClientRect().top-n.getBoundingClientRect().bottom
+    })
+    assert.ok(gap!==null && gap>=1,label+' · version line clearance '+gap)
     for(let i=0;i<count;i++){
       if(!await tabs.nth(i).evaluate(n=>n.classList.contains('tab-selected'))){
         await choose(tabs.nth(i))
