@@ -1,5 +1,26 @@
 # Thalia 中文版实载与复验
 
+## 二代视觉与内存复验
+
+按[二代组合说明](NEXT-2.md#如何复验)构建各自的 ZIP。限已授权的隔离副本。以下使用 Windows 的独立临时 Chrome 上下文。先设好 `DOL_NEXT_HTML`、`DOL_NEXT_MODHUB`、`DOL_NEXT_NPC`、`DOL_NEXT_CE`，分别指向本页基线的 HTML、ModHub、头像和作弊拓展原包。保留输入摘要校验。每条命令分别运行，不接入日常浏览器。
+
+```powershell
+$env:DOL_NEXT_COMPAT_DIR = (Resolve-Path '../DoL-UI-Soft-Wet-Compat/dist').Path
+npm run test:loader -- --isolated-adult-test --visual-rooms
+npm run test:loader -- --isolated-adult-test --visual-glass
+npm run test:loader -- --isolated-adult-test --visual-play
+npm run test:loader -- --isolated-adult-test --visual-partners
+npm run test:loader -- --isolated-adult-test --retention-control
+npm run test:loader -- --isolated-adult-test --retention
+npm run test:loader -- --isolated-adult-test --stability
+```
+
+- `--visual-rooms` 区分自定义开局、游戏内设置和镜子。`--visual-glass` 只在截图时隐藏字形，在可见的文字区域读取合成后背景，按文字颜色计算最小对比度。低于 4.5 时报告背景、主题、档位和文本。只对采样到的可用文字负责。
+- `--retention-control` 加载整合包和三个外加目标，不装 Next 和适配。`--retention` 再加主包与五个适配。两者各从空档开始，先做 20 轮社交、镜子、衣柜，再新建本轮测试槽并读取一次，最后开关社交 10 次。报告区分已知的 `OPEN` 和意外错误。命令成功仅代表采样完成，若有 `OPEN` 仍需记录可见报错。
+- `--stability` 检查覆盖与中断恢复后，连续 20 轮核对原生读写次数、页面显示数、活动节点、CDP 监听、委托回调、加载器日志、回收后堆与各步耗时。对照同一版本的档案时先看 `expected` 内 ZIP 及脚本摘要。同版本重跑前另存对应的 `dist/loader-*.json`。
+
+平板实测另用独立测试应用和受限的 WebView 触摸驱动。以上桌面命令不会操作设备。[alpha.22 实测记录](NEXT-2.md#视觉复查)列出同脚本包、最终包和手测的区别。
+
 ## 核对 1.0.0 正式包
 
 2.0 开发构建与独立适配的复验输入见[阶段记录](NEXT-2.md)。以下为已发布版本的基线和历史场景。
