@@ -131,6 +131,10 @@
     & > .clothing-shop-page:not(.hidden,[hidden],:has(> .clothing-item.compact)) {
       display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(141px,8.8em)),1fr));
       @container swn-list (max-width:350px) {grid-template-columns:minmax(0,1fr)}
+      /* The native grid pads its last page. Keep those nodes for the pager,
+         and let an extension that fills a slot take the full row as usual. */
+      & > div.clothing-item-spacer:empty:not(.div-link,[role],[tabindex],[onclick],[contenteditable],
+        [title],[aria-label],[aria-labelledby],[data-sf-owner],[data-sw-owner]) {display:none}
       & > .clothing-item:has([data-sf-owner],[data-sw-owner]),& > :not(.clothing-item) {grid-column:1/-1}
     }
     & .clothing-item.div-link:has(> .clothing-body > .clothing-name > a):not(.compact,[data-swn-excluded],[hidden],.hidden,:has([data-sf-owner],[data-sw-owner])) {
@@ -330,7 +334,8 @@
   }
   &[data-swn-rack] {
     display:grid;grid-template-columns:minmax(0,1.4fr) minmax(336px,1fr);
-    column-gap:16px;grid-template-rows:auto auto auto 1fr auto;align-items:start;
+    /* A tall preview should leave its spare height below the page controls. */
+    column-gap:16px;grid-template-rows:repeat(5,auto) 1fr;align-items:start;
     & > .button-back-to-shop {grid-area:1/1/2/3}
     & > #shopCategories {grid-area:2/1/3/3}
     & > .optionsBar {grid-area:3/1/4/3}
@@ -338,7 +343,7 @@
     & > #shop-list-pages {grid-area:4/1}
     & > #shop-pagination {grid-area:5/1}
     & > .clothing-details,& > [data-swn-fitting] {
-      grid-area:4/2/6/3;position:sticky;top:18px;align-self:start;
+      grid-area:4/2/7/3;position:sticky;top:18px;align-self:start;
       box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;min-height:0;
       max-height:calc(100dvh - 38px);overflow:auto;scrollbar-width:thin;
       padding:16px;background:var(--swn-rim-light,none),var(--swn-raised);

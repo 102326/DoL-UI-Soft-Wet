@@ -99,6 +99,78 @@ async function switchCategory(tab:Locator){
   }
 }
 
+// The final socks page in the pinned build has five products, plus seven
+// native padding nodes. Keep the nodes, but never reserve a grid row for each.
+async function shortPage(root:Locator,complete:()=>Promise<void>,fixed:boolean){
+  const p=root.page()
+  const list=root.locator('#clothes-list')
+  const live=list.locator('#shop-list-pages > .clothing-shop-page:not(.hidden,[hidden])')
+  const products=live.locator(':scope > .clothing-item.div-link:visible')
+  const pads=live.locator(':scope > .clothing-item-spacer')
+  const pages=list.locator('#shop-pagination .shop-pages > .page')
+  const category=async(name:string)=>{
+    await once(list.locator('.category-tab[title="'+name+'"]'))
+    await list.locator('.category-tab.active[title="'+name+'"]').waitFor()
+    await complete()
+  }
+  const check=async()=>{
+    await settle(p)
+    assert.equal(await products.count(),5)
+    assert.equal(await pads.count(),7)
+    assert.equal(await pads.filter({visible:true}).count(),0)
+    const gap=await live.evaluate(n=>{
+      const end=Math.max(...[...n.querySelectorAll(':scope > .clothing-item')].map(el=>el.getBoundingClientRect().bottom))
+      return document.getElementById('shop-pagination')!.getBoundingClientRect().top-end
+    })
+    assert.ok(gap>=0 && gap<32,'Unexpected gap before pagination: '+gap)
+  }
+  await complete()
+  await category('袜子')
+  assert.equal(await products.count(),12)
+  assert.equal(await pages.count(),5)
+  await once(pages.last())
+  await check()
+  // Extensions can fill an existing slot or claim it before inserting a child.
+  assert.deepEqual(await pads.first().evaluate(n=>{
+    const child=document.createElement('button')
+    child.textContent='Test'
+    const visible=()=>n.getClientRects().length>0
+    try{
+      n.append(child)
+      const filled=child.getClientRects().length>0
+      child.remove()
+      n.setAttribute('data-sf-owner','qa')
+      const claimed=visible()
+      n.removeAttribute('data-sf-owner')
+      return [filled,claimed,visible()]
+    }finally{child.remove();n.removeAttribute('data-sf-owner')}
+  }),[true,true,false])
+  if(!fixed){
+    await p.setViewportSize({width:390,height:740})
+    await check()
+    await p.setViewportSize({width:1363,height:876})
+    await check()
+  }
+  await once(pages.first())
+  await settle(p)
+  assert.equal(await products.count(),12)
+  // Keep a tall detail from page one open while navigating to the short page.
+  await once(products.filter({hasText:/护士长筒袜/}))
+  const detail=list.locator('.clothing-details > .try-buttons')
+  await detail.waitFor()
+  await once(pages.last())
+  await check()
+  assert.ok(await detail.isVisible())
+  await once(list.locator('[data-swn-shop-tools] button').filter({hasText:'原始布局'}))
+  assert.equal(await pads.filter({visible:true}).count(),7)
+  await once(p.locator('[data-swn-shop-restore]'))
+  await list.locator('[data-swn-shop-tools]').waitFor()
+  await check()
+  await once(list.locator(':scope > .button-back-to-shop'))
+  await list.locator('[data-swn-fitting]').waitFor()
+  await category('头饰')
+}
+
 export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
   // From a new Bedroom, as in enterStore. Never grant money or clothes.
   if(!fixed)await p.setViewportSize({width:1363,height:876})
@@ -146,6 +218,8 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     await list.locator('[data-swn-fitting]').waitFor()
     report('Clothing Shop · native number key opens a product after comparison closes')
   }
+  await shortPage(root,completePages,fixed)
+  report('Clothing Shop · 12 → 5 → 12 → 5, no blank rows below the last product, original slots and extension controls retained')
   const ledger=await list.evaluateHandle(n=>{
     const game=Reflect.get(window,'SugarCube')
     const renderer=game.Macro.get('updateclotheslist').handler
