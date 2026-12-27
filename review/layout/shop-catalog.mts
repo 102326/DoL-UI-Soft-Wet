@@ -39,9 +39,14 @@ async function browseAgain(rows:Locator){
       let sample:Promise<number[]>|undefined
       function click(){
         const start=performance.now(),{x,y}=el.getBoundingClientRect()
+        const back=()=>document.querySelector('#clothes-list > .button-back-to-shop > a')
+        const before=back()
+        const width=before?.getBoundingClientRect().width
+        const sameAction=!!document.querySelector('#clothes-list .try-buttons')
         sample=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
           const next=el.getBoundingClientRect()
-          resolve([performance.now()-start,next.x-x,next.y-y])
+          const delta=sameAction ? back()!.getBoundingClientRect().width-width! : 0
+          resolve([performance.now()-start,next.x-x,next.y-y,delta])
         })))
       }
       el.addEventListener('click',click,{capture:true,once:true})
@@ -50,7 +55,7 @@ async function browseAgain(rows:Locator){
     try{
       await once(row)
       const result=await probe.evaluate(r=>r.read())
-      assert.ok(result && result.length===3 && Math.abs(result[1]!)<2 && Math.abs(result[2]!)<2,JSON.stringify(result))
+      assert.ok(result && result.length===4 && result.slice(1).every(d=>Math.abs(d)<2),JSON.stringify(result))
       assert.ok(await probe.evaluate(r=>r.el.isConnected && r.el.hasAttribute('data-swn-chosen')))
       times.push(result[0]!)
     }finally{
@@ -60,6 +65,37 @@ async function browseAgain(rows:Locator){
   }
   times.sort((a,b)=>a-b)
   return ((times[5]!+times[6]!)/2).toFixed(1)
+}
+
+// Start before the host replaces the tab. Waiting for settle alone misses
+// the native skew and the first frames of the catalogue sliding upwards.
+async function switchCategory(tab:Locator){
+  const probe=await tab.evaluateHandle(el=>{
+    let sample:Promise<number[]>|undefined
+    function click(){
+      sample=new Promise(resolve=>{
+        const offsets:number[]=[]
+        const start=performance.now()
+        function frame(){
+          const top=(s:string)=>document.querySelector(s)?.getBoundingClientRect().top ?? NaN
+          offsets.push(top('#shop-list-pages')-top('#shopCategories'))
+          if(offsets.length<2 || performance.now()-start<400)requestAnimationFrame(frame)
+          else resolve(offsets)
+        }
+        requestAnimationFrame(frame)
+      })
+    }
+    el.addEventListener('click',click,{capture:true,once:true})
+    return {read:()=>sample,clear:()=>el.removeEventListener('click',click,true)}
+  })
+  try{
+    await once(tab)
+    const offsets=await probe.evaluate(r=>r.read())
+    assert.ok(offsets && Math.max(...offsets)-Math.min(...offsets)<2,JSON.stringify(offsets))
+  }finally{
+    await probe.evaluate(r=>r.clear())
+    await probe.dispose()
+  }
 }
 
 export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
@@ -152,7 +188,7 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
     report('Clothing Shop · 12 more selections, same rows, click and pagination handlers, one detail each. Click to second animation frame median '+median+' ms')
     const tab=(name:string)=>root.locator('#shopCategories .category-tab[title="'+name+'"]')
     for(const name of ['套装','上装','内衣套装']){
-      await once(tab(name))
+      await switchCategory(tab(name))
       const activeTab=root.locator('.category-tab.active[title="'+name+'"]')
       await activeTab.waitFor()
       await settle(p)

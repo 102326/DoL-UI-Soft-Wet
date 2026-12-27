@@ -24,6 +24,24 @@ const source=(fn:Callback)=>Function.prototype.toString.call(fn).replaceAll('\r'
 const foreign='[data-sf-owner],[data-sw-owner],[contenteditable],[aria-disabled=true]'
 const anchor='a.link-internal.macro-link[role=link]:not([data-passage],[onclick],[href])'
 const tools='a,button,select,input,[tabindex],[onclick],[role=button],textarea,summary'
+// Native numberify runs later. Bridge only the already visible shortcut
+// until the game writes the new label. Never change link text or handlers.
+function bridgeNumber(previous:HTMLAnchorElement,next:HTMLAnchorElement,signal:AbortSignal){
+  const prefix=previous.dataset.swnNumber ?? previous.textContent?.match(/^\(\d\)\s+/)?.[0]
+  if(!prefix || !next.textContent || next.childElementCount || /^\(/.test(next.textContent))return
+  next.dataset.swnNumber=prefix
+  const observer=new MutationObserver(clear)
+  const timer=setTimeout(clear,600)
+  function clear(){
+    observer.disconnect()
+    clearTimeout(timer)
+    signal.removeEventListener('abort',clear)
+    delete next.dataset.swnNumber
+  }
+  observer.observe(next,{childList:true,characterData:true,subtree:true})
+  signal.addEventListener('abort',clear,{once:true})
+}
+
 async function digest(text:string){
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
   return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
@@ -146,6 +164,7 @@ export function shopPreview(root:HTMLElement,signal:AbortSignal){
       // Keep the existing hit area and its original delegated click. Give
       // the new native link its usual stop-propagation handler exactly once.
       $(next).on('click',stop)
+      bridgeNumber(v.back,next,signal)
       $(box).empty()
       box.append(next)
       $(v.detail).empty()
