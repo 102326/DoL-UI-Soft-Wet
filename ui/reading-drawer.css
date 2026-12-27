@@ -17,10 +17,24 @@
     }
     & header,& footer {padding:12px clamp(10px,3vw,20px)}
     & header {
-      display:flex;gap:8px;justify-content:space-between;align-items:center;
+      display:flex;flex-wrap:wrap;gap:6px;align-items:center;
       border-bottom:1px solid var(--swn-rule);background:var(--swn-fill-subtle)
     }
     & h2 {font-size:1.18rem;line-height:1.35;margin:0;font-weight:650}
+    & header > div:first-child {flex:1;min-width:0}
+    & header .sw-action {padding-inline:8px}
+    & [data-find][aria-expanded=true] {color:var(--swn-accent);border-color:currentColor}
+    & .history-search:not([hidden]) {
+      flex:1 0 100%;display:flex;align-items:center;gap:5px;min-width:0;
+      & input {
+        flex:1;min-width:0;width:0;min-height:44px;padding:6px 9px;color:inherit;font:inherit;
+        background:var(--swn-control);border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+        &:focus-visible {outline:2px solid var(--swn-accent)}
+      }
+      & output {font-size:.82rem;max-width:26%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    }
+    & mark {background:#ffdb85;color:#281b00;border-radius:2px}
+    @media(max-height:400px){& header small {display:none}}
     & small {color:var(--swn-secondary);font-size:.875rem}
     & footer {border-top:1px solid var(--swn-rule)}
     & .sw-action {

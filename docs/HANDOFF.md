@@ -1,5 +1,7 @@
 # Soft & Wet Next · 当前交接
 
+**2.1.0-alpha.1 本地开发**　[阶段记录](NEXT-2.1.md)含 2.0.0 双组回收对照与回看查找。平板手测副本此后已从 RC.3 升到正式 2.0.0，安装回执见 `artifacts/thalia-05138/v2/G/handtest-final20/handtest-final20.json`，未安装 2.1。下一步优先核对分类返回与输入法避让。下文保留 2.0 发行时记录。
+
 **[2.0.0 发行包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0)**　`dist/candidates/2.0.0-455078b59fe4/` 含主包、五个可选适配和作者用独立引擎。主包与平板手测 RC.3 逐项对照，仅版本字符串和安装说明变化。摘要与验证范围见[当前候选](NEXT-2.md#当前候选)。
 
 **`2.0.0-rc.3` · 服装店专项**　Windows 隔离环境下连续选衣，返回链接不再从 57 缩到 32 像素。切上装和下装时商品区顶部保持在 281 像素，原生分类仍会重建。逐帧记录见 `artifacts/thalia-05138/v2/G/rc2/beforeflash-*.json` 和 `rc3/fix1-*.json`。主包摘要前缀 `39536dbd`，久诚在平板复看后确认服装店未见异常。

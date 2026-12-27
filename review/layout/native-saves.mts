@@ -211,6 +211,17 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     const panel=p.getByRole('dialog',{name:'阅读回看'})
     await panel.waitFor()
     assert.ok(await panel.locator('article').count()>0)
+    const word=await panel.locator('article > div').first().evaluate(body=>{
+      const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT)
+      for(let n=walker.nextNode();n;n=walker.nextNode()){
+        const word=n.textContent?.match(/[\u4e00-\u9fff]{2,5}/)?.[0]
+        if(word)return word
+      }
+    })
+    assert.ok(word,'Expected searchable prose in the disposable session')
+    await panel.getByRole('button',{name:'查找',exact:true}).tap()
+    await panel.getByRole('searchbox').fill(word)
+    assert.equal(await panel.locator('article mark').first().textContent(),word)
     await p.evaluate(async()=>{
       const idb=Reflect.get(window,'idb')
       const rows=await idb.getSaveDetails()
@@ -222,7 +233,7 @@ export async function checkSessionSignals(p:Page,report:(s:string)=>void){
     await panel.waitFor({state:'hidden'})
     assert.equal(await p.locator('[data-swn-immersive],[data-swn-quiet],.reader-tools').count(),0)
     assert.equal(await inspectHistory(p),0)
-    report('UI and IDB loads replace active history before passage init, clear the drawer and release the scroll lock')
+    report('UI and IDB loads clear history including an active search, close the drawer and release the scroll lock')
   }finally{
     await events.evaluate(e=>e.stop())
     await events.dispose()
