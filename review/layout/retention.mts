@@ -12,10 +12,32 @@ export async function checkRetention(p:Page,active:boolean,report:(s:string)=>vo
   const panel=p.locator('#customOverlayContainer:not(.hidden) #customOverlay')
   const rail=p.locator('#overlayButtons button')
   const home=p.locator('#passage-bedroom:not(.passage-out)')
+  // Keep the probe outside the game state. A Playwright element handle
+  // would itself pin the very subtree we are trying to measure.
+  const visits=await p.evaluateHandle(()=>{
+    const refs:{links:WeakRef<Element>,pane?:WeakRef<Element>}[]=[]
+    return {
+      capture(){
+        const page=document.querySelector('#passage-wardrobe:not(.passage-out)')
+        const links=page?.querySelector('#wardrobeLinks')
+        const pane=page?.querySelector('[data-swn-inventory]')
+        if(!links)throw Error('Missing current wardrobe')
+        refs.push({links:new WeakRef(links),pane:pane?new WeakRef(pane):undefined})
+        return !!pane
+      },
+      sample(){
+        const retained=(key:'links'|'pane')=>refs.flatMap((v,i)=>{
+          const el=v[key]?.deref()
+          return el?[{visit:i+1,connected:el.isConnected}]:[]
+        })
+        return {visits:refs.length,links:retained('links'),pane:retained('pane')}
+      }
+    }
+  })
   const probe=await metrics(p)
   const collect=async(tag:string)=>{
     const sample=await probe.sample()
-    report('Retention '+tag+' '+JSON.stringify(sample))
+    report('Retention '+tag+' '+JSON.stringify({...sample,wardrobe:await visits.evaluate(v=>v.sample())}))
     return sample
   }
   const social=async()=>{
@@ -51,6 +73,8 @@ export async function checkRetention(p:Page,active:boolean,report:(s:string)=>vo
       await once(mirror.locator('a[data-passage=Bedroom]:visible').filter({hasText:/^\s*(?:\(\d+\)\s*)?离开\s*$/}))
       await once(home.locator('a[data-passage=Wardrobe]'))
       await p.locator('#wardrobeLinks').waitFor()
+      if(active)await p.locator('[data-swn-inventory]').waitFor()
+      assert.equal(await visits.evaluate(v=>v.capture()),active)
       await once(p.locator('#passage-wardrobe a[data-passage=Bedroom]:visible'))
       await home.waitFor()
       await p.waitForTimeout(350)
@@ -94,7 +118,10 @@ export async function checkRetention(p:Page,active:boolean,report:(s:string)=>vo
     // as retained listeners in the paired measurements.
     await p.waitForTimeout(1200)
     await collect('settled')
+    const retired=await visits.evaluate(v=>v.sample())
+    assert.equal(retired.visits,20)
+    if(retired.pane.length)report('OPEN: wardrobe panels still reachable after load and GC. Inspect retaining paths before attribution.')
     if(after.some(s=>s.errors))report('OPEN: Social renders an error after load. Compare the matching control before attribution.')
     await shoppingCentre('after load')
-  }finally{await probe.close()}
+  }finally{await Promise.all([visits.dispose(),probe.close()])}
 }
