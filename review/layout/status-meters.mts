@@ -109,20 +109,56 @@ export async function checkMeterPaint(p:Page){
   for(const n of fills)assert.ok(contrastRatio(n.fill,tracks[0]!.fill)>=3,n.fill+' on '+tracks[0]!.fill)
 }
 
+// Compare the painted centre of the rail, not just the declared background.
+// Two zeroes have different native markup. In compact mode a true 1% fill
+// can be less than one CSS pixel wide.
+async function checkLowReadings(p:Page){
+  const sample=await p.locator(root).evaluate(group=>{
+    const read=(id:string)=>{
+      const track=group.querySelector('#'+id+'caption > :is(.meter,.rightMeter)')!
+      const box=track.getBoundingClientRect()
+      if(box.y<0||box.bottom>innerHeight)throw Error('Reading outside the viewport: '+id)
+      const fill=track.firstElementChild
+      return {width:box.width,amount:fill?.getBoundingClientRect().width??null,
+        x:Math.round(box.x),y:Math.floor(box.y+box.height/2)}
+    }
+    return ['pain','tiredness','arousal','stress'].map(read)
+  })
+  const [zero,empty,low,small]=sample
+  assert.equal(zero!.amount,0)
+  assert.equal(empty!.amount,null)
+  for(const [r,part] of [[low!,.01],[small!,.03]] as const){
+    assert.ok(r.amount!==null&&Math.abs(r.amount-r.width*part)<.03,JSON.stringify(r))
+  }
+  const png=await p.screenshot({scale:'css'})
+  const rows=await p.evaluate(async({png,sample})=>{
+    const image=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'}))
+    const ctx=new OffscreenCanvas(image.width,image.height).getContext('2d',{willReadFrequently:true})!
+    try{ctx.drawImage(image,0,0)}finally{image.close()}
+    const pixel=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data,c=>c.toString(16).padStart(2,'0')).join('')
+    return sample.map(({x,y,width})=>({start:pixel(x,y),middle:pixel(x+Math.floor(width/2),y)}))
+  },{png:png.toString('base64'),sample})
+  assert.equal(rows[0]!.middle,rows[1]!.middle)
+  assert.equal(rows[2]!.middle,rows[3]!.middle)
+  assert.notEqual(rows[0]!.middle,rows[2]!.middle)
+  for(const r of rows.slice(2))assert.ok(contrastRatio(r.start,r.middle)>=3,JSON.stringify(rows))
+}
+
 // At the end of --appearance only, let the game draw both caption types
 // from disposable progress. These values are never saved.
 export async function checkMeterVariants(p:Page){
   const group=p.locator(root)
   await p.setViewportSize({width:1280,height:800})
-  async function render(show:boolean){
-    await p.evaluate(show=>{
+  async function render(show:boolean,tiny=false){
+    await p.evaluate(({show,tiny})=>{
       const game=Reflect.get(window,'SugarCube')
       const values=game.State.variables
-      Object.assign(values,{pain:125,stress:9900,tiredness:1240,arousal:9900,trauma:2500,control:700})
+      Object.assign(values,tiny?{pain:0,stress:300,tiredness:0,arousal:100}
+        :{pain:125,stress:9900,tiredness:1240,arousal:9900,trauma:2500,control:700})
       values.options.showCaptionText=show
       game.Engine.play('Bedroom')
-    },show)
-    await group.locator('#paincaption > '+(show?'.meter':'.rightMeter')+' > .redbar').waitFor({state:'attached'})
+    },{show,tiny})
+    await group.locator('#paincaption > '+(show?'.meter':'.rightMeter')+' > '+(tiny?'.greenbar':'.redbar')).waitFor({state:'attached'})
     if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').click()
     await group.scrollIntoViewIfNeeded()
     assert.equal(await group.evaluate(n=>n.scrollWidth>n.clientWidth+1),false)
@@ -145,4 +181,9 @@ export async function checkMeterVariants(p:Page){
   assert.equal(small.length,10)
   assert.ok(small[1]!.x>small[0]!.x+small[0]!.width&&Math.abs(small[1]!.y-small[0]!.y)<1)
   assert.ok(small.every(n=>n.width>=36&&Math.abs(n.height-5)<.5))
+  for(const descriptions of [true,false]){
+    await render(descriptions,true)
+    await checkLowReadings(p)
+  }
+  console.log('PASS two native empty states, 1% and 3% fill lengths and pixels with and without descriptions')
 }

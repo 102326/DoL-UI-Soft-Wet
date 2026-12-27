@@ -9,7 +9,7 @@
     & :is(.green,.greenbar) {--swn-meter-tone:#67cc98}
     & :is(.teal,.tealbar) {--swn-meter-tone:#53caca}
     & :is(.lblue,.lbluebar) {--swn-meter-tone:#69c4ed}
-    & :is(.blue,.bluebar) {--swn-meter-tone:#829fff}
+    & :is(.blue,.bluebar) {--swn-meter-tone:#98b3ff}
     & :is(.purple,.purplebar) {--swn-meter-tone:#c898ef}
     & :is(.pink,.pinkbar) {--swn-meter-tone:#fc86b6}
     & :is(.red,.redbar) {--swn-meter-tone:#ff8475}
@@ -44,14 +44,22 @@
         color:color-mix(in srgb,var(--swn-meter-tone) 62%,var(--swn-text));
       }
       & > :is(.meter,.rightMeter) {
-        width:auto;height:5px;margin:0;border-radius:5px;
-        background:color-mix(in srgb,var(--swn-secondary) 17%,var(--swn-raised));
+        --swn-track:color-mix(in srgb,var(--swn-secondary) 17%,var(--swn-raised));
+        width:auto;height:5px;margin:0;border-radius:2px;
+        background:var(--swn-track);
         box-shadow:inset 0 1px 2px #0003;
-        & > div[class$=bar] {height:100%;border-radius:inherit}
+        /* A 1% fill in compact mode is less than a pixel. Hollow out the
+           game's two empty forms instead of inventing a minimum value.
+           The first form can contain whitespace, so :empty won't work. */
+        &:not(:has(> *)), &:has(> div[class$=bar]:only-child:is([style^="width:0%"],[style^="width: 0%"])) {
+          box-shadow:inset 0 0 0 1px var(--swn-track),inset 0 0 0 3px var(--swn-well);
+        }
+        & > div[class$=bar] {height:100%;border-radius:1px}
         & > :is(.greenbar,.tealbar,.lbluebar,.bluebar,.purplebar,.pinkbar,.redbar) {background-color:var(--swn-meter-tone)}
+        & > div[class$=bar]:only-child {box-shadow:inset 1px 0 #fff4}
         & > div[class$=bar] + div[class$=bar] {
-          box-shadow:inset -2px 0 var(--swn-well);
-          background-image:repeating-linear-gradient(120deg,#0003 0 2px,transparent 2px 5px);
+          box-shadow:inset -1px 0 var(--swn-well);
+          background-image:repeating-linear-gradient(120deg,#0006 0 2px,transparent 2px 5px);
         }
       }
       &:has(> .rightMeterText) {
