@@ -1,5 +1,7 @@
 # Soft & Wet Next · 当前交接
 
+[2.2 准备稿](PLAN-2.2.md)已分方向整理衣柜切换数据。下一步在 2.1.0 上量出上装切换各段耗时。离线样稿只验证布局，正式版仍为 2.1.0。
+
 ## [2.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0)
 
 [安装与回退](TEST_UI.md) · [中英文发行说明](RELEASE-2.1.md) · [正式包复验](NEXT-2.1.md#正式包复验) · [复验命令](LOADER.md#二代视觉与内存复验)
