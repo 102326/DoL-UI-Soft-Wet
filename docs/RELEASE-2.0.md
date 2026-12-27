@@ -2,7 +2,7 @@
 
 [English](#english) · [使用说明](TEST_UI.md)
 
-**只装主界面，下载 `SoftWetNext-2.0.0.mod.zip` 即可。** 实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
+**只装主界面，下载 [SoftWetNext-2.0.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetNext-2.0.0.mod.zip) 即可。** 实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
 
 ## 更新
 
@@ -21,11 +21,13 @@
 
 | 已启用的目标 | 可选兼容包 |
 | --- | --- |
-| ModHub | `SoftWetCompat-ModHub-0.1.4.mod.zip` |
-| MapleBirch | `SoftWetCompat-MapleBirch-0.1.2.mod.zip` |
-| DOL-NPC-Avatars-Mod | `SoftWetCompat-NPCAvatars-0.1.0.mod.zip` |
-| Cheat Extended | `SoftWetCompat-CheatExtended-0.1.1.mod.zip` |
-| Deadwood-Reblooms | `SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip` |
+| ModHub | [SoftWetCompat-ModHub-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-ModHub-0.1.4.mod.zip) |
+| MapleBirch | [SoftWetCompat-MapleBirch-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-MapleBirch-0.1.2.mod.zip) |
+| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-NPCAvatars-0.1.0.mod.zip) |
+| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-CheatExtended-0.1.1.mod.zip) |
+| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip) |
+
+[下载校验清单](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SHA256SUMS.txt) · [独立 Stone Free 0.1.7](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/StoneFreeNext-0.1.7.mod.zip) 仅供需要单独框架的工具使用。GitHub 自动生成的 Source code 无需导入游戏。
 
 ## 必要注意事项
 
@@ -35,7 +37,7 @@
 
 ## English
 
-**For the interface alone, install `SoftWetNext-2.0.0.mod.zip`.** We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
+**For the interface alone, install [SoftWetNext-2.0.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetNext-2.0.0.mod.zip).** We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
 
 ### What's new
 

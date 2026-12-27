@@ -1,31 +1,37 @@
-# Stone Free 与 Soft & Wet Next
+# Soft & Wet Next 2.0.0
 
-> 本分支用于 2.0 本地开发。[当前进度与验证](docs/NEXT-2.md) · [2.0 隔离试用](docs/TEST_UI.md) · [可选包和摘要](docs/NEXT-2.md#本地组合核对) · [一页兼容契约](docs/COMPAT-CONTRACT.md)。下方 1.0.0 正式版说明只对应发布标签。2.0 的第三方增强可按需独立安装。
+[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetNext-2.0.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0) · [安装、升级与回退](docs/TEST_UI.md) · [English](docs/RELEASE-2.0.md#english)
 
-**Soft & Wet** 给 DoL 提供深色阅读界面、侧栏、贴边工具柄和界面设置。**Stone Free** 是它内置的界面引擎，也可以单独使用。作者能给原版加一个窗口，或提供自己的整套主界面。
+**只用界面，装主包就够了。** 内置 Stone Free 和天气资源。已在中文 Thalia 0.5.13.8 上实载验证，同系 0.5.13.x 补丁通过页面结构检查后可用。0.5.12.x 请继续使用[一代 5.0.0](https://github.com/102326/DoL-Game-UI/releases)。
 
-[从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
+## 2.0 有哪些变化
 
-## 2.0.0 本地发版准备
+- **阅读**　调节列宽、字体与选项对齐，进入沉浸模式，回看最近 24 页正文。侧边工具柄和可选底栏共用快捷项。回看仅在本次游戏中保留。
+- **换装和购物**　跨部位搜索衣物，固定两件对比。连续查看商品时货架留在原位，切分类不再上下滑动。购买和换装仍由游戏执行。
+- **常用操作**　覆盖存档前对比摘要，在厨房查看配方，新手初战可直接跳到本轮动作。衣柜、商店、存档和战斗可切回原版。
+- **窗边天气**　在「界面设置 → 界面外观」打开 Acrylic 玻璃，选择静态或轻动态。雨、雪、雾与凝水默认关闭。
 
-[中英文更新说明](docs/RELEASE-2.0.md) · [English quick start](docs/TEST_UI.md#quick-start) · [实载与回退](docs/NEXT-2.md#当前候选)
+## 安装与可选兼容包
 
-- [主包与操作说明](docs/TEST_UI.md)包含阅读、设置、衣柜、存档、服装店、厨房、战斗和快捷工具。单装可用，已内置 Stone Free。
-- [天气氛围](weather/README.md)从 alpha.17 起随主包安装。先停用旧版 SoftWetWeather 并重载。在「界面设置 → 界面外观」的 Acrylic 玻璃下方选静态或轻动态。默认关闭。雨、雪、雾和凝水只沿玻璃窗边缘显示，角色侧栏更淡。
-- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。从 1.0 升级且希望保留原有增强时，按[版本表](docs/RELEASE-2.0.md#安装和升级)选择对应的兼容包。保留 ModHub，当前配套的 ModHub 适配为 0.1.4。
+先备份存档和旧包。停用旧版 StoneFreeHost、DoLGameUI 和单独的 SoftWetWeather，导入 [SoftWetNext-2.0.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetNext-2.0.0.mod.zip)，每个技术名只启用一份。重载后从侧栏打开「界面设置」。
 
-## Soft & Wet Next 1.0.0
+**从 1.0 升级**，原来内置的五项第三方界面增强已拆为独立包。保留原 Mod，按需安装对应的增强包。未安装增强包时沿用目标 Mod 自己的界面。没有公共前置包。
 
-**以 [Thalia 0.5.13.8](https://github.com/MaplebirchLeaf/DoL-Thalia/releases/tag/v0.5.13.8-20261211) 为实载验证基线，兼容同结构的 0.5.13.x 补丁。0.5.12.x 请继续使用一代 Soft & Wet 5.0.0。**
+| 已启用的目标 | 可选兼容包 |
+| --- | --- |
+| ModHub | [SoftWetCompat-ModHub-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-ModHub-0.1.4.mod.zip) |
+| MapleBirch | [SoftWetCompat-MapleBirch-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-MapleBirch-0.1.2.mod.zip) |
+| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-NPCAvatars-0.1.0.mod.zip) |
+| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-CheatExtended-0.1.1.mod.zip) |
+| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip) |
 
-实测使用中文整合包（20261211）和内置 ModLoader 2.102.0。侧栏或正文结构不匹配时保留原版界面。安装前备份进度，停用一代 StoneFreeHost 和 DoLGameUI。
+[SHA-256 校验清单](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SHA256SUMS.txt) · [已知问题](docs/RELEASE-2.0.md#必要注意事项) · [1.0.0 历史版本](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v1.0.0)
 
-- **使用 Soft & Wet**　只导入 `SoftWetNext-1.0.0.mod.zip`，已内置 Stone Free。重载后从侧栏或贴边工具柄打开「界面设置」。选墨线、松影或暮砂，再单独调强调色和玻璃。可在「阅读排版」里试用本机的 TTF 字体。[安装、升级与卸载](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md)
-- **只加工具或另一套界面**　先装 `StoneFreeNext-0.1.7.mod.zip`，再装旅行笔记或纸页阅读。已有 SoftWetNext 时，这两个示例也可以直接装在它后面。若保留独立框架，请将它排在 UI 和工具之前。早期测试包同样标为 0.1.7，请同步换成本次配套包。[扩展组合](docs/TEST_PAIR.md)
-- **混装**　整合包自带 MapleBirch 5.6.7 和枯木逢春 3.1.6。另装 ModHub、独立社交头像或 Cheat Extended 时，沿用各自入口和业务逻辑。[五项兼容与限制](docs/COMPATIBILITY.md)
-- **切换主界面**　多套界面首次并存时先显示原版。从「选择主界面」保存选择，保留游戏进度后重载。
+**English** · [Download the main ZIP](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/SoftWetNext-2.0.0.mod.zip) for the interface, weather and Stone Free. Upgrading from 1.0? Keep your existing mods and add the matching optional UI packages from the table above. [Installation and known issues](docs/RELEASE-2.0.md#english).
 
-用 `SHA256SUMS.txt` 核对下载的 ZIP。参见 [Windows 与 Android 验证范围及完整摘要](docs/LOADER.md#核对-100-正式包) · [English quick start](https://github.com/102326/DoL-UI-Soft-Wet/blob/v1.0.0/docs/TEST_UI.md#quick-start)
+## 扩展开发
+
+如只开发工具或另一套界面，可使用[独立 Stone Free 0.1.7](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.0.0/StoneFreeNext-0.1.7.mod.zip)。已安装主包时通常无需重复安装。参见[作者指南](docs/AUTHORS.md)、[扩展组合](docs/TEST_PAIR.md)、[一页兼容契约](docs/COMPAT-CONTRACT.md)和[验证范围](docs/NEXT-2.md)。
 
 ## 离线工作台
 
