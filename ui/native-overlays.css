@@ -222,6 +222,7 @@ html:has(#passages[data-sw-next][data-swn-window] > dialog#customOverlayContaine
     }
     & button {
       flex:none;margin:0;padding-inline:10px;white-space:nowrap;
+      @media (max-width:380px) {padding-inline:3px}
       &:focus-visible {outline-offset:-3px}
     }
   }

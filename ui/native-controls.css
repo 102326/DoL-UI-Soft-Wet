@@ -306,6 +306,18 @@
       line-height:1.5;padding-block:10px;overflow-wrap:anywhere;cursor:pointer;
     }
     & label:has(> input:disabled) {cursor:default;opacity:.65}
+    /* Only the game's own help trigger and labelled inputs. Leave the
+       nested explanation and warning colours to the native tooltip. */
+    &:is(#settingsDiv *) {
+      & > span.gold + mouse.tooltip.linkBlue:has(> span) {
+        display:inline-block;box-sizing:border-box;min-width:44px;min-height:44px;
+        padding-block:max(0px,22px - .75em);line-height:1.5;text-align:center;
+        vertical-align:middle;color:var(--swn-accent);
+      }
+      & > label:has(> input:is(.macro-checkbox,.macro-radiobutton,.macro-radiovar)) > mouse.tooltip.linkBlue {
+        color:var(--swn-accent);
+      }
+    }
     & :is(label,label > mouse.tooltip) > :is(input.macro-checkbox,input.macro-radiobutton,input.macro-radiovar,input[type=radio][name=theme]) {
       box-sizing:border-box;margin:0 6px 0 0;width:18px;height:18px;vertical-align:-.16em;
       accent-color:var(--swn-accent);color-scheme:dark;cursor:inherit;

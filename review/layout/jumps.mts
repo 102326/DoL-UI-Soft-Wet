@@ -37,6 +37,18 @@ export async function checkJumps(p:Page,report:(s:string)=>void){
           await p.setViewportSize({width,height:small?700:800})
           await settle(p)
           const initial=await p.evaluate(()=>window.scrollY)
+          if(small && kind==='journal'){
+            const fits=await strip.evaluate(header=>{
+              const row=header.querySelector('div')!
+              const end=row.getBoundingClientRect().right
+              return [...row.querySelectorAll('button')].slice(0,2).every(button=>{
+                const r=button.getBoundingClientRect()
+                return r.width>=44 && r.height>=44 && r.right<=end+1 &&
+                  button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+              })
+            })
+            assert.ok(fits,'The first two journal jumps should fit beside the fixed return button')
+          }
           await jump.tap()
           if(!small)await p.waitForFunction(r=>{
             const area=r.node.closest('#customOverlayContent')!

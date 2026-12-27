@@ -233,6 +233,7 @@ dialog.settings {
     & .sample {
       min-height:68px;flex-direction:row;align-items:center;padding:8px 14px;gap:7px;
       & .compact {display:flex;flex-direction:column;flex:1;min-width:0;gap:var(--sample-gap)}
+      & .compact span,& button {text-wrap:balance}
       & button {border:1px solid var(--swn-stroke);background:var(--swn-control);border-radius:var(--swn-control-radius);max-width:38%;width:max-content;padding:5px 9px;min-height:44px;margin:auto 0;text-align:center;overflow-wrap:anywhere}
     }
     & footer {

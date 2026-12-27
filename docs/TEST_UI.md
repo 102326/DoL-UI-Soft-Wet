@@ -1,12 +1,12 @@
-# Soft & Wet Next 2.0.0-alpha.26
+# Soft & Wet Next 2.0.0-rc.1
 
-本地开发包，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
+本地候选版，验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。仅用于隔离副本，保留可回退的正式包和备份。
 
 ## 安装与首次使用
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-alpha.26.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.0.0-rc.1.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -62,7 +62,7 @@
 | Cheat Extended 作弊拓展 | `CheatExtended` | 另装 |
 | Deadwood-Reblooms 枯木逢春 | `DeadwoodReblooms` | 整合包预装 |
 
-以游戏中实际启用的目标为准。想恢复某个 Mod 原有的界面，只要停用对应的兼容包并重载。当前中文整合包里，作弊拓展 rebuild.30 有 7 处上游补丁未匹配。相应玩法仍需单独核实。
+以游戏中实际启用的目标为准。想恢复某个 Mod 原有的界面，只要停用对应的兼容包并重载。当前中文整合包里，作弊拓展 rebuild.30 有 7 处上游补丁未匹配。相应玩法仍需单独核实。另有测试档在读档后打开社交时出现 `relation-box` 报错。在未安装 Next 的相同环境也能复现。如遇到该问题，请记录读档前后所在地点、游戏版本和模组列表。
 
 **天气氛围**　打开「界面设置」→「界面外观」，在「Acrylic 玻璃」下方选择关闭、静态或轻动态，调节边缘强度并保存。首次使用默认关闭。曾用独立天气包的玩家可沿用本机有效设置。关掉玻璃会暂停天气，保留档位和强度。系统开启减少动态时只显示静态。
 
@@ -74,7 +74,7 @@
 
 先保存游戏，备份配置和上一版的包。在本次验证的 ModLoader 2.102.0 中，用原生管理器导入同名新版即可原位更新。确认每个名称只有一份，再重载并核对顺序、字号和工具柄位置。无需移除 ModHub 或清空站点数据。此路径适用于二代单包，不会导入一代偏好。
 
-从 alpha.21 升级时，已使用下列增强的玩家可一起换上 ModHub 0.1.4、MapleBirch 0.1.2、CheatExtended 0.1.1、DeadwoodReblooms 0.1.1。这些是兼容包的版本号。头像兼容包仍为 0.1.0。保留目标 Mod 和已有存档。
+从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.1。这些版本号指兼容包。保留原先的目标 Mod 和存档。
 
 要回到 1.0，先停用 2.0 的独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
@@ -103,9 +103,9 @@
 
 ## Quick start
 
-Local development build for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
+Local release candidate for isolated testing on Thalia Chinese 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-alpha.26.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.0.0-rc.1.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 
@@ -115,7 +115,7 @@ In the wardrobe, open 整理与扩展 for the game's own actions and extensions.
 
 For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. The effect follows the current weather. Rain trails, drifting snow, mist and condensation appear only on glass window edges and the expanded character sidebar. Text stays clear.
 
-Keep your previous ZIP. Before rolling back to 1.0, disable all SoftWetCompat packages. Replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface.
+Keep your previous ZIP. Before rolling back to 1.0, disable all SoftWetCompat packages. Replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface. We also reproduced a `relation-box` error in Social after loading a test save with and without Next. Please include the location, game version and enabled mods when reporting it.
 
 Reorder or hide shortcuts in 界面设置 → 快捷工具. The optional bottom bar (底栏) shows the first three available actions and 更多 (More). Both layouts share one order. To restore a hidden bar, turn 显示底栏 back on from the sidebar and save.
 
