@@ -10,6 +10,7 @@ import {enterReader} from './immersion.mts'
 import {material,checkGlass} from './glass-edges.mts'
 import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
 import {selectHint,interruptHint} from './shop-hints.mts'
+import {socialCheckpoint} from './social-health.mts'
 
 type Cycle=Awaited<ReturnType<typeof saveCycle>>
 type Report=(s:string)=>void
@@ -304,6 +305,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
       }
       const phases=['save','shop','wardrobe','social','journal','settings','history','weather','modules','fight','load']
       const counts=await cycle.stats()
+      let socialErrors=0
       await clean()
       await checkpoint(0)
       for(let i=1;i<=rounds;i++){
@@ -320,9 +322,11 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
           await wardrobe(p)
           await leaveWardrobe(p)
         })
-        for(const kind of ['social','journal'] as const){
-          await phase(kind,()=>exerciseOverlay(p,kind,'rail',undefined,once))
-        }
+        const inspect=await socialCheckpoint(p)
+        await phase('social',()=>exerciseOverlay(p,'social','rail',async()=>{
+          socialErrors+=(await inspect()).errors
+        },once))
+        await phase('journal',()=>exerciseOverlay(p,'journal','rail',undefined,once))
         await phase('settings',async()=>{
           const entry=p.locator('#sw-next-settings')
           await once(entry)
@@ -348,6 +352,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
       }
       const comparison=Object.fromEntries(phases.map(k=>[k,[median(times[k]!.slice(0,5)),median(times[k]!.slice(-5))]]))
       report('First/last medians (ms) '+JSON.stringify(comparison))
+      if(socialErrors)report('OPEN: Social / relation-box · setup.loveAlias[T.npcData.nam] is not a function in '+socialErrors+'/'+rounds+' cycles')
       // A small fluctuation in a shared WebView is possible. Continuous
       // growth at every post-load checkpoint was the retained-widget bug.
       if(rounds===20){
