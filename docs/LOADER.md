@@ -40,7 +40,10 @@ npm run test:loader -- --isolated-adult-test --stability
 
 **回退核验**　将 `DOL_NEXT_UPGRADE_FROM` 指向已发布的 1.0.0 主包，先核对[正式包摘要](#核对-100-正式包)。运行 `npm run test:loader -- --isolated-adult-test --rollback`，验证 1.0 → 2.0 → 1.0 → 2.0。中途停用新增适配，保留目标 Mod。核对设置、工具柄和天气，再用 `python review/candidate.py $env:DOL_NEXT_COMPAT_DIR --report dist/loader-2.0.0-rc.2-stability-f6659c9a.json` 比对 RC 的 20 轮报告、七份 ZIP 与运行脚本。
 
-平板实测另用独立测试应用和受限的 WebView 触摸驱动。以上桌面命令不会操作设备。[alpha.22 实测记录](NEXT-2.md#视觉复查)列出同脚本包、最终包和手测的区别。
+平板实测另用独立测试应用和受限的 [WebView 触摸驱动](../review/layout/webview.mts)。以上桌面命令不会操作设备。参见 [RC 2 双端记录](NEXT-2.md#当前候选)和 [alpha.22 历史对照](NEXT-2.md#视觉复查)。
+
+- `--shortcuts` 和两条 `--retention` 路径从镜子返回时，只点当前页中可见、通往卧室、文字为「离开」的链接。忽略游戏可选的编号。随机出现的「不去触碰倒影」也可能通往卧室，不能单凭目标页确定动作。
+- 在 Android WebView 模拟较窄的视口时，直接带裁切参数截屏可能重设视口。先确认测试应用仍在前台，再读取整个 WebView 的物理像素，按设备像素比对齐裁切范围。截取前后的视口与缩放必须一致。只在测量期间暂时隐藏待测文字或版本标签，采样后恢复。
 
 ## 核对 1.0.0 正式包
 

@@ -30,7 +30,7 @@
 ## 必要注意事项
 
 - 读档、新开局或刷新会清空回看。存档卡片的只读锁只管本次会话中的卡片操作，仍要备份。购买、换装和存取由游戏执行，切回原版不会撤销已经完成的操作。
-- 在上述整合包中，有测试档读档后打开社交会出现 `relation-box` 错误。未装 Next 时也能复现。反复打开社交和衣柜仍可能增加日志或回调。Cheat Extended rebuild.30 有七处补丁未命中。
+- 在这版 Thalia 上，有测试档读档后在购物中心上层打开社交会出现 `relation-box` 错误。只保留整合包的 36 个预装项也能复现。反复打开社交可能累积错误日志，反复进衣柜可能累积点击回调。另装 Cheat Extended rebuild.30 时，有七处补丁未命中。
 - 反馈时请附游戏和 UI 版本、平台、已启用的模组，以及问题发生前的操作。若涉及存档，注明读档前后的位置即可。
 
 ## English
@@ -53,4 +53,4 @@ Weather and Stone Free are included. Disable any old SoftWetWeather ZIP. Only to
 
 Loading a save, starting over or refreshing clears reading history. The read-only switch covers the save cards in this session. It cannot protect other save paths or undo a transaction.
 
-On this Thalia build, opening Social after loading a test save can trigger a `relation-box` error even without Next. Repeated visits to Social and the wardrobe can accumulate log entries or callbacks. Seven patches from Cheat Extended rebuild.30 did not apply. Please include the game and UI versions, platform, enabled mods and reproduction steps in reports.
+On this Thalia build, opening Social on the upper floor of the shopping centre after loading a test save can trigger a `relation-box` error. We reproduced it with only the 36 bundled mods. Repeated visits to Social can add error logs. Reopening the wardrobe can add click handlers. With Cheat Extended rebuild.30 installed, seven of its patches did not apply. Please include the game and UI versions, platform, enabled mods and reproduction steps in reports.
