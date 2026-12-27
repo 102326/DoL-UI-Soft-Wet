@@ -6,11 +6,13 @@
 
 [从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
 
-## 2.0 本地开发包
+## 2.0.0-rc.1 本地候选
 
-- [主包与操作说明](docs/TEST_UI.md)包含阅读、设置、衣柜、存档、商店、战斗和快捷工具。单装可用，已内置 Stone Free。
+[中英文更新说明](docs/RELEASE-2.0.md) · [English quick start](docs/TEST_UI.md#quick-start) · [实载与回退](docs/NEXT-2.md#当前候选)
+
+- [主包与操作说明](docs/TEST_UI.md)包含阅读、设置、衣柜、存档、服装店、厨房、战斗和快捷工具。单装可用，已内置 Stone Free。
 - [天气氛围](weather/README.md)从 alpha.17 起随主包安装。先停用旧版 SoftWetWeather 并重载。在「界面设置 → 界面外观」的 Acrylic 玻璃下方选静态或轻动态。默认关闭。雨、雪、雾和凝水只沿玻璃窗边缘显示，角色侧栏更淡。
-- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。使用 ModHub 时，请同步更新到适配包 0.1.3，修复管理窗和启动日志顶栏的版本字穿透。[本地候选与验证](docs/NEXT-2.md#当前候选)
+- 第三方 Mod 由玩家另行安装。五个增强包在独立 Compat 仓各自构建，按需选择。从 1.0 升级且希望保留原有增强时，按[版本表](docs/RELEASE-2.0.md#安装和升级)选择对应的兼容包。保留 ModHub，当前配套的 ModHub 适配为 0.1.4。
 
 ## Soft & Wet Next 1.0.0
 
