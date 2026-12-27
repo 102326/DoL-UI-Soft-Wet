@@ -15,10 +15,32 @@ export async function appearance(p:Page){
   return panel
 }
 
+async function openWeather(p:Page){
+  if(await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
+  return appearance(p)
+}
+
+async function finishWeather(p:Page,button:'保存'|'取消'){
+  const panel=p.locator('dialog.settings[open]')
+  await panel.getByRole('button',{name:button,exact:true}).tap()
+  await panel.waitFor({state:'hidden'})
+  await settle(p)
+  if(await p.locator('[data-swn-shade]').count())await p.locator('#ui-bar-toggle').tap()
+}
+
+async function savedOffStrength(p:Page){
+  const panel=await openWeather(p)
+  const group=panel.getByRole('radiogroup',{name:'天气氛围'})
+  assert.ok(await group.getByRole('radio',{name:'关闭',exact:true}).isChecked())
+  const slider=panel.getByRole('slider',{name:'边缘强度'})
+  assert.ok(await slider.isDisabled())
+  const value=Number(await slider.inputValue())
+  await finishWeather(p,'取消')
+  return value
+}
+
 export async function weatherSettings(p:Page,mode:'关闭'|'静态'|'轻动态',strength=60){
-  const toggle=p.locator('#ui-bar-toggle')
-  if(await p.locator('#ui-bar.stowed').count())await toggle.tap()
-  const panel=await appearance(p)
+  const panel=await openWeather(p)
   const group=panel.getByRole('radiogroup',{name:'天气氛围'})
   const radio=group.getByRole('radio',{name:mode,exact:true})
   if(!await radio.isChecked())await radio.tap()
@@ -26,10 +48,7 @@ export async function weatherSettings(p:Page,mode:'关闭'|'静态'|'轻动态',
   const input=panel.getByRole('slider',{name:'边缘强度'})
   if(mode!=='关闭')await input.fill(String(strength))
   else assert.ok(await input.isDisabled())
-  await panel.getByRole('button',{name:'保存',exact:true}).tap()
-  await panel.waitFor({state:'hidden'})
-  await settle(p)
-  if(await p.locator('[data-swn-shade]').count())await toggle.tap()
+  await finishWeather(p,'保存')
 }
 
 export async function weatherAnimations(p:Page){
@@ -79,7 +98,7 @@ export async function simulateWeather(p:Page,name:string,temp:number,fog:number)
 }
 
 export async function checkWeatherOpening(p:Page,report:(line:string)=>void){
-  await weatherSettings(p,'静态')
+  await weatherSettings(p,'静态',await savedOffStrength(p))
   for(const [name,next] of [['Start','Start2'],['Start2','Orphanage Intro'],['Orphanage Intro','Bedroom']] as const){
     const current=p.locator('#passages > .passage:not(.passage-out)[data-passage="'+name+'"]')
     await current.waitFor()
@@ -125,6 +144,7 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
     assert.equal(await p.locator('.passage:not(.passage-out) .error').count(),0)
   }
   await assertWeatherOff(p)
+  const strength=await savedOffStrength(p)
   const cold=await simulateWeather(p,'heavyPrecipitation',-15,0)
   assert.equal(cold[0],'snow')
   assert.ok(cold[2]>=8)
@@ -298,4 +318,14 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
   report('Outdoor fog, no material in clear weather, immersion, wardrobe, shop or combat. Off removes all weather hooks, styles and animation')
+  // Disabling the effect keeps the last saved intensity. Restore the test
+  // profile only after checking what the player sees when reopening settings.
+  assert.equal(await savedOffStrength(p),45)
+  if(strength!==45){
+    await weatherSettings(p,'静态',strength)
+    await weatherSettings(p,'关闭')
+  }
+  assert.equal(await savedOffStrength(p),strength)
+  await assertWeatherOff(p)
+  report('Off kept the last saved 45% strength. Restored original '+strength+'% through settings')
 }
