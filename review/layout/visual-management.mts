@@ -33,14 +33,47 @@ export async function checkHubTop(p:Page){
     if(boxes.length!==2 || boxes.some(r=>r.width<=0 || r.height<=0 || r.right<=x))throw Error('Expected both version labels')
     return {x,y:0,width:innerWidth-x,height:Math.ceil(Math.max(...boxes.map(r=>r.bottom)))+3}
   })
-  const reference=await p.screenshot({clip})
-  const actual=await p.screenshot({clip})
-  const masked=await p.screenshot({clip,style:'#gameVersionDisplay,#CE-cheatExtended-version{visibility:hidden!important}'})
-  const restored=await p.screenshot({clip})
-  const evidence=JSON.stringify({clip,frames:[reference,actual,masked,restored].map(
-    png=>createHash('sha256').update(png).digest('hex').slice(0,16))})
-  assert.ok(reference.equals(actual)&&actual.equals(restored),'Unstable ModHub header with labels visible '+evidence)
-  assert.ok(actual.equals(masked),'Version text crosses ModHub header at '+evidence)
+  // The strip contains no text inputs. Don't restyle the whole document's
+  // carets during capture. Only the two background labels should change.
+  const take=(style?:string)=>p.screenshot({clip,caret:'initial',style})
+  const reference=await take()
+  const actual=await take()
+  const masked=await take(labels+'{visibility:hidden!important}')
+  const restored=await take()
+  const stable=reference.equals(actual)&&actual.equals(restored)
+  if(stable&&actual.equals(masked))return
+  const frames=[reference,actual,masked,restored]
+  // Keep the byte-for-byte requirement. Report the extent of a mismatch
+  // even when the original screenshots aren't available after the run.
+  const differences=await p.evaluate(async encoded=>{
+    const pixels=async(data:string)=>{
+      const bytes=Uint8Array.from(atob(data),v=>v.charCodeAt(0))
+      const bmp=await createImageBitmap(new Blob([bytes],{type:'image/png'}))
+      try{
+        const ctx=new OffscreenCanvas(bmp.width,bmp.height).getContext('2d')!
+        ctx.drawImage(bmp,0,0)
+        return ctx.getImageData(0,0,bmp.width,bmp.height)
+      }finally{bmp.close()}
+    }
+    const first=await pixels(encoded[0]!)
+    return Promise.all(encoded.slice(1).map(async data=>{
+      const {width,height,data:rgba}=await pixels(data)
+      if(width!==first.width||height!==first.height)return {width,height}
+      let count=0,max=0,left=width,top=height,right=-1,bottom=-1
+      for(let i=0;i<rgba.length;i+=4){
+        let delta=0
+        for(let j=i;j<i+4;j++)delta=Math.max(delta,Math.abs(first.data[j]!-rgba[j]!))
+        if(!delta)continue
+        const x=i/4%width,y=Math.floor(i/4/width)
+        count++;max=Math.max(max,delta)
+        left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y)
+      }
+      return {count,max,box:count?[left,top,right,bottom]:null}
+    }))
+  },frames.map(f=>f.toString('base64'))).catch(()=>null)
+  const hashes=frames.map(png=>createHash('sha256').update(png).digest('hex').slice(0,16))
+  assert.fail((stable?'Version text crosses ModHub header at ':'Unstable ModHub header with labels visible ')+
+    JSON.stringify({clip,frames:hashes,differences}))
 }
 
 // In the pinned mixed profile a fresh title can present ModHub's native

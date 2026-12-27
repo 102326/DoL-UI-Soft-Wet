@@ -58,7 +58,9 @@ export async function isolatedWebView(raw:Page,driver:WindowDriver){
   // and the PNG. Capture only the focused WebView at its native scale
   // and crop afterwards, leaving the emulated viewport intact.
   async function capture(options:NonNullable<Parameters<Page['screenshot']>[0]>={}){
-    assert.ok(Object.keys(options).every(k=>['clip','style','scale'].includes(k)),'Unsupported WebView screenshot')
+    // The native capture already leaves the caret alone.
+    assert.ok(Object.keys(options).every(k=>['clip','style','scale','caret'].includes(k))&&
+      (options.caret===undefined||options.caret==='initial'),'Unsupported WebView screenshot')
     await guard()
     const bounds=()=>raw.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,visualViewport?.scale] as const)
     const before=await bounds()
