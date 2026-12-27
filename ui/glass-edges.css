@@ -30,6 +30,23 @@
         right:2px;--swn-fade-to:left;--swn-fog-side:right;--swn-shoal:66%;--swn-vapour:18%;
         --rim:calc(100% + 784px);--near:calc(100% + 400px);--far:calc(100% + 16px);
       }
+      /* On wet glass the middle layer alone sees one 24px film frame.
+         The other two see their own 56px strips, even on wide windows. */
+      @container style(--swn-panel-kind:rain) {
+        &::before,&::after {
+          box-sizing:border-box;
+          width:min(11%,48px);padding-right:max(0px,min(11%,48px) - 24px);
+          background-size:3824px 832px;
+          background-origin:border-box;
+          background-clip:border-box,content-box,border-box;
+          background-position:var(--rim) 0,-224px var(--swn-rain-shift),var(--far) 0;
+          mask-image:linear-gradient(to right,#000 min(28%,10px),#000a min(48%,16px),#0003 min(76%,26px),transparent),
+            linear-gradient(transparent 3px,#000 40px,#000 calc(100% - 29px),transparent),
+            radial-gradient(ellipse 28px 37px at 25px 8px,transparent 15%,#000);
+        }
+        &::before {--rim:0px;--swn-rain-shift:0px;--far:-112px}
+        &::after {--rim:-56px;--swn-rain-shift:309px;--far:-168px;transform:scaleX(-1)}
+      }
       @container style(--swn-panel-kind:fog) {
         &::before,&::after {
           mask-image:
@@ -50,24 +67,12 @@
   }
 }
 
-/* One fixed wet pane. A bead catches, then releases in short runs. Six
-   even passes of the more distant shower keep the view alive at rest. */
 @keyframes swn-glass-rain {
-  from {background-position-y:0,0,0}
-  10%  {background-position-y:0,4px,537.6px}
-  16%  {background-position-y:0,108px,860.16px}
-  20%  {background-position-y:0,124px,1075.2px}
-  34%  {background-position-y:0,134px,1827.84px}
-  40%  {background-position-y:0,197px,2150.4px}
-  48%  {background-position-y:0,397px,2580.48px}
-  51%  {background-position-y:0,412px,2741.76px}
-  66%  {background-position-y:0,418px,3548.16px}
-  69%  {background-position-y:0,447px,3709.44px}
-  77%  {background-position-y:0,641px,4139.52px}
-  84%  {background-position-y:0,680px,4515.84px}
-  88%  {background-position-y:0,701px,4730.88px}
-  94%  {background-position-y:0,888px,5053.44px}
-  to   {background-position-y:0,896px,5376px}
+  from {
+    background-position:var(--rim) 0,-224px var(--swn-rain-shift),var(--far) 0;
+    animation-timing-function:steps(150,end);
+  }
+  to {background-position:var(--rim) 0,-3824px var(--swn-rain-shift),var(--far) 832px}
 }
 @keyframes swn-glass-snow {
   from {background-position-y:0,0,0}

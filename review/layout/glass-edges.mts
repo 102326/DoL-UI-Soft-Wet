@@ -31,6 +31,7 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
         shown:s.content==='""' && s.position==='absolute' && s.backgroundImage.startsWith('url("data:image/webp;base64,') &&
           s.maskImage.includes('linear-gradient') && s.maskComposite.includes('intersect'),
         planes:s.backgroundImage.match(/data:image\/webp;base64,/g)?.length,tile:s.backgroundSize.split(',')[0],
+        clip:s.backgroundClip,pad:parseFloat(s.paddingRight),
         width:parseFloat(s.width),height:parseFloat(s.height),inset:parseFloat(i?s.right:s.left),
         top:parseFloat(s.top),bottom:parseFloat(s.bottom),pointer:s.pointerEvents,z:s.zIndex,
         alpha:parseFloat(s.opacity),animation:s.animationName
@@ -42,14 +43,20 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
   })
   const why=JSON.stringify(data)
   assert.ok(data.glass!=='none' && data.position!=='static',why)
+  const rain=data.kind==='rain'
+  const band=rain?Math.min(48,data.width*.11):Math.min(160,data.width*.2)
   for(const s of data.sides){
     assert.ok(s.shown && s.pointer==='none' && s.z==='-1',why)
-    assert.ok(s.width>0 && Math.abs(s.width-Math.min(160,data.width*.2))<1,why)
+    assert.ok(s.width>0 && Math.abs(s.width-band)<1,why)
     assert.ok(s.inset>=0 && s.width+s.inset<=data.width*.22,why)
     assert.match(data.glass,/blur\(24px\) saturate\(1\.28\)/,why)
     // Only the textures should move. Check the edges stay inside the window.
     assert.equal(s.planes,3,why)
-    assert.equal(s.tile,'1152px 896px',why)
+    assert.equal(s.tile,rain?'3824px 832px':'1152px 896px',why)
+    if(rain){
+      assert.equal(s.clip,'border-box, content-box, border-box',why)
+      assert.ok(Math.abs(s.width-s.pad-Math.min(s.width,24))<.05,why)
+    }
     assert.ok(s.height>0 && s.top>=8 && s.bottom>=8 && s.top+s.height+s.bottom<=data.height+1,why)
     assert.equal(s.animation,moving?'swn-glass-'+data.kind:'none',why)
     assert.ok(Math.abs(s.alpha-strength)<.002,why)
@@ -69,18 +76,20 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
       // Include peaks as well as intermediate samples. Fast changes of
       // direction can otherwise escape both travel and crop checks.
       const phases={
-        rain:[.1,.16,.2,.34,.4,.48,.51,.66,.69,.77,.84,.88,.94],
+        rain:Array.from({length:150},(_,k)=>(k+.5)/150),
         snow:[.09,.22,.32,.45,.53,.62,.7,.81,.93],
         fog:[.14,.32,.54,.81],condensation:[.57]
       }
-      const samples=[...new Set([0,.1,.16,.25,.4,.5,.75,.88,.99998,1,...phases[kind]])]
+      const samples=kind==='rain'?[0,...phases.rain,.99998,1]:
+        [...new Set([0,.1,.16,.25,.4,.5,.75,.88,.99998,1,...phases[kind]])]
       const frames=samples.sort((a,b)=>a-b).map(phase=>{
         animations.forEach((a,i)=>{a.pause();a.currentTime=delays[i]!+(1+phase)*durations[i]!})
         const sides=['::before','::after'].map((pseudo,i)=>{
           const s=getComputedStyle(n,pseudo)
-          // The right-hand side uses calc(100% + offset). Both crops
-          // must stay inside their own half of each of the three planes.
+          // Rain mirrors a fixed crop. The other effects measure their
+          // right-hand strips from the opposite edge of the atlas.
           const x=s.backgroundPositionX.split(',').map(v=>{
+            if(kind==='rain')return parseFloat(v)
             const px=Number(v.match(/(-?[\d.]+)px/)?.[1])
             return i?parseFloat(s.width)-1152+px:px
           })
@@ -93,7 +102,7 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
       animations.forEach((a,i)=>{a.currentTime=times[i]!;a.play()})
     }
   },kind)
-  const duration={rain:17600,snow:41600,fog:27000,condensation:25000}[kind]
+  const duration={rain:5000,snow:41600,fog:27000,condensation:25000}[kind]
   assert.equal(result.durations.length,2)
   assert.ok(result.durations.every(d=>Math.abs(d-duration)<1))
   assert.notEqual(result.delays[0],result.delays[1])
@@ -110,15 +119,25 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
       assert.equal(y.length,3,why)
       assert.equal(x[0],start.x[0],why)
       assert.equal(y[0],0,why)
+      if(kind==='rain'){
+        // The wet pane is fixed. Clip one complete frame and advance
+        // one distant rain strip by the same fraction of its height.
+        const index=Math.floor((phase%1)*150)
+        assert.ok(Math.abs(x[0]!+i*56)<.01 && width<=48,why)
+        assert.ok(Math.abs(x[1]!+224+24*index)<.01,why)
+        assert.ok(Math.abs(x[2]!+112+i*56)<.01,why)
+        assert.equal(y[1],i?309:0,why)
+        assert.ok(Math.abs(y[2]!-index*832/150)<.01,why)
+        continue
+      }
       x.forEach((offset,k)=>{
         const crop=-offset-(384*k+192*i)
         assert.ok(crop>=0 && crop+width<=192,why)
       })
-      if(kind==='rain'||kind==='snow'){
-        const passes=kind==='rain'?6:1
+      if(kind==='snow'){
         const travel=(phase%1)*896
-        assert.ok(Math.abs(y[2]!-passes*travel)<.06,why)
-        if(kind==='snow')assert.ok(Math.abs(y[1]!-travel*2)<.06,why)
+        assert.ok(Math.abs(y[2]!-travel)<.06,why)
+        assert.ok(Math.abs(y[1]!-travel*2)<.06,why)
       }
       if(phase>=.99998){
         assert.ok(y.every(v=>Math.abs(v-896*Math.round(v/896))<.2),why)
@@ -127,9 +146,7 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
     }
     const wind=spread(rows.map(r=>r.x[1]!))
     if(kind==='rain'){
-      const slide=rows.slice(0,-1).map(r=>r.y[1]!)
-      assert.ok(slide.every((v,j)=>!j||v>=slide[j-1]!))
-      assert.ok(slide[1]!<8 && slide[2]!>90 && slide.at(-1)!>895)
+      assert.equal(new Set(rows.map(r=>r.x[1])).size,150)
     }else if(kind==='snow')assert.ok(wind>15)
     else if(kind==='fog')assert.ok(wind>18 && spread(rows.map(r=>r.y[2]!))>30)
     else assert.ok(spread(rows.map(r=>r.y[1]!))<=1 && spread(rows.map(r=>r.x[2]!))>7)

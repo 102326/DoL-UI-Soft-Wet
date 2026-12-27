@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {condition,labels} from './conditions.ts'
-import {appearance,weatherSettings} from '../review/layout/weather.mts'
+import {appearance,weatherSettings,weatherAnimations} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
 import {edges,unpainted,checkGlass,weatherCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
@@ -188,11 +188,13 @@ try{
   }
   const layer=p.locator(edges)
   const bar=p.locator('#ui-bar'),grip=p.locator('.grip')
-  const status=()=>p.evaluate(()=>{
-    const r=Reflect.get(window,'fixture')
-    const sheets=document.querySelectorAll('style[data-sww-rules]')
-    return {hooks:r.hooks,loads:r.read.length,decodes:r.decodes,css:sheets.length,
-      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName.startsWith('swn-glass-')).length}
+  const status=async()=>({
+    ...await p.evaluate(()=>{
+      const r=Reflect.get(window,'fixture')
+      const sheets=document.querySelectorAll('style[data-sww-rules]')
+      return {hooks:r.hooks,loads:r.read.length,decodes:r.decodes,css:sheets.length}
+    }),
+    animations:await weatherAnimations(p)
   })
   const off=async(loads:number,decodes=loads)=>{
     await settle(p)
@@ -210,6 +212,14 @@ try{
   await checkGlass(bar,.224,true)
   assert.deepEqual(await status(),{hooks:1,loads:1,decodes:1,css:1,animations:2})
   await weatherCycle(bar,'rain')
+  await p.locator('#sw-next-settings').tap()
+  const settings=p.locator('dialog.settings[open]')
+  await checkGlass(settings.locator('.sheet'),.70,true)
+  assert.equal(await weatherAnimations(p),4)
+  await settings.locator('button.close').tap()
+  await settings.waitFor({state:'hidden'})
+  await settle(p)
+  assert.equal(await weatherAnimations(p),2)
   await p.evaluate(()=>{for(let i=0;i<100;i++)document.querySelector('#canvasSkybox')!.setAttribute('tooltip','rain'+i)})
   await settle(p)
   assert.equal((await status()).loads,1)
@@ -307,11 +317,13 @@ try{
     const {loads,decodes}=await status()
     await grip.tap()
     await checkGlass(tray,1,true)
+    assert.equal(await weatherAnimations(p),4)
     const cycle=await weatherCycle(tray,kind)
     await p.emulateMedia({reducedMotion:'reduce'})
     await settle(p)
     await checkGlass(tray,1,false)
     await checkGlass(bar,.32,false)
+    assert.equal(await weatherAnimations(p),0)
     await comparePixels(p,[bar,tray])
     await p.emulateMedia({reducedMotion:'no-preference'})
     await settle(p)
@@ -434,7 +446,7 @@ try{
     return gate
   })
   await weatherSettings(p,'轻动态')
-  await p.waitForFunction(gate=>gate.bitmap?.width===1440,delayed)
+  await p.waitForFunction(gate=>gate.bitmap?.width===3824,delayed)
   await weatherSettings(p,'关闭')
   await delayed.evaluate(gate=>gate.release())
   await p.waitForFunction(gate=>gate.bitmap?.width===0,delayed)

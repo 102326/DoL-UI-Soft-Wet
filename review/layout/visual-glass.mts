@@ -64,6 +64,37 @@ async function measure(p:Page,meters=false){
   },{rows,png:png.toString('base64')})
 }
 
+// The travelling highlight crosses different lines of text. Freeze a
+// few points of the real motion, including the fork and the loop edge.
+async function movingRain(p:Page,theme:string,record:(s:string)=>void){
+  const dialog=p.locator('dialog.settings[open]')
+  const group=dialog.getByRole('radiogroup',{name:'天气氛围'})
+  const still=group.getByRole('radio',{name:'静态',exact:true})
+  assert.ok(await still.isChecked())
+  await group.getByRole('radio',{name:'轻动态',exact:true}).tap()
+  await material(p,'rain')
+  const sheet=dialog.locator('.sheet')
+  for(const index of [0,24,42,74,111,149]){
+    const position=await sheet.evaluate((n,index)=>{
+      const a=n.getAnimations({subtree:true}).filter(
+        a=>a instanceof CSSAnimation && a.animationName==='swn-glass-rain')
+      for(const side of a){
+        side.pause()
+        side.currentTime=5000*(index+.25)/150
+      }
+      const x=getComputedStyle(n,'::before').backgroundPositionX
+      return {count:a.length,offset:parseFloat(x.split(',')[1]!)}
+    },index)
+    assert.deepEqual(position,{count:2,offset:-224-index*24})
+    const {count,at,ratio}=await measure(p)
+    const result=['Flow',theme,index,count,at,ratio.toFixed(3)].join(' · ')
+    record(result)
+    assert.ok(at&&ratio>=4.5,result)
+  }
+  await still.tap()
+  assert.ok(await still.isChecked())
+}
+
 export async function checkGlassContrast(p:Page,record:(s:string)=>void){
   const dialog=p.locator('dialog.settings[open]')
   const glass=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
@@ -99,6 +130,7 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
         const result=[backdrop,theme.name,value,count,at,ratio.toFixed(3)].join(' · ')
         record(result)
         assert.ok(at&&ratio>=4.5,result)
+        if(backdrop==='rain'&&value===100)await movingRain(p,theme.name,record)
       }
     }
     await once(dialog.locator('button.close'))

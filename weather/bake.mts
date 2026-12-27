@@ -5,10 +5,11 @@ import {chromium} from 'playwright'
 import {mkdir,writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
+import {renderRain} from './rain.mts'
 
-function render(kind:'rain'|'snow'|'fog'|'condensation'){
+function render(kind:'snow'|'fog'|'condensation'){
   const scale=kind==='fog' ? .5 : 1.25, height=896, half=192, gutter=16, circle=2*Math.PI
-  let seed={rain:3105,snow:1934,fog:4909,condensation:1306}[kind]
+  let seed={snow:1934,fog:4909,condensation:1306}[kind]
   const next=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   const between=(lo:number,hi:number)=>lo+(hi-lo)*next()
   const surface=document.createElement('canvas')
@@ -68,63 +69,6 @@ function render(kind:'rain'|'snow'|'fog'|'condensation'){
       c.rotate(.52);c.scale(.82,1.14)
       dot(0,0,.28,'#f9fdff')
     })
-  }
-  function rivulet(x:number,y:number,length:number,r:number){
-    const turn=between(-4.6,4.6),drift=between(-3.3,3.3)
-    wrap(x,y,length+r,()=>{
-      c.lineCap='round'
-      const track=new Path2D()
-      track.moveTo(drift-turn,-length)
-      track.bezierCurveTo(turn+drift,-length*.84,drift-turn,-length*.74,drift*.3,-length*.68)
-      track.bezierCurveTo(turn*1.5,-length*.56,-turn,-length*.56,.6*turn,-length*.4)
-      track.bezierCurveTo(1.4*turn,-length*.22,-.3*turn,-length*.1,0,0)
-      for(const [offset,width,color] of [[0,1.09,'#02101aae'],[-.24,.25,'#d0eeff84'],[.38,.17,'#a6d3f860']] as const){
-        const shine=c.createLinearGradient(0,-length,0,0)
-        shine.addColorStop(0,'#9fc7ea00')
-        shine.addColorStop(.3,color)
-        shine.addColorStop(.37,'#90bade08')
-        shine.addColorStop(.55,color)
-        shine.addColorStop(.66,'#90bade28')
-        shine.addColorStop(1,color)
-        c.save();c.translate(offset*r,0)
-        c.strokeStyle=shine;c.lineWidth=r*width;c.stroke(track);c.restore()
-      }
-    })
-    for(let i=0;i<6;i++)bead(x+between(-3,3),y-length*(1+i/12),between(.5,1.1),1.5,.62)
-    bead(x,y,r,1.91,.98,.05)
-  }
-  function rain(plane:number,right:boolean){
-    if(plane===0){
-      for(let i=0;i<16;i++){
-        const y=(i+next()*.64)*height/16, x=between(5,15)+(i%2)*between(9,37)
-        if(i%5===0)rivulet(x,y,between(32,68),between(2.8,4.2))
-        else bead(x,y,between(2.1,4.6),between(1.12,1.82),.96,between(-.23,.23))
-        for(let j=0;j<6;j++)
-          bead(x+between(-6,6),y-between(6,50),between(.48,1.26),1.25,between(.49,.91))
-      }
-      for(let i=0;i<235;i++){
-        const r=.53+next()**3*1.79
-        bead(r+next()**1.4*134,height*next(),r,between(1,1.6),between(.52,.96))
-      }
-    }else if(plane===1){
-      for(let i=0;i<5;i++)
-        rivulet(between(6,15)+(i%2)*between(10,26),(i+next()*.63)*height/5,between(40,109),between(2.9,4.2))
-    }else{
-      // Defocused showers are behind the glass. Keep them far dimmer than
-      // the sharp, hanging heads on the front plane.
-      for(let i=0;i<135;i++){
-        const depth=next(),length=11+depth*37, alpha=.16+depth*.41
-        const angle=between(.16,.21)*(right?-1:1)
-        wrap(between(-10,172),height*next(),length,()=>{
-          c.rotate(angle)
-          const line=c.createLinearGradient(0,-length,0,2)
-          line.addColorStop(0,'#accde600')
-          line.addColorStop(.9,'rgba(195,224,248,'+alpha+')')
-          line.addColorStop(1,'#cee8ff00')
-          c.fillStyle=line;c.fillRect(-.6,-length,.56+depth*.9,length+2)
-        })
-      }
-    }
   }
   function snow(plane:number){
     if(plane===0){
@@ -260,7 +204,6 @@ function render(kind:'rain'|'snow'|'fog'|'condensation'){
     if(right)c.scale(-1,1)
     c.beginPath();c.rect(0,0,half,height);c.clip()
     c.translate(gutter,0)
-    if(kind==='rain')rain(plane,right)
     if(kind==='snow')snow(plane)
     if(kind==='fog')veil(plane,false,right)
     if(kind==='condensation')dew(plane)
@@ -275,9 +218,10 @@ try{
   const p=await browser.newPage({offline:true})
   await mkdir(target,{recursive:true})
   for(const key of ['rain','snow','fog','condensation'] as const){
-    const value=await p.evaluate(render,key)
+    const value=key==='rain'?await p.evaluate(renderRain):await p.evaluate(render,key)
     const bytes=Buffer.from(value,'base64')
     if(bytes.subarray(8,12).toString()!=='WEBP')throw Error('Missing WebP encoder')
+    if(value.length>350000)throw Error(key+' exceeds the weather decoder budget')
     await writeFile(resolve(target,key+'.webp'),bytes)
     console.log(key,bytes.length,createHash('sha256').update(bytes).digest('hex'))
   }

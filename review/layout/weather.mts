@@ -32,8 +32,20 @@ export async function weatherSettings(p:Page,mode:'关闭'|'静态'|'轻动态',
   if(await p.locator('[data-swn-shade]').count())await toggle.tap()
 }
 
-export async function weatherState(p:Page){
+export async function weatherAnimations(p:Page){
   return p.evaluate(()=>{
+    // Document.getAnimations() misses the open shadow root in Android
+    // WebView. Count both roots, without double counting shared objects.
+    const all=new Set(document.getAnimations())
+    for(const host of document.querySelectorAll('[data-sw-next-tools] > div')){
+      for(const a of host.shadowRoot?.getAnimations()??[])all.add(a)
+    }
+    return [...all].filter(a=>a instanceof CSSAnimation&&a.animationName.startsWith('swn-glass-')).length
+  })
+}
+
+export async function weatherState(p:Page){
+  const state=await p.evaluate(()=>{
     const $=Reflect.get(window,'jQuery')
     const events=$._data(document,'events')
     const subscriptions=Object.entries(events).filter(([key])=>key.startsWith(':')).flatMap(([key,all])=>
@@ -41,9 +53,9 @@ export async function weatherState(p:Page){
     const rules=document.querySelectorAll<HTMLStyleElement>('style[data-sww-rules]')
     const node=rules[0],rule=node?.sheet?.cssRules[0]
     const opacity=rule instanceof CSSStyleRule?rule.style.getPropertyValue('--sww-strength'):''
-    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName.startsWith('swn-glass-')).length
-    return {subscriptions,rules:rules.length,effect:node?.dataset.swwRules??'',mode:node?.dataset.mode??'',opacity,animations}
+    return {subscriptions,rules:rules.length,effect:node?.dataset.swwRules??'',mode:node?.dataset.mode??'',opacity}
   })
+  return {...state,animations:await weatherAnimations(p)}
 }
 
 export async function assertWeatherOff(p:Page){
@@ -215,7 +227,7 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   assert.equal(indoors.opacity,'1')
   assert.equal(indoors.animations,2)
   const cycle=await weatherCycle(bar,'rain')
-  report('Fixed droplets, intermittent rivulets, steady rain and seamless wrap '+JSON.stringify(cycle))
+  report('Wet pane, 150 distinct rivulet frames and one full repeat of the secondary drips '+JSON.stringify(cycle))
   await exerciseOverlay(p,'journal','rail',async()=>{
     await checkGlass(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'),1,true)
     assert.equal((await weatherState(p)).animations,4)
