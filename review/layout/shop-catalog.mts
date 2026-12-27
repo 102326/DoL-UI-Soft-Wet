@@ -3,6 +3,7 @@ import type {Locator,Page} from 'playwright'
 import {rail} from './visual-title.mts'
 import {settle} from './desk-settings.mts'
 import {once} from './save-cycle.mts'
+import {checkShopCompare} from './shop-compare.mts'
 
 const active='.clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link:visible'
 async function cards(rows:Locator){
@@ -136,6 +137,15 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
   assert.ok(await rows.count()>=9)
   assert.equal(await rows.first().locator('[data-swn-meter]').count(),3)
   await cards(rows)
+  await checkShopCompare(p,report,fixed)
+  if(!fixed){
+    await p.keyboard.press('3')
+    await detail.locator(':scope > .try-buttons').waitFor()
+    assert.equal(await list.locator('[data-swn-chosen]').count(),1)
+    await once(back)
+    await list.locator('[data-swn-fitting]').waitFor()
+    report('Clothing Shop · native number key opens a product after comparison closes')
+  }
   const ledger=await list.evaluateHandle(n=>{
     const game=Reflect.get(window,'SugarCube')
     const renderer=game.Macro.get('updateclotheslist').handler

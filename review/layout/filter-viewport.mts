@@ -4,6 +4,25 @@ import {settle} from './desk-settings.mts'
 
 const override='Emulation.setVirtualKeyboardGeometryOverride'
 
+export async function checkDialogTyping(field:Locator){
+  const listener=await field.page().evaluateHandle(()=>{
+    const seen:string[]=[]
+    const record=(e:Event)=>{if(e instanceof KeyboardEvent && e.key==='3')seen.push(e.type)}
+    const types=['keydown','keypress','keyup']
+    for(const key of types)document.addEventListener(key,record)
+    return {seen,stop:()=>{for(const key of types)document.removeEventListener(key,record)}}
+  })
+  try{
+    await field.press('3')
+    assert.equal(await field.inputValue(),'3')
+    assert.deepEqual(await listener.evaluate(l=>l.seen),[])
+    await field.fill('')
+  }finally{
+    await listener.evaluate(l=>l.stop())
+    await listener.dispose()
+  }
+}
+
 // Exercise both a keyboard covering the layout viewport and a panned
 // visual viewport. Check before any locator can scroll itself into view.
 export async function checkSearchKeyboard(field:Locator,other:string){

@@ -53,6 +53,15 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
   const root=edgeSlot.appendChild(document.createElement('div')).attachShadow({mode:'open'})
   const style=document.createElement('style')
   const undo:(()=>void)[]=[]
+  // Document shortcuts see the shadow host instead of the input. Keep keys
+  // in our own dialogs, after their handlers, without cancelling native typing.
+  const dialogKey=(event:Event)=>{
+    if(event.composedPath().some(n=>n instanceof HTMLDialogElement))event.stopPropagation()
+  }
+  for(const key of ['keydown','keypress','keyup']){
+    root.addEventListener(key,dialogKey)
+    undo.push(()=>root.removeEventListener(key,dialogKey))
+  }
   function release(){
     for(const stop of undo.splice(0).reverse())stop()
     edgeSlot.remove()
@@ -190,7 +199,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
         if(ready)edge.refresh()
       }))
     }
-    enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,()=>store.read().shopType))
+    enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,root,store))
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
     const sheet=rules('sheet',sheetCss)

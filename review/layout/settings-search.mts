@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {checkSearchKeyboard} from './filter-viewport.mts'
+import {checkDialogTyping,checkSearchKeyboard} from './filter-viewport.mts'
 
 export async function checkSettingsSearch(p:Page,url?:string){
   const panel=p.locator('dialog.settings[open]')
@@ -16,6 +16,7 @@ export async function checkSettingsSearch(p:Page,url?:string){
   await trigger.click()
   await size.fill('120')
   await find.click()
+  await checkDialogTyping(field)
   await field.fill('不应展示<script>')
   assert.equal(await options.count(),0)
   assert.ok(await panel.locator('.find-none').isVisible())

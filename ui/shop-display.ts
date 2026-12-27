@@ -1,5 +1,7 @@
 import {meter} from './shop-tools'
+import {artwork} from './shop-art'
 import type {ShopReturn} from './shop-trail'
+import type {shopComparison} from './shop-comparison'
 
 const categoryNames:Readonly<Record<string,string>>={
   all:'全部',outfit:'套装',upper:'上装',lower:'下装','under-outfit':'内衣套装',
@@ -16,22 +18,6 @@ function caption(node:Element){
   const icon=node.querySelector(':scope > img.icon')?.getAttribute('src')
   const id=icon?.match(/^img\/ui\/clothes\/categories\/([a-z-]+)\.png$/)?.[1]
   return id && Object.hasOwn(categoryNames,id)?categoryNames[id]:undefined
-}
-
-// Only the two decorative image layers, with the original tint classes.
-// Never copy an interactive row, HTML, tooltip contents or a canvas.
-function artwork(item:Element,box:HTMLElement){
-  box.replaceChildren()
-  for(const origin of item.querySelectorAll<HTMLImageElement>(':scope > .clothing-icon > img.icon,:scope > .clothing-icon > .spanIcon > img.accIcon')){
-    const url=origin.currentSrc || origin.src
-    if(origin.srcset || (!/^(?:data:image\/(?:png|webp|jpeg|gif);base64,|blob:)/i.test(url) &&
-       !/^img\/(?:clothes|clothing|misc\/icon)\/[^?#]+\.png$/i.test(origin.getAttribute('src')??'')))continue
-    const image=document.createElement('img')
-    image.src=url
-    image.alt=''
-    for(const name of origin.classList)if(/^icon-[a-z0-9_-]+$/i.test(name))image.classList.add(name)
-    box.append(image)
-  }
 }
 
 function fitting(){
@@ -70,7 +56,7 @@ function fitting(){
   return {panel,show,reset(){chosen=undefined;panel.remove()}}
 }
 
-export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSignal){
+export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSignal,comparison:ReturnType<typeof shopComparison>){
   const header=document.createElement('header')
   header.dataset.swnStoreTitle=''
   const name=document.createElement('strong'),location=document.createElement('span')
@@ -170,6 +156,7 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
       }
     }
     if(!v.detail.querySelector(':scope > .try-buttons'))preview.show(first)
+    comparison.sync(v,header,first)
   }
   function revealPage(){
     const active=current?.list.querySelector<HTMLElement>(':scope > #shop-pagination > .shop-pages:not(.hidden,[hidden]) > .page.active')
@@ -184,10 +171,17 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
        r.target.matches('.clothing-shop-page'))))refreshOffer()
     // Renumbering touches every link. Only a page change or a change
     // to its visible items needs fresh labels.
-    if(records.some(({target,type,addedNodes})=>target instanceof Element && (
+    function affectsPage(n:Node){
+      if(!(n instanceof Element))return false
+      if(!n.matches('.hidden,[hidden]'))return true
+      // A delayed, hidden duplicate makes the visible page ambiguous.
+      const page=[...n.classList].find(c=>/^page-\d+$/.test(c))
+      return !!page && !!current?.pages.querySelector('.'+page+':not(.hidden,[hidden])')
+    }
+    if(records.some(({target,type,addedNodes,removedNodes})=>target instanceof Element && (
       type==='attributes'?target.matches('.clothing-shop-page,.clothing-item'):
       target.matches('.clothing-shop-page:not(.hidden,[hidden])') ||
-      (target===current?.pages && [...addedNodes].some(n=>n instanceof Element && !n.matches('.hidden,[hidden]')))
+      (target===current?.pages && [...addedNodes,...removedNodes].some(affectsPage))
     ))){cards();revealPage()
       if(records.some(r=>r.target instanceof Element && r.target.matches('.clothing-shop-page') && r.attributeName==='class'))discard()
     }
@@ -211,6 +205,7 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
   root.addEventListener('change',discard,{capture:true,signal})
   function clear(){
     discard()
+    comparison.clear()
     watch.disconnect()
     preview.reset()
     if(current){

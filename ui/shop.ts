@@ -1,6 +1,7 @@
 import {shopTools} from './shop-tools'
 import {applyShopType} from './shop-type'
-import type {ShopType} from './preferences'
+import type {PreferenceStore,ShopType} from './preferences'
+import {shopComparison} from './shop-comparison'
 import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
 import {shopSearch} from './shop-search'
@@ -98,7 +99,7 @@ function itemLane(list:HTMLElement,node:HTMLElement):GripLane{
 }
 
 function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=>void,ownsPage:()=>boolean,
-  original:()=>void,preference:()=>ShopType){
+  original:()=>void,shadow:ShadowRoot,store:PreferenceStore,preference:()=>ShopType){
   const tools=shopTools(original,layoutChanged)
   const motion=sheetMotion(host)
   type View=NonNullable<ReturnType<typeof match>>
@@ -117,7 +118,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   const {signal}=events
   const preview=shopPreview(root,signal)
   const trail=shopTrail()
-  const display=shopDisplay(root,original,signal)
+  const display=shopDisplay(root,original,signal,shopComparison(host,shadow,store,signal))
   shopHints(root,()=>view,signal)
   tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
   tabSwipe(root,'#shop-pagination > .shop-pages',strip=>view?.list.contains(strip)===true,signal)
@@ -487,17 +488,17 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   }}
 }
 
-export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void,preference:()=>ShopType){
+export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged:()=>void,shadow:ShadowRoot,store:PreferenceStore){
   let source:HTMLElement|undefined,attempted=false
   const restore=document.createElement('button')
   restore.type='button'
   restore.textContent='紧凑布局'
   restore.dataset.swnShopRestore=''
   function start(root:HTMLElement){
-    active=bind(host,root,rail,layoutChanged,ownsPage,original,()=>{
+    active=bind(host,root,rail,layoutChanged,ownsPage,original,shadow,store,()=>{
       if(attempted)return 'game'
       attempted=true
-      return preference()
+      return store.read().shopType
     })
     active.sync()
   }

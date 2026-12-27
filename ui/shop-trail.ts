@@ -9,7 +9,7 @@ function category(tab:Element|null){
   const icon=tab.querySelector(':scope > img.icon')?.getAttribute('src')
   return icon?.match(/^img\/ui\/clothes\/categories\/([a-z-]{1,24})\.png$/)?.[1]
 }
-function key(v:Browse){
+export function shopCategory(v:Pick<Browse,'categories'>){
   const tabs=v.categories.querySelectorAll(':scope > '+tabSelector+'.active')
   if(tabs.length===1)return category(tabs[0]!)
 }
@@ -53,14 +53,14 @@ export function shopTrail(){
   function capture(v:Browse,target:Element,filter:string){
     const next=target.closest(tabSelector)
     if(!next || !v.categories.contains(next) || !v.list.hasAttribute('data-swn-catalog'))return false
-    const from=key(v),to=category(next)
+    const from=shopCategory(v),to=category(next)
     if(!from || !to || from===to)return false
     spots.set(from,{filter,point:position(v)})
     destination=to
     return true
   }
   function enter(v:Browse){
-    const current=key(v)
+    const current=shopCategory(v)
     if(current===active && !destination)return
     active=current
     const saved=current && destination===current?spots.get(current):undefined
@@ -75,7 +75,7 @@ export function shopTrail(){
     const at=page(v)
     if(!at || at.size!==point.size || v.list.dataset.swnShop!=='browse')return
     const {index,id,scrolled,top}=point
-    const category=key(v)
+    const category=shopCategory(v)
     if(!category)return
     function locate(){
       const candidates=v.pages.querySelectorAll<HTMLElement>(':scope > .clothing-shop-page.page-'+index)
@@ -87,7 +87,7 @@ export function shopTrail(){
     }
     function reveal(){
       if(!scrolled || document.activeElement!==document.body || document.querySelector(':modal,#ui-overlay.open') ||
-         key(v)!==category || page(v)?.index!==index || !v.pages.isConnected)return
+         shopCategory(v)!==category || page(v)?.index!==index || !v.pages.isConnected)return
       const box=locate()?.getBoundingClientRect()
       if(!box?.height || top+box.height>innerHeight)return
       if(Math.abs(box.top-top)>1)window.scrollBy({top:box.top-top,behavior:'instant'})
@@ -95,7 +95,7 @@ export function shopTrail(){
     if(at.index===index){reveal();return}
     const valid=()=>{
       const here=page(v)
-      return here?.n===at.n && here.size===point.size && key(v)===category && !!locate()
+      return here?.n===at.n && here.size===point.size && shopCategory(v)===category && !!locate()
     }
     return {index,valid,reveal}
   }

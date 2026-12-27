@@ -15,6 +15,27 @@
     & button {margin:0;min-height:44px;color:var(--swn-secondary);background:transparent;border-color:transparent}
     & [data-swn-revisit] {color:var(--swn-accent);background:var(--swn-current);border-radius:var(--swn-control-radius);padding:5px 10px}
     & button:is(:focus-visible,:hover) {background:var(--swn-hover);color:var(--swn-accent)}
+    & [data-swn-compare] {
+      color:var(--swn-accent);background:var(--swn-current);border:1px solid var(--swn-emphasis);
+      border-radius:var(--swn-control-radius);padding:4px 12px;line-height:1.3;touch-action:manipulation;
+      &:disabled {opacity:.55}
+    }
+    @media(max-width:520px){
+      &:has([data-swn-compare]) {gap:4px 8px;font-size:clamp(14px,var(--swn-action),16px)}
+      &:has([data-swn-compare]) strong {font-size:1.12em}
+      & [data-swn-revisit] {order:1}
+      & [data-swn-compare] {padding-inline:8px}
+    }
+    @media(max-width:410px){
+      &:has([data-swn-compare]) {
+        & strong {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+        & span:first-of-type:not(:empty) {padding-left:8px;border-left:3px solid var(--swn-accent)}
+        & span:last-of-type {font-size:.93em}
+      }
+    }
+  }
+  & [data-swn-catalog] .clothing-item.div-link:has(.clothing-name > a:focus) {
+    outline:2px solid var(--swn-accent);outline-offset:-2px
   }
   & #clothingShop-div[data-swn-store] {
     display:grid;grid-template-columns:repeat(3,52px minmax(0,1fr));gap:8px 0;

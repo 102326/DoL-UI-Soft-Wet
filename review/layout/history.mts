@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {checkSearchKeyboard} from './filter-viewport.mts'
+import {checkDialogTyping,checkSearchKeyboard} from './filter-viewport.mts'
 
 export async function openHistory(p:Page){
   const modal=p.getByRole('dialog',{name:'阅读回看'})
@@ -62,6 +62,7 @@ export async function checkHistory(p:Page,url:string){
   const query=modal.getByRole('searchbox')
   const counter=modal.locator('output')
   await find.click()
+  await checkDialogTyping(query)
   await query.fill('船灯亮起')
   assert.equal(await counter.textContent(),'1 / 1')
   assert.deepEqual(await entry.locator('mark').allTextContents(),['船灯','亮起'])
