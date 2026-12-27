@@ -1,6 +1,6 @@
-# Soft & Wet Next 2.1.0-alpha.8
+# Soft & Wet Next 2.1.0
 
-本地开发版，仅在隔离副本试用。[正式版及其安装包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0)
+[下载主包和可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [English](#quick-start)
 
 实载验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。升级前请备份存档，保留旧版安装包，建议先在隔离副本中试用。
 
@@ -8,7 +8,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.1.0-alpha.8.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.1.0.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -16,7 +16,7 @@
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
 6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
 
-服装店在同一分类里连续选款时，货架保留在原位。鼠标移到商品上可先看图标、价格、耐久、暴露和保暖。选择商品不会自动试穿或扣款。从「查看全部」进入具体分类、改筛选条件、使用交易功能或遇到其他模组改过的操作时，游戏仍可能重绘整张清单。
+服装店在同一分类里连续选款时，货架保留在原位。末页不足一页时，页码紧跟在商品下方。鼠标移到商品上可先看图标、价格、耐久、暴露和保暖。选择商品不会自动试穿或扣款。从「查看全部」进入具体分类、改筛选条件、使用交易功能或遇到其他模组改过的操作时，游戏仍可能重绘整张清单。
 
 在厨房打开食材或菜肴，宽屏可在右侧查看配方和所需材料。窄屏下详情会盖在清单上方，先点关闭再继续搜索。新开局还没学会配方时，可先展开游戏提供的食材。
 
@@ -84,9 +84,11 @@
 
 先保存游戏，备份配置和上一版的包。在本次验证的 ModLoader 2.102.0 中，用原生管理器导入同名新版即可原位更新。确认每个名称只有一份，再重载并核对顺序、字号和工具柄位置。无需移除 ModHub 或清空站点数据。此路径适用于二代单包，不会导入一代偏好。
 
+从 2.0.0 升级只需替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 正式包也无需重装。回退到 2.0.0 时，换回保留的主包再重载即可。
+
 从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.1。这些版本号指兼容包。保留原先的目标 Mod 和存档。
 
-要回到 1.0，先停用 2.0 的独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
+要回到 1.0，先停用所有 SoftWetCompat 独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
 ## 快捷面板与底栏
 
@@ -118,11 +120,11 @@
 
 ## Quick start
 
-This is a local 2.1.0-alpha.8 test build. Use an isolated copy. In the clothing shop, 比一比 compares items on the current page. 定位商品 only focuses the original item. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
+If you already use 2.0.0, update only the main ZIP. Keep your existing compatibility packages. To roll back, restore the 2.0.0 ZIP and reload. In the clothing shop, 比一比 compares items on the current page. 定位商品 only focuses the original item. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.1.0-alpha.8.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.1.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 
