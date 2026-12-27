@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { DressSheet } from './studio'
-import { computed, reactive, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import SettingsSearch from './SettingsSearch.vue'
+import {sections,settingIndex,type Setting} from './settings-search'
 import { material } from './material'
 import {tabMotion} from './tab-motion'
 import {vRadioGroup} from './radio'
@@ -17,7 +19,6 @@ import Coast from './Coast.vue'
 
 const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; weather?:WeatherPreview; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
-const sections = { reading: '阅读排版', appearance: '界面外观', tools: '快捷工具' } as const
 const layouts=[['edge','侧边工具柄'],['bottom','底栏']] as const
 const sides = [['left','左侧'],['right','右侧']] as const
 const page = ref<keyof typeof sections>('reading')
@@ -83,7 +84,62 @@ const tabs=ref<HTMLElement>()
 let stopTabs:(()=>void)|undefined
 const sheet = ref<HTMLElement>()
 const body = ref<HTMLElement>()
-watch([page,editingFont],()=>body.value?.scrollTo(0,0),{flush:'post'})
+const offsets=new Map<string,number>()
+const part=computed(()=>page.value==='reading' && editingFont.value?'fonts':page.value)
+watch(part,(_,old)=>{if(body.value)offsets.set(old,body.value.scrollTop)})
+watch(part,key=>body.value?.scrollTo(0,offsets.get(key)??0),{flush:'post'})
+const findButton=ref<HTMLButtonElement>()
+const searching=ref(false)
+const index=computed(()=>settingIndex(!!props.fonts,!props.weather?'absent':props.weather.legacy?'legacy':'available',draft))
+let unmark:(()=>void)|undefined
+let previous=0
+function find(){
+  if(searching.value || saving.value || picking.value)return
+  previous=body.value?.scrollTop??0
+  searching.value=true
+}
+function shortcut(e:KeyboardEvent){
+  if(e.key!=='/' || e.isComposing || e.altKey || e.metaKey || e.ctrlKey || e.repeat ||
+    !(e.target instanceof HTMLElement) || e.target.closest('input,select,textarea,[contenteditable]'))return
+  e.preventDefault()
+  find()
+}
+function back(){
+  if(!searching.value)return false
+  searching.value=false
+  void nextTick(()=>{
+    body.value?.scrollTo(0,previous)
+    findButton.value?.focus({preventScroll:true})
+  })
+  return true
+}
+defineExpose({back})
+async function locate(item:Setting){
+  if(!searching.value || !index.value.includes(item))return
+  searching.value=false
+  if(item.section==='reading')editingFont.value=!!item.fonts
+  page.value=item.section
+  await nextTick()
+  const box=body.value
+  const field=box?.querySelector<HTMLElement>('.fields '+item.selector)
+  if(!box || !field){findButton.value?.focus({preventScroll:true});return}
+  const row=field.closest<HTMLElement>('.scale,.position,.toggle,.font-name,.font-actions,.shop-type,.colors,li')??field
+  const focus=field.matches(':disabled')?row:field
+  unmark?.()
+  if(focus===row)row.setAttribute('tabindex','-1')
+  row.classList.add('found-setting')
+  const remove=()=>{
+    row.classList.remove('found-setting')
+    if(focus===row)row.removeAttribute('tabindex')
+    focus.removeEventListener('blur',remove)
+    unmark=undefined
+  }
+  unmark=remove
+  focus.addEventListener('blur',remove,{once:true})
+  focus.focus({preventScroll:true})
+  const rect=row.getBoundingClientRect()
+  box.scrollTop+=rect.top-box.getBoundingClientRect().top-Math.max(0,(box.clientHeight-rect.height)/2)
+}
 const phone = matchMedia('(max-width:760px)')
 const live = ref(false)
 function trial() {
@@ -107,6 +163,7 @@ watch(()=>[draft.glass,draft.weatherMode,draft.weatherStrength],()=>{
   props.weather?.change({glass,weatherMode,weatherStrength})
 })
 onBeforeUnmount(()=>{
+  unmark?.()
   props.weather?.change()
   stopTabs?.()
   endEdit()
@@ -118,6 +175,8 @@ const error = ref(false)
 const scene = ref(0)
 // A reversal keeps the view and category, but a discarded draft stays discarded.
 watch(()=>props.initial, value=>{
+  searching.value=false
+  unmark?.()
   endEdit()
   Object.assign(draft,value)
   nameInput.value=value.fontName
@@ -176,18 +235,21 @@ function resetSection() {
 </script>
 
 <template>
-  <section ref="sheet" class="sheet sw-surface sw-glass" :class="{'reading-sheet':live}" :style="style">
-    <header>
+  <section ref="sheet" class="sheet sw-surface sw-glass" :class="{'reading-sheet':live}" :style="style" @keydown="shortcut">
+    <header :inert="searching">
       <svg class="crest" aria-hidden="true" viewBox="0 0 32 32">
         <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
         <path d="m26 2 1.4 3.6L31 7l-3.6 1.4L26 12l-1.4-3.6L21 7l3.6-1.4Z" fill="currentColor" stroke="none"/>
       </svg>
       <h1 id="heading">界面设置</h1>
+      <button ref="findButton" class="sw-action find-setting" type="button" aria-label="查找设置" title="查找设置" :disabled="saving || picking" @click="find">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></svg>
+      </button>
       <button class="sw-action close" autofocus aria-label="关闭" @click="emit('close')">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
     </header>
-    <nav ref="tabs" aria-label="设置分类" :inert="saving">
+    <nav ref="tabs" aria-label="设置分类" :inert="saving || searching">
       <button class="sw-action" v-for="(label,key) in sections" :key="key" :aria-pressed="page===key" @click="page=key">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path v-if="key==='reading'" d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/>
@@ -196,7 +258,7 @@ function resetSection() {
         </svg>{{label}}
       </button>
     </nav>
-    <div class="body" ref="body" :inert="saving">
+    <div class="body" ref="body" :inert="saving || searching">
       <section class="fields" :aria-label="sections[page]">
         <div class="heading">
           <h2 v-if="editingFont && page==='reading'">字体与列宽</h2>
@@ -244,9 +306,9 @@ function resetSection() {
             <span>入口布局</span>
             <Segments name="shortcut-layout" label="入口布局" :options="layouts" v-model="draft.shortcutLayout"/>
           </div>
-          <Switch v-model="draft.edgeEnabled">{{draft.shortcutLayout==='edge'?'显示贴边工具柄':'显示底栏'}}</Switch>
+          <Switch data-setting="enabled" v-model="draft.edgeEnabled">{{draft.shortcutLayout==='edge'?'显示贴边工具柄':'显示底栏'}}</Switch>
           <template v-if="draft.shortcutLayout==='edge'">
-            <Switch v-model="draft.edgeSwipe" :disabled="!draft.edgeEnabled">向内轻扫开合</Switch>
+            <Switch data-setting="swipe" v-model="draft.edgeSwipe" :disabled="!draft.edgeEnabled">向内轻扫开合</Switch>
             <div class="position">
               <span>停靠在{{draft.edgeSide==='left'?'左':'右'}}侧</span>
               <Segments name="edge-side" label="停靠位置" :options="sides" v-model="draft.edgeSide" :disabled="!draft.edgeEnabled"/>
@@ -259,16 +321,16 @@ function resetSection() {
           <ShortcutOrder v-model="draft.shortcutOrder"/>
           <fieldset class="module-options">
             <legend>页面布局</legend>
-            <Switch v-model="draft.compactStats">侧栏紧凑状态条</Switch>
-            <Switch v-model="draft.shopEnabled">商店</Switch>
+            <Switch data-setting="compact" v-model="draft.compactStats">侧栏紧凑状态条</Switch>
+            <Switch data-setting="shop" v-model="draft.shopEnabled">商店</Switch>
             <label class="shop-type">进店默认服装类型
               <select v-model="draft.shopType" :disabled="!draft.shopEnabled">
                 <option v-for="(title,id) in shopTypes" :key="id" :value="id">{{title}}</option>
               </select>
             </label>
-            <Switch v-model="draft.wardrobeEnabled">衣柜</Switch>
-            <Switch v-model="draft.roundEnabled">战斗</Switch>
-            <Switch v-model="draft.overlaysEnabled">原生弹窗</Switch>
+            <Switch data-setting="wardrobe" v-model="draft.wardrobeEnabled">衣柜</Switch>
+            <Switch data-setting="round" v-model="draft.roundEnabled">战斗</Switch>
+            <Switch data-setting="overlays" v-model="draft.overlaysEnabled">原生弹窗</Switch>
             <p class="hint">关闭后该页恢复游戏原有布局。关闭原生弹窗适配也会收起相关快捷入口。</p>
           </fieldset>
         </template>
@@ -297,7 +359,7 @@ function resetSection() {
               为保持文字清晰，界面使用提亮后的 {{style['--swn-accent']}}。
             </p>
           </fieldset>
-          <Switch v-model="draft.glass">Acrylic 玻璃</Switch>
+          <Switch data-setting="glass" v-model="draft.glass">Acrylic 玻璃</Switch>
           <Scale field="clarity" label="玻璃通透度" unit="%" v-model="draft.clarity" :disabled="!draft.glass"/>
           <template v-if="weather">
             <div class="position weather">
@@ -329,10 +391,11 @@ function resetSection() {
         </div>
       </aside>
     </div>
-    <footer>
+    <footer :inert="searching">
       <span role="status" :class="{failure:error}">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
       <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
       <button class="sw-action save" :disabled="!dirty || picking || saving || invalidName" @click="confirm">{{saving?'保存中…':'保存'}}</button>
     </footer>
+    <SettingsSearch v-if="searching" :index="index" @choose="locate" @back="back"/>
   </section>
 </template>

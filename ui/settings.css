@@ -1,6 +1,7 @@
-@layer controls, fields, settings;
+@layer controls, fields, settings, lookup;
 @import "./controls.css" layer(controls);
 @import "./form-controls.css" layer(fields);
+@import "./settings-search.css" layer(lookup);
 @layer settings {
 dialog.settings {
   margin:auto;width:min(996px,calc(100vw - 40px));max-width:none;max-height:none;

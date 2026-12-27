@@ -20,7 +20,8 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     dress?:DressSheet; returnTarget?:()=>HTMLElement; reading?:(panel:HTMLDialogElement)=>ReadingPreview|undefined
   } = {}) {
   bindings.get(trigger)?.()
-  const surface = createSurface(trigger.ownerDocument, css, 'heading', close, unmount,
+  const settings=shallowRef<InstanceType<typeof Settings>>()
+  const surface = createSurface(trigger.ownerDocument, css, 'heading', cancel, unmount,
     {enterMs:140, exitMs, y:6},root)
   surface.panel.classList.add('settings')
   const initial = shallowRef(store.read())
@@ -45,6 +46,9 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
         (returnTarget?.() ?? trigger).focus({preventScroll:true})
     })
   }
+  function cancel(){
+    if(!settings.value?.back())close()
+  }
   function close() {
     if (!app || surface.closing) return
     surface.close()
@@ -60,6 +64,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
       if (!app) {
         app = createApp({
           render: () => h(Settings, {
+            ref:settings,
             initial: initial.value, dress, fonts, weather, preview:preview.value,
             save: store.commit,
             onClose: close,
