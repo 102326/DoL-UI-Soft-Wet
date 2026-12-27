@@ -97,6 +97,8 @@ const upgradeTest=rollbackTest||scenario==='upgrade'
 const hubTest=hubAfterUI||importTest||scenario==='modhub'||mapleTest||avatarTest||cheatTest||deadwoodTest||mixedTest||upgradeTest
 const layoutTest=scenario==='layout'
 const framework='StoneFreeNext',ui='SoftWetNext',notes='SFTravelNotes',reader='SFPlainReader'
+const stable20=['2.0.0','4c82c2aa73b5e33d8302401b3dcf85fb0b20391bd20e5aa7f7b52ca21d739e99',
+  'f5133499d276083c2cb424ab807ce3fe285297b7d6a56927f0e413e398943055'] as const
 const names=[ui]
 const files=new Map<string,string>()
 function packages(dir:string,ids:string[]){
@@ -252,7 +254,8 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   const targets=['ModHub','maplebirch','NPC Avatars Mod','cheat extended','deadwood-reblooms']
   const enabled=compat.filter(id=>{
     const target=targets[adapters.findIndex(label=>id==='SoftWetCompat-'+label)]!
-    return active && product===expected[1] && ids.includes(id) && (ids.includes(target)||result.native.some(value=>value.startsWith(target+'@')))
+    return active && (product===expected[1] || product.zip===stable20[1]) &&
+      ids.includes(id) && (ids.includes(target)||result.native.some(value=>value.startsWith(target+'@')))
   })
   assert.deepEqual((await p.locator('style[data-swc-package]').evaluateAll(nodes=>
     nodes.map(n=>n.getAttribute('data-swc-package')))).sort(),enabled.sort(),'active compatibility styles')
@@ -593,6 +596,7 @@ async function upgrade(){
   assert.ok(previous,'Set DOL_NEXT_UPGRADE_FROM to a pinned single ZIP')
   const digest=hash(readFileSync(previous))
   const records=[
+    stable20,
     ['1.0.0','46afb33f89ec7c23d9ea3a550822a1c9e9fcc8274f722c038ebfd94edb374c58',
       '6a1dc09e6458158d1fc7efa0133b386baa4b4546023ab115d5ee6039bbc0295e'],
     ['0.0.27','88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc',
@@ -602,17 +606,19 @@ async function upgrade(){
   ] as const
   const saved=records.find(row=>row[1]===digest)
   assert.ok(saved,'Unknown baseline ZIP')
+  const v2=saved===stable20
   const old={name:ui,version:saved[0],zip:digest,scripts:[
-    {file:'soft-wet-next.host.js',sha256:saved[0]==='1.0.0'?
+    {file:'soft-wet-next.host.js',sha256:v2||saved[0]==='1.0.0'?
       'de48deed83573de763d29471cacd59c69bb604a8ee60296af49688797aed5402':'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
   const incoming=files.get(ui)!
-  // --upgrade also covers adapters left installed on 1.0. The normal
-  // --rollback route removes extras first and never removes a target Mod.
-  const retained=rollbackTest?[hub,npc,ce]:[hub,...compat]
-  const extras=rollbackTest?[...compat]:[]
-  if(rollbackTest)assert.equal(saved[0],'1.0.0')
+  // Both 2.x builds support the same five adapters. Exercise solo upgrades
+  // and a mixed round trip that replaces only the main ZIP. The 1.0 route
+  // still checks withdrawal before returning to built-in integrations.
+  const retained=v2?(rollbackTest?[hub,npc,ce,...compat]:[]):rollbackTest?[hub,npc,ce]:[hub,...compat]
+  const extras=rollbackTest&&!v2?[...compat]:[]
+  if(rollbackTest&&!v2)assert.equal(saved[0],'1.0.0')
   const inventory=()=>removeList.locator('option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value))
   let prefs:string|undefined,step=0
   for(const next of [old,target,old,target]){
@@ -626,7 +632,7 @@ async function upgrade(){
       files.set(ui,incoming)
     }else{
       await manage()
-      if(rollbackTest && next===old){
+      if(rollbackTest && !v2 && next===old){
         for(const name of [...extras].reverse())await remove(name)
         assert.deepEqual(await inventory(),[...retained,ui])
         check('Removed five adapters before switching to 1.0. All target Mods still installed')
@@ -639,7 +645,8 @@ async function upgrade(){
       assert.deepEqual(await inventory(),order)
     }
     await start(order,true,ui,'#passage-start',next)
-    if(rollbackTest){
+    if(v2)await assertWeatherOff(p)
+    else if(rollbackTest){
       if(step===1){
         await weatherSettings(p,'静态',45)
         prefs=JSON.stringify({...JSON.parse(prefs!),next2:{weatherMode:'static',weatherStrength:45}})
@@ -669,12 +676,14 @@ async function upgrade(){
       document.querySelector('#passage-start > #passage-content')!).fontSize)-19.2)<.01)
     await opener.click()
     assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
-    if(saved[0]==='1.0.0' && step>0){
+    if(v2)assert.equal(await modal.getByRole('button',{name:'查找设置'}).count(),Number(next===target))
+    if((v2||saved[0]==='1.0.0') && step>0){
       await modal.getByRole('button',{name:'快捷工具'}).click()
       const compact=modal.getByRole('switch',{name:'侧栏紧凑状态条'})
       if(step===1)await compact.check()
       if(step===2){
-        assert.equal(await compact.count(),0)
+        if(v2)assert.ok(await compact.isChecked())
+        else assert.equal(await compact.count(),0)
         await modal.getByRole('switch',{name:'向内轻扫开合'}).uncheck()
       }
       if(step===3){
@@ -693,7 +702,8 @@ async function upgrade(){
     step++
     await modal.waitFor({state:'hidden'})
     assert.ok(await opener.evaluate(n=>n.matches(':focus')))
-    check(next.version+' · '+next.zip+' · ModHub retained, same saved data, 120%, left grip and settings focus')
+    check(next.version+' · '+next.zip+' · '+(retained.length?retained.length+' extra ZIPs retained':'main only')+
+      ', same saved data, 120%, left grip and settings focus')
   }
 }
 async function adaptersFirst(){

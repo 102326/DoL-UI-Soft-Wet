@@ -40,7 +40,9 @@ npm run test:loader -- --isolated-adult-test --stability
 - 社交窗关闭后，错误节点也会消失。用[窗口内检查](../review/layout/social-health.mts)在关窗前读取错误和本次新增日志。`--stability` 也逐轮检查。上述固定混装允许无错误，或仅出现一个 `social` / `relation-box` 错误且新增的 34 条日志都含同一个 `setup.loveAlias[T.npcData.nam] is not a function`。后者在报告标记 `OPEN`，只说明带已知问题完成采样。其他签名或增量会中止。这个计数不适用于只启用 36 个预装项的整合包。
 - `--stability` 检查覆盖与中断恢复后，连续 20 轮核对原生读写次数、页面显示数、活动节点、CDP 监听、委托回调、加载器日志、回收后堆与各步耗时。对照同一版本的档案时先看 `expected` 内 ZIP 及脚本摘要。同版本重跑前另存对应的 `dist/loader-*.json`。
 
-**回退核验**　将 `DOL_NEXT_UPGRADE_FROM` 指向已发布的 1.0.0 主包，先核对[正式包摘要](#核对-100-正式包)。运行 `npm run test:loader -- --isolated-adult-test --rollback`，验证 1.0 → 2.0 → 1.0 → 2.0。中途停用新增适配，保留目标 Mod。核对设置、工具柄和天气，再用 `python review/candidate.py $env:DOL_NEXT_COMPAT_DIR --report dist/loader-2.0.0-rc.2-stability-f6659c9a.json` 比对 RC 的 20 轮报告、七份 ZIP 与运行脚本。
+**2.1 往返检查**　将 `DOL_NEXT_UPGRADE_FROM` 指向 SHA-256 为 `4c82c2aa73b5e33d8302401b3dcf85fb0b20391bd20e5aa7f7b52ca21d739e99` 的正式 2.0.0 主包。准备下文的 ModHub、头像、CE 和五个兼容包。`--upgrade` 只在空环境装主包，`--rollback` 在同一管理器中保留三项外加 Mod 和五个兼容包。两者均依次加载 2.0.0、开发包、2.0.0、开发包。核对 ZIP、脚本、查找入口、字号、工具柄、紧凑状态条、滑动开关和设置回焦。回到正式版时修改滑动开关，再升级核对。切换其他基线前请先留存报告。
+
+**旧版回退核验**　将 `DOL_NEXT_UPGRADE_FROM` 指向已发布的 1.0.0 主包，先核对[正式包摘要](#核对-100-正式包)。运行 `npm run test:loader -- --isolated-adult-test --rollback`，验证 1.0 → 2.0 → 1.0 → 2.0。中途停用新增适配，保留目标 Mod。核对设置、工具柄和天气，再用 `python review/candidate.py $env:DOL_NEXT_COMPAT_DIR --report dist/loader-2.0.0-rc.2-stability-f6659c9a.json` 比对 RC 的 20 轮报告、七份 ZIP 与运行脚本。
 
 平板实测另用独立测试应用和受限的 [WebView 触摸驱动](../review/layout/webview.mts)。以上桌面命令不会操作设备。参见 [RC 2 双端记录](NEXT-2.md#当前候选)和 [alpha.22 历史对照](NEXT-2.md#视觉复查)。
 
