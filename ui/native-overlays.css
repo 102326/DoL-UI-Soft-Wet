@@ -221,8 +221,7 @@ html:has(#passages[data-sw-next][data-swn-window] > dialog#customOverlayContaine
       scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent
     }
     & button {
-      flex:none;margin:0;padding-inline:10px;white-space:nowrap;
-      @media (max-width:380px) {padding-inline:3px}
+      flex:none;margin:0;white-space:nowrap;
       &:focus-visible {outline-offset:-3px}
     }
   }

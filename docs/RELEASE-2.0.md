@@ -1,8 +1,8 @@
-# Soft & Wet Next 2.0.0-rc.1
+# Soft & Wet Next 2.0.0-rc.2
 
 [English](#english) · [使用说明](TEST_UI.md)
 
-**只装主界面，下载 `SoftWetNext-2.0.0-rc.1.mod.zip` 即可。** 这是供隔离试用的候选版。实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
+**只装主界面，下载 `SoftWetNext-2.0.0-rc.2.mod.zip` 即可。** 这是供隔离试用的候选版。实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
 
 ## 更新
 
@@ -35,7 +35,7 @@
 
 ## English
 
-**For the interface alone, install `SoftWetNext-2.0.0-rc.1.mod.zip`.** This release candidate is for an isolated installation. We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
+**For the interface alone, install `SoftWetNext-2.0.0-rc.2.mod.zip`.** This release candidate is for an isolated installation. We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
 
 ### What's new
 

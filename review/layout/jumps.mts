@@ -7,6 +7,19 @@ export async function checkJumps(p:Page,report:(s:string)=>void){
   const area=p.locator('#customOverlayContent')
   const strip=p.locator('#customOverlay #overlayTabs > [data-swn-jumps]')
   const close=p.locator('#customOverlayTitle .customOverlayClose')
+  async function journalFits(){
+    const facts=await strip.evaluate(header=>{
+      const row=header.querySelector('div')!
+      const {left,right}=row.getBoundingClientRect()
+      const checks=[...row.querySelectorAll('button')].slice(0,2).map(button=>{
+        const r=button.getBoundingClientRect()
+        return r.width>=44 && r.height>=44 && r.left>=left-1 && r.right<=right+1 &&
+          button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+      })
+      return {checks,width:row.clientWidth,content:row.scrollWidth}
+    })
+    assert.deepEqual(facts.checks,[true,true],'Clipped journal jumps '+JSON.stringify(facts))
+  }
   for(const [kind,selector,name,count] of [
     ['social','.relation-display > span.gold','知名度',4],
     ['characteristics','.characteristics-display > span.gold','学校成绩',6],
@@ -37,18 +50,7 @@ export async function checkJumps(p:Page,report:(s:string)=>void){
           await p.setViewportSize({width,height:small?700:800})
           await settle(p)
           const initial=await p.evaluate(()=>window.scrollY)
-          if(small && kind==='journal'){
-            const fits=await strip.evaluate(header=>{
-              const row=header.querySelector('div')!
-              const end=row.getBoundingClientRect().right
-              return [...row.querySelectorAll('button')].slice(0,2).every(button=>{
-                const r=button.getBoundingClientRect()
-                return r.width>=44 && r.height>=44 && r.right<=end+1 &&
-                  button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
-              })
-            })
-            assert.ok(fits,'The first two journal jumps should fit beside the fixed return button')
-          }
+          if(small && kind==='journal')await journalFits()
           await jump.tap()
           if(!small)await p.waitForFunction(r=>{
             const area=r.node.closest('#customOverlayContent')!
@@ -97,4 +99,35 @@ export async function checkJumps(p:Page,report:(s:string)=>void){
     })
     assert.equal(await p.locator('[data-swn-jumps]').count(),0)
   }
+  // A large reading font alone still uses the default button padding.
+  // Set both preferences through the settings window before re-opening.
+  async function scale(font:string,buttons:string){
+    const settings=p.locator('dialog.settings[open]')
+    await p.locator('#sw-next-settings').tap()
+    await settings.getByRole('button',{name:'阅读排版',exact:true}).tap()
+    await settings.getByRole('slider',{name:'正文字号'}).fill(font)
+    await settings.getByRole('slider',{name:'按钮大小'}).fill(buttons)
+    await settings.locator('.save').tap()
+    await settings.waitFor({state:'hidden'})
+    await settle(p)
+  }
+  await scale('150','140')
+  await exerciseOverlay(p,'journal','rail',async()=>{
+    try{
+      await p.setViewportSize({width:320,height:568})
+      await settle(p)
+      await journalFits()
+      const first=strip.locator('div button').first()
+      assert.ok(await first.evaluate(b=>parseFloat(getComputedStyle(b).fontSize)>22))
+      await strip.getByRole('button',{name:'跳至收藏品',exact:true}).tap()
+      await p.waitForFunction(()=>document.querySelector('#customOverlayContent')!.scrollTop>0)
+      await strip.getByRole('button',{name:'回顶'}).tap()
+      await p.waitForFunction(()=>document.querySelector('#customOverlayContent')!.scrollTop===0)
+    }finally{
+      await p.setViewportSize({width:1280,height:800})
+      await settle(p)
+    }
+  },n=>n.tap())
+  await scale('120','100')
+  report('Journal · both original jumps and Back to top at 320 × 568, 150% font and 140% buttons')
 }
