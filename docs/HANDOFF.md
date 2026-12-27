@@ -4,7 +4,8 @@
 
 - **本机文件**　`dist/candidates/2.1.0-alpha.8-365361b72e7c/` 含主包（SHA-256 前缀 `541e3015`）、五个可选适配、作者引擎、安装说明和校验清单。玩家只需主包。对比图和 20 轮采样见 `dist/candidates/SoftWetNext-2.1.0-alpha.8-Review.html`，可离线打开。
 - **实载与待查**　同一份主包在 Windows 与 Android 隔离环境核对单装、混装和 2.0.0 往返。两端混装各完成 20 轮，回收后 JS 堆分别增加 13.0、9.0 MiB。读档后社交错误与衣柜原生委托增长仍可复现。无 Next、2.0.0 和 alpha.8 的 Windows 对照中，单次读档再开关社交十次均增加 340 条加载器日志、244 个事件监听。开发包已有复现记录。尚未解释所有增长。
-- **平板**　仅用本轮新建的独立 QA 应用。用完已卸载并核对原四个隔离应用的身份及调试转发，回执在 `artifacts/thalia-05138/v2.1/g/qa/tablet/released.json`。手测副本 `next200a` 保留 2.0.0，本轮未读取其存档。原升级回执在 `artifacts/thalia-05138/v2/G/handtest-final20/handtest-final20.json`。2.1 尚待[真人手测](TEST_UI.md#安卓约三分钟手测)，包括实际锁屏解锁与物理旋转。未合并、推送或发布。
+- **平板自动回归**　独立 QA 应用已卸载，已核对原四个隔离应用的身份及调试转发，回执在 `artifacts/thalia-05138/v2.1/g/qa/tablet/released.json`。
+- **平板手测**　回归结束后，按久诚要求在 `next200a` 内做冷备份，通过原生加载器把主包从 2.0.0 升至 2.1.0-alpha.8。重载后核对其余 44 项及顺序、3 份存档和界面偏好均未变。调试转发已释放，副本留在标题页。备份和交付回执见 `artifacts/thalia-05138/v2.1/h/handtest-alpha8/` 下的 `backup.json`、`handtest-alpha8.json` 和 `released.json`。等待[真人手测](TEST_UI.md#安卓约三分钟手测)反馈，包括实际锁屏解锁与物理旋转。未合并、推送或发布。
 
 ## 已发布的 2.0.0
 
