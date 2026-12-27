@@ -329,6 +329,11 @@ dialog.settings {
     & .reading-sheet .fields {padding-inline:12px}
     & .reading-sheet .scale {font-size:13px}
   }
+  @media(max-width:760px) and (min-height:551px) {
+    /* Let the four reading controls use their natural height even when
+       search needs a row of its own. Leave the text above them visible. */
+    & .reading-sheet:has(.fields .scale) {max-height:clamp(62dvh,440px,74dvh)}
+  }
   @media(max-width:430px) and (min-height:551px) {
     & .reading-sheet {
       grid-template-rows:auto auto minmax(0,1fr) auto;

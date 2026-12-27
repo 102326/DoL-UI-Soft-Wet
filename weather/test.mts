@@ -32,7 +32,10 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
         const transient=document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime))
         await Promise.allSettled(transient.map(a=>a.finished))
       })
-      const next=await p.screenshot({caret:'hide'})
+      // No text is being edited here. Temporarily hiding carets repaints
+      // the translucent gradients in Chrome, even on a motionless sheet.
+      // Keep the surface unchanged and still require two identical PNGs.
+      const next=await p.screenshot({caret:'initial'})
       if(prior?.equals(next))return next.toString('base64')
       prior=next
     }

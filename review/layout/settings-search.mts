@@ -16,16 +16,25 @@ export async function checkSettingsSearch(p:Page,url?:string){
   await trigger.click()
   await size.fill('120')
   if(url){
-    await p.setViewportSize({width:320,height:650})
-    await settle(p)
     const reading=panel.locator('.reading-sheet')
-    await reading.waitFor()
-    assert.ok(await reading.evaluate(el=>{
-      const title=el.querySelector('h1')!.getBoundingClientRect()
-      const key=el.querySelector('.find-setting')!.getBoundingClientRect()
-      const tabs=el.querySelector('nav')!.getBoundingClientRect()
-      return title.width>60 && title.right<=key.left && key.bottom<=tabs.top+1
-    }),'Reading sheet search must not cover the last tab')
+    for(const [width,height] of [[320,568],[320,640],[320,641],[320,650],[430,551],[431,551]] as const){
+      await p.setViewportSize({width,height})
+      await settle(p)
+      await reading.waitFor()
+      const result=await reading.evaluate(el=>{
+        const title=el.querySelector('h1')!.getBoundingClientRect()
+        const key=el.querySelector('.find-setting')!.getBoundingClientRect()
+        const tabs=el.querySelector('nav')!.getBoundingClientRect()
+        const last=el.querySelector('nav button:last-of-type')!.getBoundingClientRect()
+        const body=el.querySelector('.body')!
+        return {
+          clear:innerWidth>430?last.right<=key.left+1:title.width>60 && title.right<=key.left && key.bottom<=tabs.top+1,
+          fits:body.scrollHeight<=body.clientHeight+1,
+          preview:el.getBoundingClientRect().top>=innerHeight/4
+        }
+      })
+      assert.deepEqual(result,{clear:true,fits:true,preview:true},'Reading sheet at '+width+'×'+height)
+    }
     await p.setViewportSize({width:1280,height:800})
     await settle(p)
   }
