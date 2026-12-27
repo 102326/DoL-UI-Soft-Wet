@@ -6,7 +6,7 @@
 
 [从这里接手](docs/HANDOFF.md) · [产品设计](docs/DECISIONS.md) · [技术架构](docs/ARCHITECTURE.md) · [作者指南](docs/AUTHORS.md) · [实载记录](docs/LOADER.md)
 
-## 2.0.0-rc.2 本地候选
+## 2.0.0 本地发版准备
 
 [中英文更新说明](docs/RELEASE-2.0.md) · [English quick start](docs/TEST_UI.md#quick-start) · [实载与回退](docs/NEXT-2.md#当前候选)
 

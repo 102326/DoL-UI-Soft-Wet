@@ -1,12 +1,12 @@
-# Soft & Wet Next 2.0.0-rc.2
+# Soft & Wet Next 2.0.0
 
 [English](#english) · [使用说明](TEST_UI.md)
 
-**只装主界面，下载 `SoftWetNext-2.0.0-rc.2.mod.zip` 即可。** 这是供隔离试用的候选版。实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
+**只装主界面，下载 `SoftWetNext-2.0.0.mod.zip` 即可。** 实载基线是中文 Thalia 0.5.13.8。其他 0.5.13.x 补丁须通过页面结构检查。0.5.12.x 请继续使用一代 5.0.0。
 
 ## 更新
 
-- **逛服装店**　在同一分类里点不同衣服，货架留在原位。宽屏在旁边试穿，窄屏从下方打开详情，点「返回列表」接着看。换分类、成交或遇到陌生扩展时，游戏仍可能重绘列表。
+- **逛服装店**　在同一分类里点不同衣服，货架留在原位，返回按钮的编号保持可见。切换分类时取消了让商品列表上下滑动的过渡。宽屏在旁边试穿，窄屏从下方打开详情，点「返回列表」接着看。换分类、成交或遇到陌生扩展时，游戏仍可能重绘列表。
 - **换装和存档**　衣柜可跨部位搜索、按属性排序、临时对比两件衣物。存档按自动和手动分组，覆盖前可以并排查看摘要。衣柜、商店、战斗和存档都能切回原版布局。
 - **阅读和快捷操作**　可以调列宽、选本机字体、切换选项对齐，或进入沉浸阅读。回看保留最近 24 页文字。侧边工具柄和可选底栏共用一份快捷顺序。在卧室能看到相应链接时，也可以直达衣柜和镜子。
 - **常用页面**　侧栏状态条有紧凑模式，长弹窗可以跳到分组或回到顶部。厨房能查看配方，新手初战可从「编辑动作」跳到本轮安排。选好后仍要提交本轮。
@@ -35,11 +35,11 @@
 
 ## English
 
-**For the interface alone, install `SoftWetNext-2.0.0-rc.2.mod.zip`.** This release candidate is for an isolated installation. We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
+**For the interface alone, install `SoftWetNext-2.0.0.mod.zip`.** We tested the Chinese Thalia 0.5.13.8 build. Other 0.5.13.x patches must pass the page checks. Use the original 5.0.0 interface on 0.5.12.x.
 
 ### What's new
 
-Browse items in the same clothing category without losing your place. Search the wardrobe across slots, compare two pieces and review save summaries before overwriting. The kitchen has a recipe view. The first combat tutorial links to the current turn's actions. You still submit the turn yourself.
+Browse items in the same clothing category without losing your place. The Back shortcut stays visible, and category changes no longer animate the list into position. Search the wardrobe across slots, compare two pieces and review save summaries before overwriting. The kitchen has a recipe view. The first combat tutorial links to the current turn's actions. You still submit the turn yourself.
 
 Immersive reading includes a read-only history of up to 24 pages. The edge handle and optional bottom bar share a shortcut order. To see rain trails, snow, fog or condensation, turn on Acrylic glass and choose a weather mode in 界面设置 → 界面外观. Weather is off by default.
 
