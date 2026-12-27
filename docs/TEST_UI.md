@@ -1,4 +1,4 @@
-# Soft & Wet Next 2.1.0-alpha.3
+# Soft & Wet Next 2.1.0-alpha.4
 
 本地开发版，仅在隔离副本试用。[正式版及其安装包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0)
 
@@ -8,7 +8,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.1.0-alpha.3.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.1.0-alpha.4.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -95,7 +95,8 @@
 - 底栏隐藏后，从侧栏打开「界面设置」→「快捷工具」，开启「显示底栏」并保存。
 - 工具柄消失时，点侧栏的展开按钮，进入「界面设置」→「快捷工具」。打开「显示贴边工具柄」再保存，可保留原来的位置。只想把它挪回右侧时，点「恢复位置」再保存。
 - 「恢复本页默认」只重置当前分区。阅读排版重置字号、行距、段距、按钮大小、列宽和选项对齐，保留已选字体。界面外观重置配色和玻璃。快捷工具重置入口布局、显示、排序、轻扫、停靠位置、紧凑状态条、页面开关和进店默认类型。点「保存」会一起保存这次打开设置后各页的改动，点「放弃更改」可取消本次预览。
-- 反馈问题时，请附标题页显示的游戏版本、平台、UI 版本和复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。可用 `SHA256SUMS.txt` 核对同版本号的不同构建。请勿附上日常存档和私人字体。
+- 在「界面设置」底部点「版本与兼容」，查看当前游戏、加载器、UI、Stone Free 版本和已加载的适配包。在小屏修改草稿时可点左下角的信息图标。页面布局按已保存的设置显示，适配包列入清单只代表加载器已报告该包。点「复制摘要」后自行决定是否发送，不含剧情、存档、路径、字体名或完整模组清单。拒绝剪贴板权限时可手动选取。
+- 反馈问题时，请附复现步骤。若装有 ModHub，在「模组管理」搜 `SoftWetNext` 查看版本。可用 `SHA256SUMS.txt` 核对同版本号的不同构建。请勿附上日常存档和私人字体。
 
 ## 安卓约三分钟手测
 
@@ -113,11 +114,11 @@
 
 ## Quick start
 
-This is a local 2.1.0-alpha.3 test build. Use an isolated copy. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
+This is a local 2.1.0-alpha.4 test build. Use an isolated copy. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.1.0-alpha.3.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.1.0-alpha.4.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 

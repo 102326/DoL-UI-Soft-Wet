@@ -17,6 +17,7 @@ import { overview } from './overview'
 import { weatherPanel } from './weather'
 import { clothingShop } from './shop'
 import { currentPassage } from './passage'
+import { feedback } from './feedback'
 import { wardrobe } from './wardrobe'
 import { roundView } from './round'
 import { nativeOverlays } from './native-overlays'
@@ -112,7 +113,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     undo.push(view.leave)
     const climate=weatherPanel(nodes,store,view.watchSky)
     undo.push(climate.dispose)
-    const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,reading(panel){
+    const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,
+      report:()=>feedback(passages,store.read(),__NEXT_BUILD__,host.version,climate.preview.legacy),
+      reading(panel){
       const page=currentPassage(passages)
       if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)

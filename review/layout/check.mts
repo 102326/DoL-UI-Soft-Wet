@@ -1,5 +1,6 @@
 import {checkSaveEdges} from './save-edges.mts'
 import {checkSettingsSearch} from './settings-search.mts'
+import {checkFeedback} from './feedback.mts'
 import {checkShelfEdges} from './shelf-edges.mts'
 import {appearanceNext} from './appearance-next.mts'
 import {checkModules} from './modules.mts'
@@ -76,6 +77,9 @@ try {
   const lookup=await deskPage()
   await checkSettingsSearch(lookup,url)
   await lookup.close()
+  const feedback=await deskPage()
+  await checkFeedback(feedback,url)
+  await feedback.close()
   const position=await deskPage()
   await checkPosition(position,url)
   await position.close()

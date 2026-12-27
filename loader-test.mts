@@ -1,6 +1,7 @@
 import {checkShelf} from './review/layout/shelf.mts'
 import {appearanceNext,checkCompactStats} from './review/layout/appearance-next.mts'
 import {checkSettingsSearch} from './review/layout/settings-search.mts'
+import {checkLiveFeedback} from './review/layout/feedback.mts'
 // Opt-in home test. No persistent profile, game data, foreign ports or network assets.
 import { chromium } from 'playwright'
 import { createHash } from 'node:crypto'
@@ -901,6 +902,7 @@ try{
     await start(names)
     await bedroom(p)
     await checkSettingsSearch(p)
+    await checkLiveFeedback(p,[])
     await appearanceNext(p)
     check('Reading column, centered standalone links, font name, reset, color contrast in all 3 themes and both glass states')
     await checkCompactStats(p)
@@ -955,6 +957,7 @@ try{
     if(stabilityTest)await checkStability(p,p,check)
     else if(scenario==='visual-journey'){
       await bedroom(p)
+      await checkLiveFeedback(p,compat)
       for(const visit of [checkCatalog,checkKitchen]){
         await visit(p,check)
         await p.evaluate(()=>{Reflect.get(window,'SugarCube').Engine.play('Bedroom')})

@@ -2,6 +2,8 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import SettingsSearch from './SettingsSearch.vue'
+import Feedback from './Feedback.vue'
+import type {Report} from './feedback'
 import {sections,settingIndex,type Setting} from './settings-search'
 import { material } from './material'
 import {tabMotion} from './tab-motion'
@@ -17,7 +19,7 @@ import ShortcutOrder from './ShortcutOrder.vue'
 import Segments from './Segments.vue'
 import Coast from './Coast.vue'
 
-const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; weather?:WeatherPreview; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
+const props = defineProps<{ dress?: DressSheet; preview?:ReadingPreview; weather?:WeatherPreview; report?:()=>Report; fonts?:LocalFonts; initial: Preferences; save: (patch: Partial<Preferences>) => void }>()
 const emit = defineEmits<{close: []; saved: []}>()
 const layouts=[['edge','侧边工具柄'],['bottom','底栏']] as const
 const sides = [['left','左侧'],['right','右侧']] as const
@@ -90,11 +92,21 @@ watch(part,(_,old)=>{if(body.value)offsets.set(old,body.value.scrollTop)})
 watch(part,key=>body.value?.scrollTo(0,offsets.get(key)??0),{flush:'post'})
 const findButton=ref<HTMLButtonElement>()
 const searching=ref(false)
+const info=ref<Report>()
+const about=ref<HTMLButtonElement>()
+const inside=computed(()=>searching.value || !!info.value)
+async function showReport(){
+  if(inside.value || !props.report || saving.value || picking.value)return
+  previous=body.value?.scrollTop??0
+  info.value=props.report()
+  await nextTick()
+  sheet.value?.querySelector<HTMLButtonElement>('.report-head button')?.focus({preventScroll:true})
+}
 const index=computed(()=>settingIndex(!!props.fonts,!props.weather?'absent':props.weather.legacy?'legacy':'available',draft))
 let unmark:(()=>void)|undefined
 let previous=0
 function find(){
-  if(searching.value || saving.value || picking.value)return
+  if(inside.value || saving.value || picking.value)return
   previous=body.value?.scrollTop??0
   searching.value=true
 }
@@ -105,11 +117,13 @@ function shortcut(e:KeyboardEvent){
   find()
 }
 function back(){
-  if(!searching.value)return false
+  if(!inside.value)return false
+  const origin=searching.value?findButton:about
   searching.value=false
+  info.value=undefined
   void nextTick(()=>{
     body.value?.scrollTo(0,previous)
-    findButton.value?.focus({preventScroll:true})
+    origin.value?.focus({preventScroll:true})
   })
   return true
 }
@@ -176,6 +190,7 @@ const scene = ref(0)
 // A reversal keeps the view and category, but a discarded draft stays discarded.
 watch(()=>props.initial, value=>{
   searching.value=false
+  info.value=undefined
   unmark?.()
   endEdit()
   Object.assign(draft,value)
@@ -236,7 +251,7 @@ function resetSection() {
 
 <template>
   <section ref="sheet" class="sheet sw-surface sw-glass" :class="{'reading-sheet':live}" :style="style" @keydown="shortcut">
-    <header :inert="searching">
+    <header :inert="inside">
       <svg class="crest" aria-hidden="true" viewBox="0 0 32 32">
         <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
         <path d="m26 2 1.4 3.6L31 7l-3.6 1.4L26 12l-1.4-3.6L21 7l3.6-1.4Z" fill="currentColor" stroke="none"/>
@@ -249,7 +264,7 @@ function resetSection() {
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
       </button>
     </header>
-    <nav ref="tabs" aria-label="设置分类" :inert="saving || searching">
+    <nav ref="tabs" aria-label="设置分类" :inert="saving || inside">
       <button class="sw-action" v-for="(label,key) in sections" :key="key" :aria-pressed="page===key" @click="page=key">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path v-if="key==='reading'" d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/>
@@ -258,7 +273,7 @@ function resetSection() {
         </svg>{{label}}
       </button>
     </nav>
-    <div class="body" ref="body" :inert="saving || searching">
+    <div class="body" ref="body" :inert="saving || inside">
       <section class="fields" :aria-label="sections[page]">
         <div class="heading">
           <h2 v-if="editingFont && page==='reading'">字体与列宽</h2>
@@ -391,11 +406,16 @@ function resetSection() {
         </div>
       </aside>
     </div>
-    <footer :inert="searching">
+    <footer :inert="inside" :class="{'has-edits':dirty || error}">
+      <button v-if="report" ref="about" type="button" class="sw-action about" :disabled="saving || picking" aria-label="版本与兼容" title="版本与兼容" @click="showReport">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
+        <b>版本与兼容</b>
+      </button>
       <span role="status" :class="{failure:error}">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
       <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
       <button class="sw-action save" :disabled="!dirty || picking || saving || invalidName" @click="confirm">{{saving?'保存中…':'保存'}}</button>
     </footer>
     <SettingsSearch v-if="searching" :index="index" @choose="locate" @back="back"/>
+    <Feedback v-if="info" :data="info" @back="back"/>
   </section>
 </template>
