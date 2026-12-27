@@ -303,7 +303,10 @@ export async function checkLiveShortcuts(p:Page,report:(message:string)=>void){
     await menu.waitFor()
     assert.equal(await action('镜子').count()+await action('衣柜').count(),0)
     await p.keyboard.press('Escape')
-    await p.locator('#passage-mirror a[data-passage="Bedroom"]').tap()
+    // The random reflection choice can also lead to Bedroom. Leave via
+    // the original exit without choosing an interaction with the mirror.
+    await p.locator('#passage-mirror:not(.passage-out) a[data-passage=Bedroom]:visible')
+      .filter({hasText:/^\s*(?:\(\d+\)\s*)?离开\s*$/}).tap()
     await room.waitFor()
     if(!await p.locator('#ui-bar.stowed').count())await p.locator('#ui-bar-toggle').tap()
     await p.setViewportSize({width:320,height:480})

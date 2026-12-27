@@ -48,7 +48,7 @@ export async function checkRetention(p:Page,active:boolean,report:(s:string)=>vo
       await once(mirror.locator('#mirror > a').filter({hasText:/改变发型/}))
       await mirror.locator('#hairGridSides').waitFor()
       await once(mirror.locator('#mirror > a').filter({hasText:/返回$/}))
-      await once(mirror.locator('a[data-passage=Bedroom]'))
+      await once(mirror.locator('a[data-passage=Bedroom]:visible').filter({hasText:/^\s*(?:\(\d+\)\s*)?离开\s*$/}))
       await once(home.locator('a[data-passage=Wardrobe]'))
       await p.locator('#wardrobeLinks').waitFor()
       await once(p.locator('#passage-wardrobe a[data-passage=Bedroom]:visible'))
