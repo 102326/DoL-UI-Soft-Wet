@@ -29,35 +29,61 @@ function description(group:HTMLElement){
   return caption
 }
 
+// Leave named actions alone. The picture alone isn't enough: the same
+// food icons are also used on read-only recipe pages.
+function iconCaption(link:HTMLElement){
+  if(link.textContent.trim() || link.matches('[aria-label],[aria-labelledby],[title],[data-passage]'))return
+  const icon=link.querySelector(':scope > img.icon:only-child:not([title],[aria-label])')
+  if(!icon || icon.getAttribute('alt')?.trim())return
+  const file=icon.getAttribute('src')
+  if(link.parentElement?.matches('.recipe')){
+    if(/^img\/ui\/recipe-(meat|fruit|seafood|ingredient|vegetable)\.png$/.test(file??''))return '食谱'
+  }else if(file==='img/ui/basket.png')return '购物篮'
+}
+
 export function stockLabels(page:HTMLElement){
-  if(page.id!=='passage-supermarket')return
-  const panel=passageBody(page)?.querySelector<HTMLElement>(':scope > #supermarketDisplay.food_ui.no-numberify')
-  if(!panel || panel.closest(foreign) || !panel.querySelector(':scope > #body > #mainSection > #search > #textbox--foodsearch'))return
+  const shop=page.id==='passage-supermarket'
+  if(!shop && page.id!=='passage-stall-manage')return
+  const id=shop?'supermarketDisplay':'marketStockDisplay'
+  const panel=passageBody(page)?.querySelector<HTMLElement>(':scope > #'+id+'.food_ui.no-numberify')
+  const search=shop?'#textbox--foodsearch':'#textbox--marketsearch'
+  if(!panel || panel.closest(foreign) || !panel.querySelector(':scope > #body > #mainSection > #search > '+search) ||
+     !panel.querySelector(':scope > #body > #altSection + #mobileCloser'))return
   const owned=new Map<HTMLElement,string>()
+  const key=(n:HTMLElement)=>n.tagName==='A'?'swnStockAction':'swnGroup'
   function remove(node:HTMLElement){
-    if(node.dataset.swnGroup===owned.get(node))delete node.dataset.swnGroup
+    if(node.dataset[key(node)]===owned.get(node))delete node.dataset[key(node)]
     owned.delete(node)
   }
   const update=()=>{
-    const groups=panel.querySelectorAll<HTMLElement>(':scope > #body > #mainSection > #itemList > .foldout > .foldoutHeader')
-    for(const n of owned.keys())if(!panel.contains(n))remove(n)
-    for(const group of groups){
-      if(group.dataset.swnGroup!==owned.get(group))continue
-      const value=description(group)
-      if(value===owned.get(group))continue
-      if(!value)remove(group)
-      else{
-        group.dataset.swnGroup=value
-        owned.set(group,value)
+    const keep=new Set<HTMLElement>()
+    function mark(n:HTMLElement,value:string|undefined){
+      if(!value || n.dataset[key(n)]!==owned.get(n))return
+      keep.add(n)
+      if(owned.get(n)!==value){
+        n.dataset[key(n)]=value
+        owned.set(n,value)
       }
     }
+    if(!panel.closest(foreign) && !panel.querySelector(foreign)){
+      const groups=':scope > #body > #mainSection > #itemList > .foldout'
+      if(shop){
+        for(const group of panel.querySelectorAll<HTMLElement>(groups+' > .foldoutHeader'))mark(group,description(group))
+        const basket=panel.querySelector<HTMLElement>(':scope > #mobileHeader > .mobileOnly:last-child > a.link-internal.macro-link')
+        if(basket)mark(basket,iconCaption(basket))
+      }
+      const recipes=groups+' > .foldoutBody > .item > .recipe > a.link-internal.macro-link'
+      for(const link of panel.querySelectorAll<HTMLElement>(recipes))mark(link,iconCaption(link))
+    }
+    for(const n of owned.keys())if(!keep.has(n))remove(n)
   }
   const observer=new MutationObserver(records=>{
     if(records.some(r=>r.type==='attributes' || !(r.target instanceof Element) ||
-      !r.target.closest('.numberStepperContainer,#basketItems,#mobileHeader')))update()
+      !r.target.closest('.numberStepperContainer,#basketItems')))update()
   })
   update()
-  observer.observe(panel,{childList:true,subtree:true,characterData:true,attributeFilter:['aria-label','data-sw-owner','data-sf-owner']})
+  observer.observe(panel,{childList:true,subtree:true,characterData:true,
+    attributeFilter:['aria-label','aria-labelledby','alt','title','src','data-passage','data-sw-owner','data-sf-owner']})
   return ()=>{
     observer.disconnect()
     for(const n of owned.keys())remove(n)

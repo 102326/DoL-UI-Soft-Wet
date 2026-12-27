@@ -81,6 +81,44 @@ async function toggleAndCheck(p:Page,panel:Locator,enabled:boolean,wide:boolean)
   await rail(p,wide,once)
   assert.equal(await skinned(panel),enabled)
   assert.equal(await panel.locator('[data-swn-group]').count(),enabled?4:0)
+  assert.equal(await panel.locator('[data-swn-stock-action]').count()>0,enabled)
+}
+
+async function recipe(p:Page,panel:Locator,shop:boolean,checkOwnership=false){
+  const row=visible(panel.locator('#itemList .item:has(.recipe a)')).first()
+  const action=row.locator('.recipe > a')
+  const state=()=>row.evaluate(el=>{
+    const v=Reflect.get(window,'SugarCube').State.variables
+    return [v.money,v.foodstuff[el.id]?.amount,JSON.stringify(v.shoppingBasket),el.querySelector('input')?.checked]
+  })
+  const before=await state()
+  if(checkOwnership){
+    await action.evaluate(el=>el.setAttribute('aria-label','外部说明'))
+    try{
+      await settle(p)
+      assert.equal(await action.getAttribute('data-swn-stock-action'),null)
+      assert.equal(await action.getAttribute('aria-label'),'外部说明')
+    }finally{await action.evaluate(el=>el.removeAttribute('aria-label'))}
+    await settle(p)
+  }
+  const recipeLink=row.getByRole('link',{name:'食谱',exact:true})
+  await tapArea(recipeLink)
+  await once(recipeLink)
+  const details=panel.locator('#altSection')
+  await details.waitFor()
+  await settle(p)
+  assert.match(await details.innerText(),/食谱/)
+  const close=details.locator('#basket .mobileOnly a')
+  if(await close.isVisible()){
+    await tapArea(close)
+    await once(close)
+    await details.waitFor({state:'hidden'})
+  }else if(shop){
+    await once(details.getByText('返回购物篮',{exact:true}))
+    await settle(p)
+    assert.match(await details.innerText(),/你的购物篮是空的。/)
+  }
+  assert.deepEqual(await state(),before)
 }
 
 async function supermarket(p:Page,body:Locator,wide:boolean,first:boolean){
@@ -107,6 +145,7 @@ async function supermarket(p:Page,body:Locator,wide:boolean,first:boolean){
     try{
       assert.equal(await skinned(panel),false)
       assert.equal(await firstHeader.evaluate(n=>getComputedStyle(n,'::before').content),'none')
+      assert.equal(await panel.locator('[data-swn-stock-action]').count(),0)
     }finally{await panel.evaluate(n=>n.removeAttribute('data-sw-owner'))}
     await settle(p)
     assert.deepEqual(await read(),labels)
@@ -115,17 +154,20 @@ async function supermarket(p:Page,body:Locator,wide:boolean,first:boolean){
   const ratios=visible(panel.locator(mobile?'#controls a':'#basketItems > .mobileHidden a'))
   assert.deepEqual(await ratios.allTextContents(),['25%','50%','75%','100%'])
   for(const link of await ratios.all())await tapArea(link)
+  if(mobile)assert.ok(await ratios.evaluateAll(links=>links.every(el=>getComputedStyle(el).boxShadow!=='none')))
   await tapArea(panel.locator('#search input'))
   await fit(panel)
   if(!await firstHeader.locator('.extended').count())await once(firstHeader)
   await settle(p)
   const length=await quantity(panel,1)
+  await recipe(p,panel,true,first)
   if(mobile){
-    const opener=panel.locator('#mobileHeader > .mobileOnly:last-child a')
+    const opener=panel.locator('#mobileHeader').getByRole('link',{name:'购物篮',exact:true})
     await tapArea(opener)
     await once(opener)
     const close=panel.locator('#altSection #basket .mobileOnly a')
     await tapArea(close)
+    assert.match(await panel.locator('#altSection').innerText(),/你的购物篮是空的。/)
     await once(close)
     await panel.locator('#altSection').waitFor({state:'hidden'})
   }
@@ -181,7 +223,7 @@ export async function checkProgress(p:Page,record:(s:string)=>void,tablet=false)
     record(label+' · 7 furniture tabs and 2 paper tabs, tap centres, selection and original return')
     await go('Supermarket')
     const buy=await supermarket(p,body,!small,i===0)
-    record(label+' · 4 stock groups, search, basket, '+buy+' controls, one unit added and removed')
+    record(label+' · 4 stock groups, search, recipe and basket, '+buy+' controls, one unit added and removed')
     await go('Farmers Centre')
     await p.evaluate(()=>{
       const game=Reflect.get(window,'SugarCube'),v=game.State.variables
@@ -212,8 +254,9 @@ export async function checkProgress(p:Page,record:(s:string)=>void,tablet=false)
     assert.equal(await box.isChecked(),!before)
     await once(box)
     assert.equal(await box.isChecked(),before)
+    await recipe(p,stall,false)
     await fit(body)
-    record(label+' · 11 crops, '+sell+' controls, one 250-unit lot added and removed, stall checkbox restored')
+    record(label+' · 11 crops, '+sell+' controls, one 250-unit lot added and removed, stall recipe and checkbox restored')
     if(!i){
       const errors=await p.evaluate(()=>{
         const tmp=document.createElement('div')

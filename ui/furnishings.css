@@ -74,7 +74,10 @@
           & :is(input,a):focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
         }
       }
-      @container swn-furnish (max-width:368px){padding:9px}
+      @container swn-furnish (max-width:368px){
+        padding:9px;word-break:keep-all;text-wrap:balance;
+        & > .description {word-break:normal;text-wrap:pretty}
+      }
     }
   }
 }
