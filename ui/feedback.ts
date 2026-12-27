@@ -58,12 +58,14 @@ export function feedback(passages:HTMLElement,p:Preferences,ui:string,host:strin
   const page=currentPassage(passages)
   const on=(enabled:boolean,here:boolean,active:boolean,manual=false)=>
     !enabled?'设置已关闭':!here?'已开启，当前未进入':manual?'已切回原版':active?'正在使用':'未识别到可用布局'
-  const shop=page?.id==='passage-clothing-shop'
+  const shop=page?.matches('#passage-clothing-shop,#passage-furniture-shop-catalogue,#passage-furniture-shop-papers,#passage-supermarket,#passage-farmers-centre-produce-sale,#passage-stall-manage')
+  const panel=shop && page?.querySelector('#supermarketDisplay,#marketStockDisplay,#furnitureContainer,#paperContainer')
+  const catalogue=!!panel && getComputedStyle(panel).getPropertyValue('--swn-catalogue-active').trim()==='1'
   const wardrobe=page?.id==='passage-wardrobe'
   const combat=!!page?.querySelector('#listContainer,[data-swn-round-summary],[data-swn-round-restore]')
   const overlay=passages.hasAttribute('data-swn-window')
   const layout:Report['layout']=[
-    ['商店',on(p.shopEnabled,shop,!!page?.querySelector('[data-swn-store],[data-swn-shop]'),
+    ['商店',on(p.shopEnabled,!!shop,catalogue || !!page?.querySelector('[data-swn-store],[data-swn-shop]'),
       !!page?.querySelector('[data-swn-shop-restore]:not(#shop-pagination *)'))],
     ['衣柜',on(p.wardrobeEnabled,wardrobe,!!(page?.matches('[data-swn-wardrobe]') || page?.querySelector('[data-swn-wardrobe]')),
       !!page?.querySelector('[data-swn-wardrobe-tools]:not(:has([data-swn-original]))'))],

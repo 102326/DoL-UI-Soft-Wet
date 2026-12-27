@@ -15,6 +15,20 @@ export async function checkSettingsSearch(p:Page,url?:string){
   if(url)await p.goto(url+'?rail')
   await trigger.click()
   await size.fill('120')
+  if(url){
+    await p.setViewportSize({width:320,height:650})
+    await settle(p)
+    const reading=panel.locator('.reading-sheet')
+    await reading.waitFor()
+    assert.ok(await reading.evaluate(el=>{
+      const title=el.querySelector('h1')!.getBoundingClientRect()
+      const key=el.querySelector('.find-setting')!.getBoundingClientRect()
+      const tabs=el.querySelector('nav')!.getBoundingClientRect()
+      return title.width>60 && title.right<=key.left && key.bottom<=tabs.top+1
+    }),'Reading sheet search must not cover the last tab')
+    await p.setViewportSize({width:1280,height:800})
+    await settle(p)
+  }
   await find.click()
   await checkDialogTyping(field)
   await field.fill('不应展示<script>')
@@ -54,6 +68,24 @@ export async function checkSettingsSearch(p:Page,url?:string){
   await find.waitFor()
   assert.ok(await save.isEnabled())
   assert.equal(await panel.locator('.settings-find').count(),0)
+  for(const height of [568,700]){
+    await p.setViewportSize({width:320,height})
+    await settle(p)
+    await panel.evaluate(d=>{
+      const row=d.querySelector('nav')!.getBoundingClientRect()
+      const status=d.querySelector<HTMLElement>('footer [role=status]')!
+      const key=d.querySelector('.find-setting')!.getBoundingClientRect()
+      const last=d.querySelector('nav button:last-of-type')!
+      if(key.bottom>row.top+1 || parseFloat(getComputedStyle(last).fontSize)<14)
+        throw Error('Expected a separate title row and full size tabs')
+      if(status.offsetHeight>22 || status.innerText.trim()!=='尚未保存')throw Error('Draft status wraps')
+      for(const n of d.querySelectorAll('nav button,header button,footer button')){
+        const r=n.getBoundingClientRect()
+        if(r.height<44 || r.width<44 || !n.contains((d.getRootNode() as ShadowRoot).elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error('Blocked settings action '+n.className)
+      }
+    })
+  }
   await p.setViewportSize({width:320,height:270})
   await settle(p)
   for(const control of await panel.locator('nav button,header button').all()){

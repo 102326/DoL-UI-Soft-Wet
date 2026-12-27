@@ -38,6 +38,7 @@ import { checkModHubImport } from './review/layout/modhub-import.mts'
 import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkPlayAppearance } from './review/layout/visual-play.mts'
 import { checkRoomAppearance } from './review/layout/visual-rooms.mts'
+import { checkProgress } from './review/layout/visual-progress.mts'
 import { checkGlassContrast } from './review/layout/visual-glass.mts'
 import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
 import { checkStartupLog } from './review/layout/visual-management.mts'
@@ -58,7 +59,7 @@ const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
-  '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
+  '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -89,7 +90,7 @@ const roomAppearance=scenario==='visual-rooms'
 const glassAppearance=scenario==='visual-glass'
 const partnerAppearance=scenario==='visual-partners'
 const rollbackTest=scenario==='rollback'
-const mixedVisual=playAppearance||roomAppearance||glassAppearance||partnerAppearance||scenario==='visual-journey'
+const mixedVisual=playAppearance||roomAppearance||glassAppearance||partnerAppearance||scenario==='visual-journey'||scenario==='visual-progress'
 const mixedTest=scenario==='layers'||rollbackTest||matrixTest||nativePartners||firstTest||ecologyTest||stabilityTest||retentionTest||mixedVisual
 const visualTest=scenario==='visual'
 const upgradeTest=rollbackTest||scenario==='upgrade'
@@ -955,6 +956,7 @@ try{
     await install(all)
     await start(all)
     if(stabilityTest)await checkStability(p,p,check)
+    else if(scenario==='visual-progress')await checkProgress(p,check)
     else if(scenario==='visual-journey'){
       await bedroom(p)
       await checkLiveFeedback(p,compat)

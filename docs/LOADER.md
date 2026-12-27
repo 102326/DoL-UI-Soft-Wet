@@ -9,6 +9,7 @@ $env:DOL_NEXT_COMPAT_DIR = (Resolve-Path '../DoL-UI-Soft-Wet-Compat/dist').Path
 npm run test:loader -- --isolated-adult-test --appearance
 npm run test:loader -- --isolated-adult-test --layout
 npm run test:loader -- --isolated-adult-test --visual-rooms
+npm run test:loader -- --isolated-adult-test --visual-progress
 npm run test:loader -- --isolated-adult-test --jumps
 npm run test:loader -- --isolated-adult-test --visual-glass
 npm run test:loader -- --isolated-adult-test --weather
@@ -28,6 +29,7 @@ npm run test:loader -- --isolated-adult-test --stability
 - `--visual-play` 在三套主题下核对服装店选中与悬停时的分类图标，再检查分类栏的双向横滑，再将按钮之间的空隙移至同一个起点。检查触摸后的实际滚动方向、移动距离、工具柄位置和侧栏状态。仅靠 `elementFromPoint` 无法判断浏览器最终把手势交给了谁。`--market` 另外在 320 × 505 和 320 × 390 检查放大后的搜索和筛选控件给工具柄留出的空间，以及切回原版时的清理。
 - `--layout` 和 `npm run test:desk` 在收栏和展开时短暂隐藏侧栏再恢复。核对遮罩、按钮点击次数、立绘及原始 `window.error`。平板另测游戏原生加载遮罩和返回标题。
 - `--market` 核对服装店筛选、进店默认类型和原生操作。末尾在 320 像素宽、正文 150%、按钮 140% 下核对返回链接不超过两行，按最长选项和下拉箭头检查可用宽度。选择「耐久 ≥ 100」后点「原始布局」，核对游戏筛选、金额和穿戴状态。
+- `--visual-progress` 在隔离环境直达家具、墙饰、超市、农产品出售和摊位。检查分类、搜索与回退、数量加减、勾选和中心命中，不结算。临时为 11 种农产品各准备 1250 件。用游戏初始化宏生成农场并跳过开场事件，只检查田地、升级页的布局与入口，不能代替从头游玩的进度验证。
 - `--visual-rooms` 区分自定义开局、游戏内设置和镜子。另查状态条对比度、单选项圆点与首行对齐、遇敌率读数和分组开关。`--visual-glass` 只在截图时隐藏字形，在可见的文字区域读取合成后背景，按文字颜色计算最小对比度。低于 4.5 时报告背景、主题、档位和文本。在三套主题下，另取雨天轻动态的第 0、24、42、74、111、149 帧，覆盖水路汇合与循环边界。只对采样到的可用文字负责。
 - `--weather` 只加主包。在一次性进度内设置天气信号，核对室内降雨、凝水、室外雨雪与雾，检查晴天、沉浸、衣柜、商店、战斗和关闭玻璃时的清理。实点日志、属性与快捷面板，核对原生操作、回焦和边缘裁切。五项混装另看 `--visual-glass`。
 - 离线先构建主包和工作台，再执行 `npm run test:weather`。雨天在 5 秒内按 150 个帧中心和循环接缝检查两侧裁切。动效数量合并统计文档和工具的 Shadow DOM。另查系统减少动态、连续开关、过期的解码请求、损坏图和重试。详情见[天气说明](../weather/README.md)。

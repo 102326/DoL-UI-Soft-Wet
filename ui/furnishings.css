@@ -1,0 +1,80 @@
+/* The game nests a second element with the same id for the goods. Anchor
+   the outer catalogue to its tab row and the inner one to its menu. */
+#passages[data-sw-next] > :is(#passage-furniture-shop-catalogue,#passage-furniture-shop-papers):not(.passage-out) {
+  & .settingsHeader:has(+ :is(#furnitureContainer,#paperContainer) > :is(#furnitureContainerHeader,#paperContainerHeader)):not(
+    [data-sf-owner],[data-sw-owner],[data-sf-owner] *,[data-sw-owner] *, :has(+ div :is([data-sf-owner],[data-sw-owner]))) {
+    color:var(--swn-text);background:none;border:0;padding:0;margin:16px 0 10px;
+    font-weight:600;text-align:left;
+  }
+  & :is(#furnitureContainer,#paperContainer):has(
+    > :is(#furnitureContainerHeader,#paperContainerHeader) > :is(.shopTab,.shopTabSelected) > button[id^=dynamic-]):has(
+    > :is(#furniture-menu-container,#paper-menu-container)):not(
+    [data-sf-owner],[data-sw-owner],[data-sf-owner] *,[data-sw-owner] *,:has([data-sf-owner],[data-sw-owner])) {
+    --swn-catalogue-active:1;
+    box-sizing:border-box;width:100%;min-width:0;gap:10px;flex-direction:column;
+    container:swn-furnish / inline-size;
+    & > :is(#furnitureContainerHeader,#paperContainerHeader) {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.3em),1fr));
+      gap:6px;width:100%;margin:0;
+      & > :is(.shopTab,.shopTabSelected) {
+        display:flex;min-width:0;margin:0;width:auto;
+        & > button[id^=dynamic-] {
+          flex:1;box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;
+          margin:0;padding:7px 4px;color:var(--swn-text);background:var(--swn-control);
+          border:1px solid var(--swn-border-subtle);border-radius:var(--swn-control-radius);
+          font:500 var(--swn-action)/1.4 var(--swn-control-font);overflow-wrap:anywhere;
+          touch-action:manipulation;
+          @media(hover:hover){&:enabled:hover {background:var(--swn-hover);color:var(--swn-accent)}}
+          &:enabled:active {background:var(--swn-pressed)}
+          &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+        }
+        &.shopTabSelected > button.selected {
+          background:var(--swn-current);color:var(--swn-accent);border-color:var(--swn-emphasis);
+          box-shadow:inset 3px 0 var(--swn-accent);font-weight:650;
+        }
+      }
+      @container swn-furnish (max-width:615px){
+        &:has(> :nth-child(7)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+      }
+      @container swn-furnish (max-width:368px){
+        &:has(> :nth-child(2)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+      }
+    }
+    & > :is(#furniture-menu-container,#paper-menu-container) {
+      box-sizing:border-box;width:100%;min-width:0;padding:14px;line-height:1.6;
+      margin:0;background:var(--swn-surface);color:var(--swn-text);
+      border-radius:15px;border:1px solid var(--swn-border-subtle);
+      overflow-wrap:anywhere;
+      & > .description {color:var(--swn-secondary)}
+      & hr {height:1px;margin:12px 0;border:0;background:var(--swn-border-subtle)}
+      & > :is(#furnitureContainer,#paperContainer) {
+        display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));
+        gap:8px;box-sizing:border-box;margin:0;padding:0;width:100%;min-width:0;
+        & > br {display:none}
+        & > .shopBlock.no-numberify {
+          box-sizing:border-box;width:auto;min-width:0;max-width:100%;min-height:48px;
+          margin:0;padding:5px 9px;line-height:1.55;border:1px solid var(--swn-border-subtle);
+          word-break:keep-all;text-wrap:pretty;align-content:center;
+          border-radius:11px;background:var(--swn-raised);
+          @container swn-furnish (max-width:368px){
+            padding-inline:6px;font-size:.94em;word-spacing:-.04em;
+          }
+          & > img.icon {max-width:32px;vertical-align:middle}
+          & .red {color:var(--swn-danger);white-space:nowrap}
+          & :is(a.link-internal,mouse.tooltip) {
+            display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+            min-height:44px;min-width:44px;vertical-align:middle;color:var(--swn-accent)
+          }
+          &:has(> input.macro-textbox) {grid-column:1/-1}
+          & > input.macro-textbox {
+            box-sizing:border-box;min-height:44px;max-width:100%;width:min(100%,16em);
+            padding:6px 10px;border:1px solid var(--swn-stroke);border-radius:9px;
+            color:var(--swn-text);background:var(--swn-well);font:inherit;
+          }
+          & :is(input,a):focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+        }
+      }
+      @container swn-furnish (max-width:368px){padding:9px}
+    }
+  }
+}

@@ -74,6 +74,11 @@ export async function checkFeedback(p:Page,url:string){
     assert.deepEqual(await audit.evaluate(a=>a.read()),{calls:['SoftWetCompat-Sample','SoftWetCompat-Invalid'],writes:[]})
     assert.doesNotMatch(await info.innerText(),/PrivateToken|Bad|Twice|Invalid/)
     assert.deepEqual(await info.locator('li').allTextContents(),['Sample 1.3.5'])
+    assert.equal(await info.locator('.layout dd.current').count(),1)
+    assert.ok(await info.evaluate(el=>{
+      const ink=(selector:string)=>getComputedStyle(el.querySelector(selector)!).color
+      return ink('dd')===ink('dt') && ink('.current')!==ink('.layout dd:not(.current)')
+    }))
     const preview=await info.locator('dl div, h3:last-of-type, li, .report-note').evaluateAll(els=>els.map(el=>
       el.matches('div')?[...el.children].map(child=>child.textContent).join('  '):
       el.matches('h3')?'可选适配（仅确认加载）':el.textContent).join('\n'))

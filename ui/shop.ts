@@ -1,4 +1,5 @@
 import {shopTools} from './shop-tools'
+import {stockLabels} from './stock'
 import {applyShopType} from './shop-type'
 import type {PreferenceStore,ShopType} from './preferences'
 import {shopComparison} from './shop-comparison'
@@ -520,8 +521,11 @@ export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged
     layoutChanged()
   }
   let page:HTMLElement|undefined, active:ReturnType<typeof bind>|undefined
+  let unlabel:(()=>void)|undefined
   function leave(){
     boundary.disconnect()
+    unlabel?.()
+    unlabel=undefined
     const old=active
     active=source=undefined
     attempted=false
@@ -558,7 +562,11 @@ export function clothingShop(host:StoneFree,{passages,rail}:Region,layoutChanged
     const root=next && shopRoot(next)
     if(next===page && root===source)return
     leave()
-    if(!root)return
+    if(!root){
+      if(next)unlabel=stockLabels(next)
+      if(unlabel)page=next
+      return
+    }
     page=next
     source=root
     watch()

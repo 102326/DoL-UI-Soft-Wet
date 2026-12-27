@@ -1,0 +1,179 @@
+/* Do not change mobileHidden, foldout visibility or the game's quantity
+   handlers. Only these three stock lists have this layout and search. */
+#passages[data-sw-next] > :is(#passage-supermarket,#passage-farmers-centre-produce-sale,#passage-stall-manage):not(.passage-out)
+  :is(#supermarketDisplay,#marketStockDisplay).food_ui.no-numberify:has(
+    > #body > #mainSection > #search > input:is(#textbox--foodsearch,#textbox--marketsearch).macro-textbox):has(
+    > #body > #mainSection > #itemList):has(> #body > #altSection + #mobileCloser):not(
+    [data-sf-owner],[data-sw-owner],[data-sf-owner] *,[data-sw-owner] *,:has([data-sf-owner],[data-sw-owner])) {
+  --swn-catalogue-active:1;
+  box-sizing:border-box;display:flex;flex-direction:column;min-width:0;width:100%;
+  height:clamp(324px,75dvh,880px);overflow:hidden;margin-block:10px;
+  border:1px solid var(--swn-border-subtle);border-radius:16px;
+  color:var(--swn-text);background:var(--swn-rim-light,none),var(--swn-surface);
+  line-height:1.5;overflow-wrap:anywhere;
+  & > #body {
+    flex:1;min-height:0;width:100%;min-width:0;height:auto;
+    & > :is(#mainSection,#altSection) {
+      display:flex;flex-direction:column;min-height:0;min-width:0;
+      box-sizing:border-box;border-color:var(--swn-border-subtle);
+      & > :is(#search,#basket) {
+        display:flex;flex:none;align-items:center;gap:8px;box-sizing:border-box;
+        padding:8px 11px;min-height:61px;height:auto;width:100%;white-space:nowrap;
+        font:550 var(--swn-action)/1.4 var(--swn-control-font);
+        color:var(--swn-secondary);border-color:var(--swn-border-subtle);background:var(--swn-raised)!important;
+      }
+      & > :is(#itemList,#basketItems,#itemSummary) {
+        flex:1;min-height:0;width:100%;min-width:0;height:auto;box-sizing:border-box;
+        padding:9px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent;
+      }
+    }
+    & > #mainSection {
+      flex:1;
+      & > #search > input.macro-textbox {
+        width:1px;min-width:2em;flex:1;box-sizing:border-box;
+        min-height:44px;margin:0;padding:6px 10px;font:400 var(--swn-action)/1.4 var(--swn-control-font);
+        border:1px solid var(--swn-stroke);border-radius:10px;color:var(--swn-text);background:var(--swn-well);
+      }
+      & > #itemList {
+        display:block;container:swn-listing / inline-size;
+        & > .foldout {
+          margin:0 0 8px;min-width:0;width:100%;height:auto;min-height:0;
+          box-sizing:border-box;border:1px solid var(--swn-border-subtle);border-radius:12px;
+          background:var(--swn-raised);
+          & > .foldoutHeader:has(> .foldoutToggle) {
+            display:flex;align-items:center;justify-content:space-between;gap:8px;
+            min-height:46px;padding:8px 12px;box-sizing:border-box;border-radius:11px;
+            color:var(--swn-text);font:580 var(--swn-action)/1.4 var(--swn-control-font);touch-action:manipulation;
+            &[data-swn-group]::before {content:attr(data-swn-group)}
+            & > .foldoutToggle {flex:none;border-color:currentColor;border-width:0 2px 2px 0}
+            &:has(> .extended) {background:var(--swn-current);color:var(--swn-accent)}
+            @media(hover:hover){&:hover {background:var(--swn-hover);color:var(--swn-accent)}}
+          }
+          & > .foldoutBody {
+            padding:0 9px;
+            & > hr {border:none;height:1px;margin:0;background:var(--swn-border-subtle)}
+            & > .item {
+              align-items:center;margin:0;padding:10px 0;gap:6px;min-width:0;
+              font-size:.94em;line-height:1.5;
+              & > :first-child {flex:1;min-width:0;padding:0;width:100%;box-sizing:border-box;word-break:keep-all;text-wrap:pretty}
+              & .white {color:var(--swn-text)}
+              & .gold {color:var(--swn-accent)}
+              & img.icon {max-width:32px;max-height:32px;object-fit:contain;vertical-align:middle}
+              & > .recipe {flex:none;width:auto}
+              & > .recipe > a:has(> img.icon:only-child) {
+                border:1px solid var(--swn-border-subtle);background:var(--swn-control);
+                & > img.icon {border:none;opacity:.86}
+                &:hover {border-color:var(--swn-emphasis)}
+              }
+              & label:has(> input.macro-checkbox) {
+                min-height:44px;display:inline-flex;align-items:center;gap:6px;
+                & input {flex:none;accent-color:var(--swn-accent);width:20px;height:20px}
+              }
+            }
+            @container swn-listing (max-width:365px) {
+              padding:0 6px;
+              & > .item {flex-direction:column}
+              & > .item > .recipe:empty {display:none}
+            }
+          }
+        }
+      }
+    }
+    & > #altSection {
+      background:var(--swn-raised);
+      & > #basket {
+        justify-content:space-between;white-space:normal;
+        & .recipeTitle {color:var(--swn-accent)}
+        & .mobileOnly {flex:none}
+        & br {display:none}
+      }
+      & > :is(#basketItems,#itemSummary) {
+        font-size:.95em;
+        & hr {height:1px;border:0;background:var(--swn-border-subtle);margin:10px 0}
+        & .gold {color:var(--swn-accent)}
+      }
+    }
+  }
+  & a.link-internal.macro-link {
+    display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;vertical-align:middle;
+    min-width:44px;min-height:44px;touch-action:manipulation;
+    font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-accent);border-radius:9px;
+    @media(hover:hover){&:hover {background:var(--swn-hover)}}
+    &:active {background:var(--swn-pressed)}
+  }
+  & :is(a,input,button):focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+  & .numberStepperContainer:has(> .numberStepperGroup.three-buttons > .titlePercentage) {
+    box-sizing:border-box;container:swn-step / inline-size;
+    width:100%;min-width:0;max-width:100%;height:auto;margin:6px auto 0;
+    border-radius:10px;overflow:visible;border:0;background:var(--swn-well);
+    &:has(.numberStepperDivider) > .titleRow {display:none}
+    & > .numberStepperGroup {
+      width:100%;height:auto;align-items:stretch;box-sizing:border-box;
+      border-radius:inherit;background:var(--swn-well);justify-content:space-between;
+      & > .titlePercentage {
+        flex:1;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 .3em;
+        padding:4px 5px;min-width:0;box-sizing:border-box;border:0;
+        font:500 var(--swn-action)/1.4 var(--swn-control-font)!important;
+        & .numberStepperDivider {display:block}
+        & .percentage {
+          font-variant-numeric:tabular-nums;white-space:nowrap;
+          /* Only the game's default gold. Keep warning colours intact. */
+          &[style="color: rgb(255, 215, 0);"] {color:var(--swn-accent)!important}
+        }
+      }
+      & > .numberStepper {
+        flex:0 0 44px;box-sizing:border-box;width:44px;min-width:44px;height:auto;min-height:44px;
+        margin:0;padding:0;border:1px solid var(--swn-border-subtle);border-radius:9px;
+        background:var(--swn-control);color:var(--swn-accent);touch-action:manipulation;
+        &:disabled {color:var(--swn-secondary);background:transparent;opacity:.68}
+        &:enabled:active {background:var(--swn-pressed)}
+        @media(hover:hover){&:enabled:hover {background:var(--swn-hover)}}
+      }
+      @container swn-step (max-width:420px) {
+        flex-wrap:wrap;
+        & > .titlePercentage {order:-1;flex-basis:100%;min-height:34px}
+        & > .numberStepper {flex:1 0 44px}
+      }
+      @media(min-width:601px) {
+        @container swn-step (max-width:264px){& > .numberStepper {flex-basis:33.33%}}
+      }
+    }
+  }
+  & > #mobileHeader {flex:none}
+  @media(max-width:600px){
+    & > #mobileHeader {
+      min-height:48px;height:auto;padding:5px 6px;box-sizing:border-box;
+      color:var(--swn-text);background:var(--swn-raised);border-color:var(--swn-border-subtle);
+      & .gold {color:var(--swn-accent)}
+      & #itemSummary {height:auto}
+      &:has(> #controls.mobileOnly) {
+        display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+        & > #controls.mobileOnly {
+          display:contents;
+          & .bold {padding-left:6px;color:var(--swn-text);font:600 var(--swn-action)/1.4 var(--swn-control-font)}
+          & > div:has(> a.link-internal) {
+            grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;
+            font:14px/1.4 var(--swn-control-font);color:var(--swn-secondary);
+            & > a {flex:1 0 44px;font-size:15px;padding:0}
+          }
+        }
+        & > .mobileOnly:last-child {
+          grid-area:1/2;width:auto;
+          & a {background:var(--swn-current);height:44px}
+          & img.icon {width:28px;height:28px;border:none}
+        }
+      }
+    }
+    & > #body > #mainSection {
+      width:100%;border:0;
+      & > #search {padding:6px;min-height:56px;gap:5px}
+      & > #itemList {padding:6px}
+    }
+    & > #body > #altSection {
+      width:calc(100% - 12px);left:6px;top:6px;max-height:calc(100% - 12px);
+      border-color:var(--swn-stroke);border-radius:13px;overflow:hidden;z-index:2;box-shadow:0 6px 22px #0005;
+      & > #basketItems {overscroll-behavior:contain}
+    }
+    & > #body > #mobileCloser {z-index:1;background:#070b114d}
+  }
+}

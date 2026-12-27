@@ -41,7 +41,9 @@ async function copy(){
         <dl><div v-for="([key,value]) in data.versions" :key="key"><dt>{{key}}</dt><dd>{{value}}</dd></div></dl>
         <h3>页面布局</h3>
         <p>按已保存的设置和当前页面判断。</p>
-        <dl><div v-for="([key,value]) in data.layout" :key="key"><dt>{{key}}</dt><dd>{{value}}</dd></div></dl>
+        <dl class="layout"><div v-for="([key,value]) in data.layout" :key="key">
+          <dt>{{key}}</dt><dd :class="{current:value==='正在使用'}">{{value}}</dd>
+        </div></dl>
         <h3>可选适配</h3>
         <p>这里只能确认加载情况，实际效果请到对应界面查看。</p>
         <ul v-if="data.adapters.length"><li v-for="item in data.adapters" :key="item">{{item}}</li></ul>

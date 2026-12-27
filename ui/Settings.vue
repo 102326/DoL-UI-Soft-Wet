@@ -411,7 +411,11 @@ function resetSection() {
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
         <b>版本与兼容</b>
       </button>
-      <span role="status" :class="{failure:error}">{{error?'保存失败，请重试':dirty?'正在预览，尚未保存':'保存后应用到阅读界面'}}</span>
+      <span role="status" :class="{failure:error}">
+        <template v-if="error">保存失败<em>，请重试</em></template>
+        <template v-else-if="dirty"><em>正在预览，</em>尚未保存</template>
+        <template v-else>保存后应用到阅读界面</template>
+      </span>
       <button class="sw-action" @click="emit('close')">{{dirty?'放弃更改':'取消'}}</button>
       <button class="sw-action save" :disabled="!dirty || picking || saving || invalidName" @click="confirm">{{saving?'保存中…':'保存'}}</button>
     </footer>
