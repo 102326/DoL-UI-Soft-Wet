@@ -114,6 +114,23 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
   const rows=list.locator(active)
   const detail=list.locator('.clothing-details')
   const back=list.locator(':scope > .button-back-to-shop')
+  async function completePages(){
+    // Thalia emits one more page per 100 ms after an initial delay. For
+    // the normal return path allow the final repeat to terminate as well.
+    const snapshot=()=>root.evaluate(n=>({
+      expected:n.querySelectorAll('#shop-pagination .shop-pages > .page').length,
+      order:[...n.querySelectorAll('#shop-list-pages > div')].map(el=>el.className.match(/page-(\d+)/)?.[1])
+    }))
+    for(let i=0;i<35;i++){
+      const {expected,order}=await snapshot()
+      if(order.length===Math.max(1,expected) && order.every((a,i)=>a===String(i))){
+        await p.waitForTimeout(expected>1?155:380)
+        return
+      }
+      await p.waitForTimeout(140)
+    }
+    assert.fail('Expected a single ordered set of pages '+JSON.stringify(await snapshot()))
+  }
   await list.locator('[data-swn-fitting] figure img').first().waitFor()
   await settle(p)
   assert.ok(await rows.count()>=9)
@@ -200,10 +217,72 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
       await first!.dispose()
       await once(back)
       await list.locator('[data-swn-fitting]').waitFor()
+      if(!fixed)await completePages()
     }
     await once(tab('头饰'))
     await root.locator('.category-tab.active[title="头饰"]').waitFor()
     report('Clothing Shop · independent outfit and single-piece tabs retained on selection')
+    if(!fixed){
+      const local=root.getByLabel('本页筛选')
+      const resume=p.locator('[data-swn-revisit]')
+      const pageNumber=()=>p.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.shopPage)
+      async function part(name:string){
+        await root.locator('.category-tab.active[title="'+name+'"]').waitFor()
+        await completePages()
+      }
+      await part('头饰')
+      await once(tab('上装'))
+      await part('上装')
+      const second=root.locator('#shop-pagination .shop-pages > .page').nth(1)
+      await once(second)
+      await settle(p)
+      assert.equal(await pageNumber(),1)
+      await local.selectOption('integrity')
+      await once(tab('下装'))
+      await part('下装')
+      assert.equal(await local.inputValue(),'')
+      await once(tab('上装'))
+      await part('上装')
+      assert.equal(await local.inputValue(),'integrity')
+      assert.equal(await pageNumber(),0)
+      await resume.waitFor({timeout:3000})
+      await once(resume)
+      await settle(p)
+      assert.equal(await pageNumber(),1)
+      assert.equal(await resume.count(),0)
+      const again=async()=>{
+        await once(tab('下装'))
+        await part('下装')
+        await once(tab('上装'))
+        await part('上装')
+        await resume.waitFor({timeout:3000})
+      }
+      await again()
+      // A foreign owner can claim the previous target after the offer appears.
+      const other=root.locator('#shop-list-pages > .page-1')
+      await other.evaluate(n=>n.setAttribute('data-sw-owner','external'))
+      await once(resume)
+      assert.equal(await pageNumber(),0)
+      await other.evaluate(n=>n.removeAttribute('data-sw-owner'))
+      await once(second)
+      await settle(p)
+      await again()
+      await local.selectOption('')
+      assert.equal(await resume.count(),0)
+      await p.evaluate(()=>window.scrollTo({top:62,behavior:'instant'}))
+      const y=await p.evaluate(()=>scrollY)
+      assert.ok(y>0)
+      await once(tab('下装'))
+      await part('下装')
+      await once(tab('上装'))
+      await part('上装')
+      await settle(p)
+      const after=await p.evaluate(()=>scrollY)
+      assert.ok(Math.abs(after-y)<2,JSON.stringify({after,y}))
+      await once(tab('头饰'))
+      await part('头饰')
+      report('Clothing Shop · category filter, explicit page two, stale and edited targets discarded, anchor '+y+' → '+after)
+    }
     if(!fixed){
       // Fold a desktop rail, switch to the bottom sheet, then grow back
       // to a three-column rack without opening the sheet in between.

@@ -67,11 +67,13 @@ export function shopTools(restore:()=>void,changed:()=>void){
     clear()
   }
   return {
-    sync(next?:{list:HTMLElement;pages:HTMLElement;input:HTMLElement},keep?:HTMLElement){
+    get filter(){return pick.value},
+    sync(next?:{list:HTMLElement;pages:HTMLElement;input:HTMLElement},keep?:HTMLElement,filter?:string){
+      if(filter!==undefined)pick.value=filter
       if(next && pages===next.pages && bar.parentElement===next.input.closest('.optionsBar')){
-        if(selected!==keep){
+        if(selected!==keep || filter!==undefined){
           selected=keep
-          if(pick.value)update()
+          update()
         }
         return
       }

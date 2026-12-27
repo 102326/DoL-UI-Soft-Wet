@@ -13,6 +13,7 @@
     & span:first-of-type:not(:empty) {border-left:1px solid var(--swn-stroke);padding-inline-start:12px;color:var(--swn-accent)}
     & span:last-of-type {margin-inline-start:auto;font-variant-numeric:tabular-nums}
     & button {margin:0;min-height:44px;color:var(--swn-secondary);background:transparent;border-color:transparent}
+    & [data-swn-revisit] {color:var(--swn-accent);background:var(--swn-current);border-radius:var(--swn-control-radius);padding:5px 10px}
     & button:is(:focus-visible,:hover) {background:var(--swn-hover);color:var(--swn-accent)}
   }
   & #clothingShop-div[data-swn-store] {

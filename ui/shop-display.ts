@@ -1,4 +1,5 @@
 import {meter} from './shop-tools'
+import type {ShopReturn} from './shop-trail'
 
 const categoryNames:Readonly<Record<string,string>>={
   all:'全部',outfit:'套装',upper:'上装',lower:'下装','under-outfit':'内衣套装',
@@ -79,6 +80,54 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
   exit.textContent='原始布局'
   exit.addEventListener('click',original,{signal})
   header.append(name,location,budget)
+  const resume=document.createElement('button')
+  resume.type='button'
+  resume.dataset.swnRevisit=''
+  function pageTarget(index:number){
+    const strip=current?.list.querySelector(':scope > #shop-pagination > .shop-pages:not(.hidden,[hidden])')
+    const item=strip?.children[index]
+    const a=item?.querySelector<HTMLAnchorElement>(':scope > a.link-internal.macro-link[role=link][tabindex="0"]:only-child:not([href],[onclick],[data-passage])')
+    if(!item?.matches('.page.div-link:not(.active,.disabled)') || !a || a.childElementCount || a.textContent.trim() ||
+       a.closest(owned+',[aria-disabled=true],[inert],[hidden],[aria-hidden=true]') || !item.getClientRects().length ||
+       getComputedStyle(item).visibility!=='visible' || getComputedStyle(item).pointerEvents==='none')return
+    return a
+  }
+  let pending:ShopReturn|undefined
+  function discard(){
+    pending=undefined
+    resume.onclick=null
+    resume.remove()
+  }
+  function offer(point?:ShopReturn){
+    discard()
+    if(!point || !current || !header.isConnected)return
+    // Thalia inserts the off-screen pages later, sometimes after the first
+    // paint. Wait on the existing page observer, never poll or open a page.
+    pending=point
+    refreshOffer()
+  }
+  function refreshOffer(){
+    const point=pending
+    if(!point || !current)return
+    if(!point.valid()){
+      if(resume.isConnected)discard()
+      return
+    }
+    if(resume.isConnected)return
+    const {index}=point
+    const link=pageTarget(index),view=current
+    if(!link)return
+    resume.textContent='回到第 '+(index+1)+' 页'
+    header.insertBefore(resume,budget)
+    resume.onclick=()=>{
+      discard()
+      // Explicit tap only. Never guess a page or step through Next repeatedly.
+      if(current?.pages!==view.pages || !view.list.isConnected || view.list.dataset.swnShop!=='browse' || !point.valid() ||
+         pageTarget(index)!==link || document.querySelector(':modal,#ui-overlay.open'))return
+      link.click()
+      queueMicrotask(point.reveal)
+    }
+  }
   const preview=fitting()
   const labels=new Map<HTMLElement,string>()
   let current:Department|undefined
@@ -131,13 +180,17 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
       strip.scrollLeft+=(rect.left+rect.right-bounds.left-bounds.right)/2
   }
   const watch=new MutationObserver(records=>{
+    if(pending && records.some(r=>r.target===current?.pages || (r.target instanceof Element &&
+       r.target.matches('.clothing-shop-page'))))refreshOffer()
     // Renumbering touches every link. Only a page change or a change
     // to its visible items needs fresh labels.
     if(records.some(({target,type,addedNodes})=>target instanceof Element && (
       type==='attributes'?target.matches('.clothing-shop-page,.clothing-item'):
       target.matches('.clothing-shop-page:not(.hidden,[hidden])') ||
       (target===current?.pages && [...addedNodes].some(n=>n instanceof Element && !n.matches('.hidden,[hidden]')))
-    ))){cards();revealPage()}
+    ))){cards();revealPage()
+      if(records.some(r=>r.target instanceof Element && r.target.matches('.clothing-shop-page') && r.attributeName==='class'))discard()
+    }
   })
   root.addEventListener('load',e=>{
     const image=e.target
@@ -154,7 +207,10 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
   }
   root.addEventListener('pointerover',point,{signal})
   root.addEventListener('focusin',point,{signal})
+  root.addEventListener('input',discard,{capture:true,signal})
+  root.addEventListener('change',discard,{capture:true,signal})
   function clear(){
+    discard()
     watch.disconnect()
     preview.reset()
     if(current){
@@ -168,7 +224,7 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
     current=undefined
   }
   signal.addEventListener('abort',()=>{clear();home(true);header.remove()},{once:true})
-  return {sync(v?:Department,selected?:HTMLElement){
+  return {resume:offer,sync(v?:Department,selected?:HTMLElement){
     const game=Reflect.get(window,'SugarCube')?.State
     const valid=game?.passage==='Clothing Shop' && v?.list.querySelector(':scope > .optionsBar > .itemsPerPageLabel > select#listbox-shopitemsperpage')
     if(current && (!valid || current.pages!==v?.pages || current.categories!==v.categories))clear()
@@ -200,6 +256,7 @@ export function shopDisplay(root:HTMLElement,original:()=>void,signal:AbortSigna
       revealPage()
     }
     current=v
+    if(selected)discard()
     const product=selected && title(selected.querySelector('.clothing-name a'))
     if(product && v.detail.querySelector(':scope > .try-buttons'))v.detail.dataset.swnProduct=product
     else delete v.detail.dataset.swnProduct

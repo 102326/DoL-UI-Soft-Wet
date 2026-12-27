@@ -3,9 +3,10 @@
 @layer history {
   dialog.reading-drawer {
     --inset:max(10px,env(safe-area-inset-right,0px));
-    position:fixed;inset:0 var(--inset) 0 auto;
+    position:fixed;inset:var(--history-top,0px) var(--inset) var(--history-bottom,0px) auto;
     width:min(38rem,100dvw - var(--inset) - max(10px,env(safe-area-inset-left,0px)));
-    height:min(55rem,100dvh - 2 * max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+    height:min(55rem,100dvh - 2 * max(10px,env(safe-area-inset-top),env(safe-area-inset-bottom)),
+      100vh - var(--history-top,0px) - var(--history-bottom,0px) - 12px);
     margin:auto 0;max-width:none;max-height:none;border:none;border-radius:18px;
     overflow:visible;padding:0;pointer-events:auto;background:transparent;
     font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;

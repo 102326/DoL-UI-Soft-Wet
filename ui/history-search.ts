@@ -1,4 +1,5 @@
 import type {readingHistory} from './backlog'
+import {watchKeyboard} from './keyboard-band'
 
 // Use only sanitized snapshots. Keep inline runs searchable across emphasis,
 // but never join words across a paragraph, break or page boundary.
@@ -33,6 +34,7 @@ export function historySearch(book:ReturnType<typeof readingHistory>,wrapper:HTM
   const count=bar.querySelector('output')!
   const [prev,next]=bar.querySelectorAll('button')
   const footer=wrapper.querySelector('footer')!
+  let release:(()=>void)|undefined
   let original:DocumentFragment|undefined,top=0,footerHidden=false
   let texts:string[]=[],hits:number[]=[],index=0,term=''
   function restore(){
@@ -87,6 +89,8 @@ export function historySearch(book:ReturnType<typeof readingHistory>,wrapper:HTM
     show(0)
   }
   function reset(){
+    release?.()
+    release=undefined
     bar.hidden=true
     toggle.setAttribute('aria-expanded','false')
     input.value=term=''
@@ -98,6 +102,18 @@ export function historySearch(book:ReturnType<typeof readingHistory>,wrapper:HTM
     if(!bar.hidden){reset();toggle.focus({preventScroll:true});return}
     bar.hidden=false
     toggle.setAttribute('aria-expanded','true')
+    const dialog=wrapper.closest('dialog')!
+    const stop=watchKeyboard(input,(top,bottom)=>{
+      dialog.style.setProperty('--history-top',top+'px')
+      dialog.style.setProperty('--history-bottom',Math.max(0,innerHeight-bottom)+'px')
+      const mark=stream.querySelector('mark')
+      if(mark && input.matches(':focus'))stream.scrollTop+=mark.getBoundingClientRect().top-stream.getBoundingClientRect().top-stream.clientHeight/3
+    })
+    release=()=>{
+      stop()
+      dialog.style.removeProperty('--history-top')
+      dialog.style.removeProperty('--history-bottom')
+    }
     input.focus({preventScroll:true})
   }
   input.oninput=e=>{if(!(e as InputEvent).isComposing && term!==input.value.trim())find()}

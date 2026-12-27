@@ -4,6 +4,56 @@ import {settle} from './desk-settings.mts'
 
 const override='Emulation.setVirtualKeyboardGeometryOverride'
 
+// Exercise both a keyboard covering the layout viewport and a panned
+// visual viewport. Check before any locator can scroll itself into view.
+export async function checkSearchKeyboard(field:Locator,other:string){
+  const p=field.page()
+  const size=p.viewportSize()!
+  const cdp=await p.context().newCDPSession(p)
+  async function verify(top:number,bottom:number){
+    await settle(p)
+    await field.evaluate((n,{top,bottom,other})=>{
+      const root=n.getRootNode() as Document|ShadowRoot
+      if(n!==root.activeElement)throw Error('Search lost focus '+JSON.stringify({active:root.activeElement?.tagName,
+        id:root.activeElement?.id,rail:document.querySelector('#ui-bar')?.className,inert:n.closest('[inert]')?.id}))
+      for(const el of [n,root.querySelector(other)!]){
+        const r=el.getBoundingClientRect()
+        const x=r.x+r.width/2,y=r.y+r.height/2
+        if(!r.height || r.top<top-1 || r.bottom>bottom+1 || !el.contains(root.elementFromPoint(x,y))){
+          throw Error('Search hidden '+JSON.stringify({tag:el.tagName,y:r.top,height:r.height,top,bottom}))
+        }
+      }
+    },{top,bottom,other})
+  }
+  try{
+    await p.setViewportSize({width:320,height:580})
+    await settle(p)
+    await field.focus()
+    await settle(p)
+    await cdp.send(override,{keyboardRect:{x:0,y:264,width:320,height:316}})
+    await verify(0,264)
+    await cdp.send(override)
+    await p.evaluate(()=>{
+      const v=visualViewport!
+      Object.defineProperty(v,'height',{configurable:true,value:290})
+      Object.defineProperty(v,'offsetTop',{configurable:true,value:50})
+      v.dispatchEvent(new Event('resize'))
+    })
+    await verify(50,340)
+  }finally{
+    await cdp.send(override)
+    await cdp.detach()
+    await p.evaluate(()=>{
+      const v=visualViewport!
+      for(const k of ['height','offsetTop'])Reflect.deleteProperty(v,k)
+      v.dispatchEvent(new Event('resize'))
+    })
+    await field.blur()
+    await p.setViewportSize(size)
+    await settle(p)
+  }
+}
+
 // The OS keyboard is outside the DOM. elementFromPoint alone succeeds even
 // for controls fully behind it. Never let a locator scroll the target first.
 export async function checkFilterBand(search:Locator,top:number,bottom:number,includeResult=true){

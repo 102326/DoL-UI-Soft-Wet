@@ -7,6 +7,7 @@ import {shopSearch} from './shop-search'
 import {shopHints} from './shop-hints'
 import {shopPreview} from './shop-preview'
 import {shopDisplay} from './shop-display'
+import {shopTrail} from './shop-trail'
 import {tabSwipe} from './tab-swipe'
 import {liveSheet,sheetMotion} from './live-sheet'
 import {currentPassage} from './passage'
@@ -115,6 +116,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   const events=new AbortController()
   const {signal}=events
   const preview=shopPreview(root,signal)
+  const trail=shopTrail()
   const display=shopDisplay(root,original,signal)
   shopHints(root,()=>view,signal)
   tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
@@ -373,6 +375,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(entered){origin=entered;opening=undefined}
     view=next
     if(!next){
+      trail.clear()
       tools.sync()
       display.sync()
       activeTab=undefined
@@ -387,13 +390,16 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       return
     }
     const {list,detail}=next
+    const filter=changed?trail.enter(next):undefined
+    if(filter!==undefined)choice=undefined
     const target=item(next)
     if(!target)choice=undefined
-    tools.sync(next,target?.row)
+    tools.sync(next,target?.row,filter)
     display.sync(next,target?.row)
     layout(!redraw)
     if(signal.aborted)return
     if(changed)layoutChanged()
+    if(changed)display.resume(trail.restore(next))
     if((replaced || local) && choice && target){
       if(pending || returning){
         // Regaining focus finishes a mobile rail transition. A measurement
@@ -445,6 +451,8 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       if(root.querySelector(':scope > #clothes-list'))return
       opening=departmentAt(root,e.target)
       if(!opening)return
+    }else if(trail.capture(view,e.target,tools.filter)){
+      choice=undefined
     }else if(view.back.parentElement?.contains(e.target)){
       returning=true
       preview?.arm(e,view,view.back.parentElement,true)
@@ -457,7 +465,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     }
     // A cancelled action must not turn a later redraw into a return.
     cancelAnimationFrame(expire)
-    expire=requestAnimationFrame(()=>{opening=undefined;pending=returning=false})
+    expire=requestAnimationFrame(()=>{opening=undefined;pending=returning=false;trail.cancel()})
   }
   root.addEventListener('click',activate,{capture:true,signal})
   root.addEventListener('keydown',activate,{capture:true,signal})
@@ -467,6 +475,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   root.addEventListener('focusout',stopRetry,{capture:true,signal})
   return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
     events.abort()
+    trail.clear()
     tools.dispose()
     cancelAnimationFrame(expire)
     observer.disconnect()

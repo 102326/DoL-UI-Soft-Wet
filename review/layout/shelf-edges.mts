@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {settle} from './desk-settings.mts'
+import {checkSearchKeyboard} from './filter-viewport.mts'
 
 // The rack and the fitting portrait span two rows on wide screens. A tall
 // comparison card must not move the category links away from the summary.
@@ -125,6 +126,12 @@ export async function checkShelfEdges(p:Page,url:string){
   await shelf.locator('table').waitFor()
   await checkPartSpacing(p)
   await shelf.getByText('清除对比').tap()
+  // An expanded mobile overview intentionally makes the passage inert.
+  await p.locator('#ui-bar-toggle').tap()
+  await p.locator('#ui-bar.stowed').waitFor()
+  await checkSearchKeyboard(shelf.getByRole('searchbox'),'.swn-rack article:first-child .swn-compare')
+  await p.locator('#ui-bar-toggle').tap()
+  await p.locator('#ui-bar:not(.stowed)').waitFor()
   assert.equal(await p.locator('#wardrobeList').isVisible(),false)
   assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:0,foreign:0})
   await wear(4).evaluate(n=>{(n as HTMLElement).click();(n as HTMLElement).click()})

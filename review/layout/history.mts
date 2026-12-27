@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkSearchKeyboard} from './filter-viewport.mts'
 
 export async function openHistory(p:Page){
   const modal=p.getByRole('dialog',{name:'阅读回看'})
@@ -109,6 +110,7 @@ export async function checkHistory(p:Page,url:string){
   await query.fill('岸')
   assert.equal(await entry.locator('mark').count(),1)
   await query.fill('第4班')
+  await checkSearchKeyboard(query,'.reading-drawer mark')
   await p.setViewportSize({width:320,height:270})
   await settle(p)
   assert.ok(await modal.evaluate(n=>n.scrollWidth<=n.clientWidth))

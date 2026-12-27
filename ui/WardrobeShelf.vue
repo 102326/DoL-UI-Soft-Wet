@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import {computed,nextTick,reactive,ref,shallowRef,watch} from 'vue'
+import {computed,nextTick,onBeforeUnmount,onMounted,reactive,ref,shallowRef,watch} from 'vue'
+import {revealWardrobeSearch} from './keyboard-band'
 import {categoryName,choosePieces,colorName,partName,swatch,type Filter,type Piece} from './wardrobe-index'
 import type {Shelf} from './wardrobe-shelf'
 
 const props=defineProps<{view:Shelf;activate:(id:number)=>void;original:()=>void}>()
-const filter=reactive<Filter>({search:'',all:false,color:'',category:'',order:'recent',reverse:false})
+const defaults=():Filter=>({search:'',all:false,color:'',category:'',order:'recent',reverse:false})
+const filter=reactive(defaults())
+const search=ref<HTMLInputElement>()
+let releaseKeyboard:(()=>void)|undefined
+onMounted(()=>{if(search.value)releaseKeyboard=revealWardrobeSearch(search.value)})
+onBeforeUnmount(()=>releaseKeyboard?.())
 const page=ref(0)
 // Keep the same page boundaries during a fold, keyboard or rotation.
 const pageSize=matchMedia('(min-width:960px) and (min-height:700px)').matches?18:12
@@ -39,10 +45,7 @@ function home(){
   if(rack.value)rack.value.scrollTop=0
 }
 function reset(){
-  filter.search=filter.color=filter.category=''
-  filter.all=false
-  filter.order='recent'
-  filter.reverse=false
+  Object.assign(filter,defaults())
 }
 function compareTo(item:Piece){
   if(!pin.value)mark(item)
@@ -52,17 +55,53 @@ function compareTo(item:Piece){
 function compareLabel(item:Piece){
   return !pin.value?'固定 A':pin.value.id===item.id?'取消固定 A':'对比 B'
 }
-watch(filter,()=>{page.value=0;home()})
-watch(()=>props.view.slot,()=>{page.value=0;filter.all=false;home()})
-watch(last,n=>{page.value=Math.min(page.value,n)})
-watch(page,home)
+watch(filter,()=>{page.value=0;home()},{flush:'sync'})
+watch(page,home,{flush:'sync'})
 function action(item:Piece){
   if(item.slot!==props.view.slot)return props.view.parts.has(item.slot)?'转到部位':'查看原生'
   return props.view.available.has(item.id)?'穿上':'查看原生'
 }
 function choose(item:Piece){
-  if(item.slot!==props.view.slot?props.view.parts.has(item.slot):props.view.available.has(item.id))props.activate(item.id)
-  else props.original()
+  if(item.slot===props.view.slot)return props.view.available.has(item.id)?props.activate(item.id):props.original()
+  if(!props.view.parts.has(item.slot))return props.original()
+  // This is a navigation hint, never a queued wear action.
+  const hint={slot:item.slot,id:item.id}
+  jump=hint
+  props.activate(item.id)
+  void nextTick(()=>{if(jump===hint)jump=undefined})
+}
+
+// Scoped to this mounted wardrobe. Keep scalar hints only. Weak inventory
+// IDs disambiguate identical names and disappear when an item is replaced.
+type Spot={filter:Filter;id?:number;offset:number}
+const spots=new Map<string,Spot>()
+let jump:{slot:string;id:number}|undefined
+function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
+  const top=scroll.getBoundingClientRect().top
+  if(!filter.all){
+    const first=[...scroll.querySelectorAll<HTMLElement>('[data-piece]')].find(n=>n.getBoundingClientRect().bottom>top)
+    spots.set(old,{filter:{...filter},id:first?Number(first.dataset.piece):undefined,
+      offset:first?first.getBoundingClientRect().top-top:0})
+  }
+  const destination=jump?.slot===slot?jump:undefined
+  jump=undefined
+  const saved=spots.get(slot)
+  const next=destination?{...filter,all:false}:{...(saved?.filter??defaults())}
+  if(next.color && !colors.value.includes(next.color))next.color=''
+  if(next.category && !kinds.value.includes(next.category))next.category=''
+  Object.assign(filter,next)
+  const id=destination?.id??saved?.id
+  const index=matching.value.findIndex(i=>i.id===id)
+  page.value=index<0?0:Math.floor(index/pageSize)
+  home()
+  if(index<0)return
+  void nextTick(()=>{
+    if(turn!==revision || !scroll.isConnected || scroll.scrollTop)return
+    const target=scroll.querySelector<HTMLElement>('[data-piece="'+id+'"]')
+    if(!target)return
+    const offset=destination?0:Math.max(1-target.offsetHeight,saved!.offset)
+    scroll.scrollTop=target.getBoundingClientRect().top-scroll.getBoundingClientRect().top-offset
+  })
 }
 
 // Use the actual visible row (or its neighbour) as the anchor. The game
@@ -71,7 +110,8 @@ let revision=0
 watch(()=>props.view,async (next,old)=>{
   const scroll=rack.value
   const turn=++revision
-  if(!scroll || next.slot!==old.slot)return
+  if(!scroll)return
+  if(next.slot!==old.slot)return changePart(scroll,old.slot,next.slot,turn)
   const box=scroll.getBoundingClientRect()
   const list=[...scroll.querySelectorAll<HTMLElement>('[data-piece]')]
   const focused=document.activeElement
@@ -90,6 +130,7 @@ watch(()=>props.view,async (next,old)=>{
     ;(target?.querySelector<HTMLButtonElement>('button:enabled') ?? scroll).focus({preventScroll:true})
   }
 })
+watch(last,n=>{page.value=Math.min(page.value,n)})
 </script>
 
 <template>
@@ -118,7 +159,7 @@ watch(()=>props.view,async (next,old)=>{
     <small v-else>点另一件右侧的对比图标，查看两件衣物的差异。</small>
   </div>
   <div class="swn-find">
-    <input type="search" v-model="filter.search" maxlength="100" aria-label="搜索衣物" :placeholder="filter.all?'搜索所有部位':'搜索'+caption"/>
+    <input type="search" ref="search" v-model="filter.search" maxlength="100" aria-label="搜索衣物" :placeholder="filter.all?'搜索所有部位':'搜索'+caption"/>
     <button type="button" :aria-pressed="filter.all" @click="filter.all=!filter.all">全部部位</button>
     <button type="button" class="swn-refine" :aria-expanded="filtersOpen" :class="{filtered}" @click="filtersOpen=!filtersOpen">
       筛选与排序<span aria-hidden="true"></span>

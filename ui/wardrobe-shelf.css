@@ -81,7 +81,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     @media(hover:hover){&:enabled:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
     &:enabled:active {background:var(--swn-pressed)}
   }
-  & input[type=search] {min-width:80px;flex:1;background:var(--swn-well);user-select:text}
+  & input[type=search] {min-width:80px;flex:1;background:var(--swn-well);user-select:text;font-size:max(16px,var(--swn-action))}
   & .swn-shelf-head {margin-bottom:7px;font-size:15px;gap:10px}
   & .swn-shelf-head span {font-variant-numeric:tabular-nums;color:var(--swn-secondary)}
   & .swn-shelf-head strong {font-size:1.14em}
