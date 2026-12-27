@@ -24,7 +24,10 @@ async function ribbon(kind:Effect,signal:AbortSignal,reader:Pack|undefined){
   const image=await createImageBitmap(new Blob([data],{type:'image/webp'}))
   try{
     signal.throwIfAborted()
-    if(image.width!==256 || image.height!==1024)throw Error('Unexpected weather image')
+    // All three planes use the same CSS crop. Mist contains only soft
+    // gradients so we can decode it at a much lower pixel density.
+    const scale=kind==='fog' ? .5 : 1.25
+    if(image.width!==1152*scale || image.height!==896*scale)throw Error('Unexpected weather image')
     return 'data:image/webp;base64,'+bytes
   }finally{
     image.close()
@@ -63,6 +66,7 @@ export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|unde
     document.head.append(style)
     const rule=style.sheet?.cssRules[0]
     if(!(rule instanceof CSSStyleRule))throw Error('Missing surface rule')
+    rule.style.setProperty('--swn-panel-kind',kind)
     rule.style.setProperty('--swn-panel-edge','url("'+url+'")')
     update(p)
   }
@@ -72,9 +76,9 @@ export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|unde
     style.dataset.mode=p.mode
     rule.style.setProperty('--sww-strength',String(p.strength/100))
     if(p.mode==='light'){
-      const period={rain:5.6,snow:5.4,fog:17,condensation:32}
+      const period={rain:17.6,snow:41.6,fog:27,condensation:25}
       rule.style.setProperty('--swn-panel-period',period[active]+'s')
-      rule.style.setProperty('--swn-panel-motion',active==='rain'?'swn-glass-rain':'swn-glass-drift')
+      rule.style.setProperty('--swn-panel-motion','swn-glass-'+active)
     }else{
       rule.style.removeProperty('--swn-panel-period')
       rule.style.removeProperty('--swn-panel-motion')

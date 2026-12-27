@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {edges,material,checkGlass,rainCycle,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
+import {edges,material,checkGlass,weatherCycle,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
 import {shortcutControls} from './shortcuts.mts'
 import {enterReader} from './immersion.mts'
 import {exerciseOverlay} from './overlay-path.mts'
@@ -41,7 +41,7 @@ export async function weatherState(p:Page){
     const rules=document.querySelectorAll<HTMLStyleElement>('style[data-sww-rules]')
     const node=rules[0],rule=node?.sheet?.cssRules[0]
     const opacity=rule instanceof CSSStyleRule?rule.style.getPropertyValue('--sww-strength'):''
-    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&/^swn-glass-(rain|drift)$/.test(a.animationName)).length
+    const animations=document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName.startsWith('swn-glass-')).length
     return {subscriptions,rules:rules.length,effect:node?.dataset.swwRules??'',mode:node?.dataset.mode??'',opacity,animations}
   })
 }
@@ -214,8 +214,8 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   const indoors=await wait('rain')
   assert.equal(indoors.opacity,'1')
   assert.equal(indoors.animations,2)
-  const cycle=await rainCycle(bar)
-  report('Rain motion sampled at 5 phases, one full tile, stable alpha '+JSON.stringify(cycle))
+  const cycle=await weatherCycle(bar,'rain')
+  report('Fixed droplets, intermittent rivulets, steady rain and seamless wrap '+JSON.stringify(cycle))
   await exerciseOverlay(p,'journal','rail',async()=>{
     await checkGlass(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'),1,true)
     assert.equal((await weatherState(p)).animations,4)

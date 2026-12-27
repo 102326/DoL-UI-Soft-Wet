@@ -11,36 +11,81 @@
   :host .anchor:not([inert]) > .tool-frame.sw-glass {
     @container style(--swn-panel-edge) and style(--swn-blur) and (not style(--swn-blur:none)) {
       &::before,&::after {
-        content:"";position:absolute;inset-block:24px;z-index:-1;
+        /* Crop each plane at its own rim. A bead remains the same size on
+           the quick panel and on a wide dialog. Each plane has 16px spare
+           for sideways movement before a neighbouring lane could appear. */
+        content:"";position:absolute;inset-block:12px;z-index:-1;
         width:min(20%,160px);pointer-events:none;user-select:none;
-        /* Fit the horizontal tile to the band. Keep the repeat distance
-           independent of window width so the rain loop stays continuous. */
-        background:var(--swn-panel-edge) 0 50% / 100% 384px repeat-y;
-        mask-image:linear-gradient(to var(--swn-fade-to,right),#000,#0008 20%,#0005 40%,#0002 68%,transparent),
-          linear-gradient(transparent,#000 18px,#000 calc(100% - 18px),transparent);
+        background-image:var(--swn-panel-edge),var(--swn-panel-edge),var(--swn-panel-edge);
+        background-size:1152px 896px;
+        background-repeat:repeat-y;
+        background-position:var(--rim) 0, var(--near) 0, var(--far) 0;
+        mask-image:linear-gradient(to var(--swn-fade-to,right),#000,#000e 9px,#0006 24px,#0002 54%,transparent),
+          linear-gradient(transparent,#000 26px,#000 calc(100% - 26px),transparent);
         mask-composite:intersect;
         opacity:var(--swn-panel-opacity,.5);
       }
-      &::before {left:2px}
-      &::after {right:2px;--swn-fade-to:left;background-position:right 117px}
+      &::before {left:2px;--rim:-16px;--near:-400px;--far:-784px}
+      &::after {
+        right:2px;--swn-fade-to:left;--swn-fog-side:right;--swn-shoal:66%;--swn-vapour:18%;
+        --rim:calc(100% + 784px);--near:calc(100% + 400px);--far:calc(100% + 16px);
+      }
+      @container style(--swn-panel-kind:fog) {
+        &::before,&::after {
+          mask-image:
+            linear-gradient(to var(--swn-fade-to,right),#000 5px,#0009 12px,#0006 22px,#0005 62px,transparent 154px),
+            linear-gradient(transparent,#000 32px,#000 calc(100% - 22px),transparent),
+            radial-gradient(ellipse 100% 37% at var(--swn-fog-side,left) var(--swn-shoal,79%),#000 7%,#000b 36%,transparent),
+            radial-gradient(ellipse 83% 22% at var(--swn-fog-side,left) var(--swn-vapour,27%),#000c,#0006 43%,transparent);
+          mask-composite:intersect,intersect,add;
+        }
+      }
       @media (prefers-reduced-motion:no-preference){
         @container style(--swn-panel-period) {
-          &::before,&::after {animation:var(--swn-panel-motion,swn-glass-drift) var(--swn-panel-period) linear infinite}
-          &::after {animation-delay:calc(-.45 * var(--swn-panel-period))}
+          &::before,&::after {animation:var(--swn-panel-motion) var(--swn-panel-period) linear infinite}
+          &::after {animation-delay:calc(-.39 * var(--swn-panel-period))}
         }
       }
     }
   }
 }
-/* One whole repeat at constant opacity. The mask and the frame stay still.
-   The opposite edge starts part way through the same seamless cycle. */
+
+/* One fixed wet pane. A bead catches, then releases in short runs. Six
+   even passes of the more distant shower keep the view alive at rest. */
 @keyframes swn-glass-rain {
-  from {background-position-y:0}
-  to {background-position-y:384px}
+  from {background-position-y:0,0,0}
+  10%  {background-position-y:0,4px,537.6px}
+  16%  {background-position-y:0,108px,860.16px}
+  20%  {background-position-y:0,124px,1075.2px}
+  34%  {background-position-y:0,134px,1827.84px}
+  40%  {background-position-y:0,197px,2150.4px}
+  48%  {background-position-y:0,397px,2580.48px}
+  51%  {background-position-y:0,412px,2741.76px}
+  66%  {background-position-y:0,418px,3548.16px}
+  69%  {background-position-y:0,447px,3709.44px}
+  77%  {background-position-y:0,641px,4139.52px}
+  84%  {background-position-y:0,680px,4515.84px}
+  88%  {background-position-y:0,701px,4730.88px}
+  94%  {background-position-y:0,888px,5053.44px}
+  to   {background-position-y:0,896px,5376px}
 }
-/* Snow, fog and condensation move slowly within the frame. */
-@keyframes swn-glass-drift {
-  from {translate:0 -8px;opacity:0}
-  20%,80% {opacity:var(--swn-panel-opacity,.5)}
-  to {translate:0 8px;opacity:0}
+@keyframes swn-glass-snow {
+  from {background-position-y:0,0,0}
+  to   {background-position-y:0,1792px,896px}
+  0%,100% {background-position-x:var(--rim),var(--near),var(--far)}
+  9%,53% {background-position-x:var(--rim),calc(var(--near) - 13px),calc(var(--far) - 4px)}
+  22%,81% {background-position-x:var(--rim),calc(var(--near) + 9px),calc(var(--far) + 6px)}
+  32%,70% {background-position-x:var(--rim),calc(var(--near) - 7px),calc(var(--far) + 2px)}
+  45%,62%,93% {background-position-x:var(--rim),calc(var(--near) + 12px),calc(var(--far) - 5px)}
+}
+@keyframes swn-glass-fog {
+  0%,100% {background-position:var(--rim) 0,var(--near) 0,var(--far) 0}
+  14% {background-position:var(--rim) 0,calc(var(--near) + 15px) -8px,calc(var(--far) + 6px) -3px}
+  32% {background-position:var(--rim) 0,calc(var(--near) - 13px) -21px,calc(var(--far) - 11px) 19px}
+  54% {background-position:var(--rim) 0,calc(var(--near) + 14px) -32px,calc(var(--far) + 2px) 3px}
+  81% {background-position:var(--rim) 0,calc(var(--near) - 15px) -12px,calc(var(--far) + 14px) -21px}
+}
+@keyframes swn-glass-condensation {
+  0%,100% {background-position:var(--rim) 0,var(--near) 0,var(--far) 0}
+  57% {background-position:var(--rim) 0,var(--near) 1px,calc(var(--far) + 9px) -4px}
 }

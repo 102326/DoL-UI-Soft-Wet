@@ -30,13 +30,14 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
       return {
         shown:s.content==='""' && s.position==='absolute' && s.backgroundImage.startsWith('url("data:image/webp;base64,') &&
           s.maskImage.includes('linear-gradient') && s.maskComposite.includes('intersect'),
+        planes:s.backgroundImage.match(/data:image\/webp;base64,/g)?.length,tile:s.backgroundSize.split(',')[0],
         width:parseFloat(s.width),height:parseFloat(s.height),inset:parseFloat(i?s.right:s.left),
         top:parseFloat(s.top),bottom:parseFloat(s.bottom),pointer:s.pointerEvents,z:s.zIndex,
         alpha:parseFloat(s.opacity),animation:s.animationName
       }
     })
-    const rain=document.querySelector('style[data-sww-rules="rain"]')!==null
-    return {id:n.id||n.className,rain,area:[area.width,area.height],width:n.clientWidth,height:n.clientHeight,
+    const kind=document.querySelector<HTMLElement>('style[data-sww-rules]')?.dataset.swwRules
+    return {id:n.id||n.className,kind,area:[area.width,area.height],width:n.clientWidth,height:n.clientHeight,
       opacity:own.getPropertyValue('--swn-panel-opacity'),glass:own.backdropFilter,position:own.position,sides}
   })
   const why=JSON.stringify(data)
@@ -46,48 +47,94 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
     assert.ok(s.width>0 && Math.abs(s.width-Math.min(160,data.width*.2))<1,why)
     assert.ok(s.inset>=0 && s.width+s.inset<=data.width*.22,why)
     assert.match(data.glass,/blur\(24px\) saturate\(1\.28\)/,why)
-    // Both ends of the 16px travel must remain inside the window.
+    // Only the textures should move. Check the edges stay inside the window.
+    assert.equal(s.planes,3,why)
+    assert.equal(s.tile,'1152px 896px',why)
     assert.ok(s.height>0 && s.top>=8 && s.bottom>=8 && s.top+s.height+s.bottom<=data.height+1,why)
-    assert.equal(s.animation,moving?(data.rain?'swn-glass-rain':'swn-glass-drift'):'none',why)
-    if(!moving || data.rain)assert.ok(Math.abs(s.alpha-strength)<.002,why)
+    assert.equal(s.animation,moving?'swn-glass-'+data.kind:'none',why)
+    assert.ok(Math.abs(s.alpha-strength)<.002,why)
   }
   return {frame:data.id,width:data.width,height:data.height,band:data.sides[0]!.width}
 }
 
-// Sample the compositor at exact fractions, including the wrap. No opacity
-// pulses, repaint of the frame, or abrupt teleport smaller than one tile.
-export async function rainCycle(box:Locator){
-  const result=await box.evaluate(n=>{
-    const rain=n.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation && a.animationName==='swn-glass-rain')
-    const durations=rain.map(a=>Number(a.effect!.getTiming().duration))
-    const delays=rain.map(a=>a.effect!.getTiming().delay)
-    const times=rain.map(a=>a.currentTime)
+// Scrub both sides to identical local times, allowing for their different
+// start delays. Inspect actual CSS positions immediately before the seam.
+export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condensation'){
+  const result=await box.evaluate((n,kind)=>{
+    const animations=n.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation && a.animationName==='swn-glass-'+kind)
+    const durations=animations.map(a=>Number(a.effect!.getTiming().duration))
+    const delays=animations.map(a=>a.effect!.getTiming().delay)
+    const times=animations.map(a=>a.currentTime)
     try{
-      const frames=[0,.25,.5,.75,1].map(progress=>{
-        rain.forEach((a,i)=>{a.pause();a.currentTime=progress*durations[i]!})
-        return ['::before','::after'].map(side=>{
-          const s=getComputedStyle(n,side)
-          return {alpha:Number(s.opacity),y:parseFloat(s.backgroundPositionY),tile:parseFloat(s.backgroundSize.split(' ')[1]!)}
+      // Include peaks as well as intermediate samples. Fast changes of
+      // direction can otherwise escape both travel and crop checks.
+      const phases={
+        rain:[.1,.16,.2,.34,.4,.48,.51,.66,.69,.77,.84,.88,.94],
+        snow:[.09,.22,.32,.45,.53,.62,.7,.81,.93],
+        fog:[.14,.32,.54,.81],condensation:[.57]
+      }
+      const samples=[...new Set([0,.1,.16,.25,.4,.5,.75,.88,.99998,1,...phases[kind]])]
+      const frames=samples.sort((a,b)=>a-b).map(phase=>{
+        animations.forEach((a,i)=>{a.pause();a.currentTime=delays[i]!+(1+phase)*durations[i]!})
+        const sides=['::before','::after'].map((pseudo,i)=>{
+          const s=getComputedStyle(n,pseudo)
+          // The right-hand side uses calc(100% + offset). Both crops
+          // must stay inside their own half of each of the three planes.
+          const x=s.backgroundPositionX.split(',').map(v=>{
+            const px=Number(v.match(/(-?[\d.]+)px/)?.[1])
+            return i?parseFloat(s.width)-1152+px:px
+          })
+          return {alpha:Number(s.opacity),x,y:s.backgroundPositionY.split(',').map(parseFloat),width:parseFloat(s.width)}
         })
+        return {phase,sides}
       })
       return {durations,delays,frames}
     }finally{
-      rain.forEach((a,i)=>{a.currentTime=times[i]!;a.play()})
+      animations.forEach((a,i)=>{a.currentTime=times[i]!;a.play()})
     }
-  })
+  },kind)
+  const duration={rain:17600,snow:41600,fog:27000,condensation:25000}[kind]
   assert.equal(result.durations.length,2)
-  assert.ok(result.durations.every(d=>d>=4000 && d<=8000))
-  assert.notEqual(...result.delays as [number,number])
+  assert.ok(result.durations.every(d=>Math.abs(d-duration)<1))
+  assert.notEqual(result.delays[0],result.delays[1])
+  const spread=(values:number[])=>Math.max(...values)-Math.min(...values)
   for(const i of [0,1]){
-    const start=result.frames[0]![i]!
-    assert.ok(start.tile===384 && start.alpha>0)
-    for(const [k,f] of result.frames.entries()){
-      const {y,alpha}=f[i]!
+    const rows=result.frames.map(f=>f.sides[i]!)
+    const start=rows[0]!
+    assert.ok(start.alpha>0)
+    for(const {phase,sides} of result.frames){
+      const {x,y,width,alpha}=sides[i]!
+      const why=JSON.stringify({kind,phase,i,x,y,width})
       assert.equal(alpha,start.alpha)
-      assert.ok(Math.abs((y-start.y+start.tile)%start.tile-(k%4)*start.tile/4)<.1,JSON.stringify(result))
+      assert.equal(x.length,3,why)
+      assert.equal(y.length,3,why)
+      assert.equal(x[0],start.x[0],why)
+      assert.equal(y[0],0,why)
+      x.forEach((offset,k)=>{
+        const crop=-offset-(384*k+192*i)
+        assert.ok(crop>=0 && crop+width<=192,why)
+      })
+      if(kind==='rain'||kind==='snow'){
+        const passes=kind==='rain'?6:1
+        const travel=(phase%1)*896
+        assert.ok(Math.abs(y[2]!-passes*travel)<.06,why)
+        if(kind==='snow')assert.ok(Math.abs(y[1]!-travel*2)<.06,why)
+      }
+      if(phase>=.99998){
+        assert.ok(y.every(v=>Math.abs(v-896*Math.round(v/896))<.2),why)
+        assert.ok(x.every((v,j)=>Math.abs(v-start.x[j]!)<.1),why)
+      }
     }
+    const wind=spread(rows.map(r=>r.x[1]!))
+    if(kind==='rain'){
+      const slide=rows.slice(0,-1).map(r=>r.y[1]!)
+      assert.ok(slide.every((v,j)=>!j||v>=slide[j-1]!))
+      assert.ok(slide[1]!<8 && slide[2]!>90 && slide.at(-1)!>895)
+    }else if(kind==='snow')assert.ok(wind>15)
+    else if(kind==='fog')assert.ok(wind>18 && spread(rows.map(r=>r.y[2]!))>30)
+    else assert.ok(spread(rows.map(r=>r.y[1]!))<=1 && spread(rows.map(r=>r.x[2]!))>7)
   }
-  return result
+  return {duration,delays:result.delays,phases:result.frames.length}
 }
 
 export async function opaquePreview(p:Page,strength:number){

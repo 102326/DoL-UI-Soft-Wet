@@ -10,7 +10,7 @@ import {condition,labels} from './conditions.ts'
 import {appearance,weatherSettings} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
-import {edges,unpainted,checkGlass,rainCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
+import {edges,unpainted,checkGlass,weatherCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
 
 // Compare the WebP with transparent paint on the same composited surfaces.
@@ -79,7 +79,7 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
       const c=changed[hit]!,r=rects[hit]!,side=x<(r.left+r.right)/2?0:1
       c[side]=c[side]!+1
       // Restrict the visibility check to the actual window rim. Count
-      // brighter rain flecks separately from very faint background haze.
+      // brighter highlights separately from very faint background haze.
       const lit=highlights[hit]!
       if(Math.min(x-r.left,r.right-x)<=18 && a.data[i+1]!-b.data[i+1]!>=18)
         lit[side]=lit[side]!+1
@@ -88,9 +88,9 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
   },{on,off,rects})
   assert.equal(result.outside,0,JSON.stringify({rects,result}))
   assert.ok(result.changed.at(-1)!.every(n=>n>8),JSON.stringify({rects,result}))
-  // This fixture tests rain. Check the frontmost surface only, since
+  // Check the frontmost surface only, since
   // opening a dialog dims everything behind it.
-  assert.ok(result.highlights.at(-1)!.every(n=>n>=30),'Rain nearly invisible '+JSON.stringify(result))
+  assert.ok(result.highlights.at(-1)!.every(n=>n>=30),'Weather nearly invisible '+JSON.stringify(result))
   console.log('Glass edge pixels',JSON.stringify(result))
 }
 
@@ -192,7 +192,7 @@ try{
     const r=Reflect.get(window,'fixture')
     const sheets=document.querySelectorAll('style[data-sww-rules]')
     return {hooks:r.hooks,loads:r.read.length,decodes:r.decodes,css:sheets.length,
-      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&/^swn-glass-(drift|rain)$/.test(a.animationName)).length}
+      animations:document.getAnimations().filter(a=>a instanceof CSSAnimation&&a.animationName.startsWith('swn-glass-')).length}
   })
   const off=async(loads:number,decodes=loads)=>{
     await settle(p)
@@ -209,7 +209,7 @@ try{
   await material(p,'rain')
   await checkGlass(bar,.224,true)
   assert.deepEqual(await status(),{hooks:1,loads:1,decodes:1,css:1,animations:2})
-  await rainCycle(bar)
+  await weatherCycle(bar,'rain')
   await p.evaluate(()=>{for(let i=0;i<100;i++)document.querySelector('#canvasSkybox')!.setAttribute('tooltip','rain'+i)})
   await settle(p)
   assert.equal((await status()).loads,1)
@@ -299,12 +299,37 @@ try{
   await layer.waitFor({state:'detached'})
   await p.evaluate(()=>document.getElementById('passages')!.removeAttribute('data-swn-immersive'))
   await material(p,'rain')
+  await p.setViewportSize({width:1280,height:800})
+  await weatherSettings(p,'轻动态',100)
+  async function checkMotion(kind:keyof typeof labels){
+    await material(p,kind)
+    await checkGlass(bar,.32,true)
+    const {loads,decodes}=await status()
+    await grip.tap()
+    await checkGlass(tray,1,true)
+    const cycle=await weatherCycle(tray,kind)
+    await p.emulateMedia({reducedMotion:'reduce'})
+    await settle(p)
+    await checkGlass(tray,1,false)
+    await checkGlass(bar,.32,false)
+    await comparePixels(p,[bar,tray])
+    await p.emulateMedia({reducedMotion:'no-preference'})
+    await settle(p)
+    await checkGlass(tray,1,true)
+    await p.keyboard.press('Escape')
+    await tray.waitFor({state:'hidden'})
+    await settle(p)
+    assert.deepEqual(await status(),{loads,decodes,css:1,hooks:1,animations:2})
+    console.log('PASS',kind,cycle)
+  }
+  await checkMotion('rain')
   await signal(1,'none',.6)
-  await material(p,'fog')
+  await checkMotion('fog')
   await signal(1,'snow',0)
-  await material(p,'snow')
+  await checkMotion('snow')
   await signal(0,'rain',0)
-  await material(p,'condensation')
+  await checkMotion('condensation')
+  await weatherSettings(p,'静态',90)
   await p.evaluate(({temperature,insideTemperature})=>{
     Object.assign(Reflect.get(window,'fixture').sky,{temperature,insideTemperature})
   },room)
@@ -409,7 +434,7 @@ try{
     return gate
   })
   await weatherSettings(p,'轻动态')
-  await p.waitForFunction(gate=>gate.bitmap?.width===256,delayed)
+  await p.waitForFunction(gate=>gate.bitmap?.width===1440,delayed)
   await weatherSettings(p,'关闭')
   await delayed.evaluate(gate=>gate.release())
   await p.waitForFunction(gate=>gate.bitmap?.width===0,delayed)
