@@ -35,6 +35,7 @@ export interface Piece {
   reveal?:number
   integrity?:number
   set?:boolean
+  primaryId?:number
 }
 export type Order='native'|'recent'|'warmth'|'reveal'|'integrity'|'color'|'set'
 export interface Closet {
@@ -49,6 +50,46 @@ const isData=(n:unknown):n is Data=>!!n && typeof n==='object' && !Array.isArray
 const value=(n:unknown)=>typeof n==='number' && Number.isFinite(n)?n:undefined
 const text=(s:unknown)=>typeof s==='string' && s.length<160?s.trim():''
 
+// A split keeps both outfit fields. Resolve only reciprocal, unambiguous
+// pairs within this read. The game remains responsible for equipping them.
+function pairPieces(entries:Map<Piece,Data>){
+  const primary=new Map<string,Piece[]>()
+  const key=(slot:string,name:string)=>JSON.stringify([slot,name])
+  for(const [item,node] of entries){
+    if(!isData(node.outfitPrimary) || !item.set)continue
+    const k=key(item.slot,item.name)
+    const group=primary.get(k)??[]
+    group.push(item)
+    primary.set(k,group)
+  }
+  if(!primary.size)return
+  const paired=new Map<string,Piece|undefined>()
+  for(const [part,node] of entries){
+    const ref=node.outfitSecondary
+    if(!part.set || !Array.isArray(ref) || ref.length!==2 || ref[0]===part.slot ||
+      !Object.hasOwn(labels,text(ref[0])) || !text(ref[1]))continue
+    const matches=primary.get(key(ref[0],ref[1]))?.filter(item=>{
+      const main=entries.get(item)!
+      if(!isData(main.outfitPrimary) || main.outfitPrimary[part.slot]!==part.name ||
+        item.color!==part.color || (main.pattern && node.pattern && main.pattern!==node.pattern))return false
+      const same=(k:string)=>main[k]===node[k] && (node[k]!=='custom' ||
+        (main[k+'Custom']!==undefined && main[k+'Custom']===node[k+'Custom']))
+      return same('colour') && (node.accessory===0 || same('accessory_colour'))
+    })
+    if(matches?.length!==1)continue
+    const main=matches[0]!
+    const id=main.id+':'+part.slot
+    if(paired.has(id)){
+      const other=paired.get(id)
+      if(other)delete other.primaryId
+      paired.set(id,undefined)
+      continue
+    }
+    paired.set(id,part)
+    part.primaryId=main.id
+  }
+}
+
 export function wardrobeIndex(){
   const keys=new WeakMap<object,number>()
   let next=1
@@ -59,7 +100,9 @@ export function wardrobeIndex(){
     let id=keys.get(node)
     if(!id){id=next++;keys.set(node,id)}
     const types=Array.isArray(node.type)?node.type.map(text).filter(Boolean):[]
-    const set=node.outfitPrimary || node.outfitSecondary || node.one_piece===1?true:
+    const separated=(v:unknown)=>v==='split'||v==='broken'
+    const set=separated(node.one_piece) || (Array.isArray(node.outfitSecondary) && separated(node.outfitSecondary[1]))?false:
+      node.outfitPrimary || node.outfitSecondary || node.one_piece===1?true:
       node.one_piece===0?false:undefined
     return {id,slot,name,title:text(node.cn_name_cap)||text(node.cn_name)||text(node.name_cap)||name,
       color:text(node.colour),types,warmth:value(node.warmth),reveal:value(node.reveal),
@@ -71,6 +114,7 @@ export function wardrobeIndex(){
     if(!isData(wardrobe) || !isData(worn) || typeof slot!=='string' ||
        !Object.hasOwn(labels,slot) || !Array.isArray(wardrobe[slot]))return
     const items:Piece[]=[]
+    const pairs=new Map<Piece,Data>()
     const seen=new Set<number>()
     for(const [part,list] of Object.entries(wardrobe)){
       if(!Array.isArray(list) || !/^[a-z_]{1,40}$/.test(part))continue
@@ -78,9 +122,11 @@ export function wardrobeIndex(){
         const item=describe(entry,part)
         if(!item || seen.has(item.id))return
         seen.add(item.id)
+        if(item.set && isData(entry) && (entry.outfitPrimary || entry.outfitSecondary))pairs.set(item,entry)
         items.push(item)
       }
     }
+    pairPieces(pairs)
     const space=value(wardrobe.space)
     return {slot,worn:describe(worn[slot],slot),items,
       capacity:space && Number.isSafeInteger(space) && space>0?space:undefined,

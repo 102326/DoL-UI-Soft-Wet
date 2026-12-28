@@ -59,15 +59,24 @@ function compareLabel(item:Piece){
 }
 watch(filter,()=>{page.value=0;home()},{flush:'sync'})
 watch(page,home,{flush:'sync'})
+const byId=computed(()=>new Map(props.view.items.map(i=>[i.id,i])))
+function primary(item:Piece){
+  return item.primaryId===undefined?undefined:byId.value.get(item.primaryId)
+}
 function action(item:Piece){
   if(item.slot!==props.view.slot)return props.view.parts.has(item.slot)?'转到部位':'查看原生'
-  return props.view.available.has(item.id)?'穿上':'查看原生'
+  if(props.view.available.has(item.id))return '穿上'
+  const main=primary(item)
+  if(!main || !props.view.parts.has(main.slot))return '查看原生'
+  return main.slot==='under_upper'||main.slot==='upper'?'前往上装':'前往主件'
 }
 function choose(item:Piece){
-  if(item.slot===props.view.slot)return props.view.available.has(item.id)?props.activate(item.id):props.original()
-  if(!props.view.parts.has(item.slot))return props.original()
+  const here=item.slot===props.view.slot
+  if(here && props.view.available.has(item.id))return props.activate(item.id)
+  const target=here?primary(item):item
+  if(!target || !props.view.parts.has(target.slot))return props.original()
   // This is a navigation hint, never a queued wear action.
-  const hint={slot:item.slot,id:item.id}
+  const hint={slot:target.slot,id:target.id,paired:here}
   jump=hint
   props.activate(item.id)
   void nextTick(()=>{if(jump===hint)jump=undefined})
@@ -77,7 +86,7 @@ function choose(item:Piece){
 // IDs disambiguate identical names and disappear when an item is replaced.
 type Spot={filter:Filter;id?:number;offset:number}
 const spots=new Map<string,Spot>()
-let jump:{slot:string;id:number}|undefined
+let jump:{slot:string;id:number;paired:boolean}|undefined
 function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
   const {fromTop}=props.view
   if(!filter.all){
@@ -90,7 +99,7 @@ function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
   const destination=jump?.slot===slot?jump:undefined
   jump=undefined
   const saved=spots.get(slot)
-  const next=destination?{...filter,all:false}:{...(saved?.filter??defaults())}
+  const next=destination?.paired?defaults():destination?{...filter,all:false}:{...(saved?.filter??defaults())}
   if(next.color && !colors.value.includes(next.color))next.color=''
   if(next.category && !kinds.value.includes(next.category))next.category=''
   Object.assign(filter,next)
@@ -103,6 +112,7 @@ function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
     if(turn!==revision || !scroll.isConnected || scroll.scrollTop)return
     const target=scroll.querySelector<HTMLElement>('[data-piece="'+id+'"]')
     if(!target)return
+    if(destination?.paired)target.querySelector<HTMLButtonElement>('.swn-wear')?.focus({preventScroll:true})
     const offset=destination?0:Math.max(1-target.offsetHeight,saved!.offset)
     scroll.scrollTop=target.getBoundingClientRect().top-scroll.getBoundingClientRect().top-offset
   })
@@ -201,6 +211,7 @@ watch(last,n=>{page.value=Math.min(page.value,n)})
         <div class="swn-name">
           <small v-if="filter.all">{{partName(item.slot)}}</small>
           <strong>{{item.title}}</strong>
+          <small v-if="primary(item)">套装部件 · {{primary(item)?.title}}</small>
           <small v-if="item.color">{{colorName(item.color)}}</small>
           <span v-if="view.recent.has(item.id)" class="swn-recent">最近脱下</span>
         </div>

@@ -222,6 +222,15 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   assert.ok(!await stable!.evaluate(n=>n.isConnected))
   await stable!.dispose()
   await searchField!.dispose()
+  // Only the disposable, empty-profile fixture created by makeInventory.
+  await p.evaluate(()=>{
+    const v=Reflect.get(window,'SugarCube').State.variables
+    v.sewingKit=1
+    for(const slot of ['under_upper','under_lower']){
+      const piece=v.wardrobe[slot].find((i:{name:string})=>i.name.startsWith('school swimsuit'))
+      piece.integrity=1
+    }
+  })
   await once(bedroom)
   await once(upper)
   assert.equal(await button('清除对比').count(),0)
@@ -233,6 +242,41 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   assert.ok(await third.first().isVisible())
   await once(more)
   await shelf.waitFor()
+  await p.setViewportSize({width:1363,height:876})
+  const bottom=p.locator('#wardrobeLinks a').filter({hasText:'内衣（下装）'})
+  await once(bottom)
+  const part=item('学校泳装下部')
+  await part.waitFor({timeout:3500})
+  assert.match(await part.innerText(),/套装部件 · 学校泳装/)
+  await search.fill('下部')
+  const beforeJump=await snapshot()
+  await once(part.getByRole('button',{name:'前往上装'}))
+  const main=item('学校泳装')
+  await main.getByRole('button',{name:'穿上'}).waitFor({timeout:3500})
+  assert.equal(await snapshot(),beforeJump)
+  await once(more)
+  const list=p.locator('#wardrobeList')
+  const time=()=>p.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.timeStamp)
+  const nativeAction=async(label:string,minutes:number)=>{
+    await once(list.locator(':scope > label').filter({hasText:label}).locator('input'))
+    const startTime=await time()
+    await once(list.locator('.wardrobeItem a').filter({hasText:'学校泳装'}))
+    await settle(p)
+    assert.equal(await time()-startTime,minutes*60)
+  }
+  await nativeAction('0:05',10)
+  assert.ok(await p.evaluate(()=>['under_upper','under_lower'].every(slot=>
+    Reflect.get(window,'SugarCube').State.variables.wardrobe[slot]
+      .find((i:{name:string})=>i.name.startsWith('school swimsuit')).integrity>1)))
+  await nativeAction('剪开套装',10)
+  await nativeAction('0:05',5)
+  if(await more.isVisible() && await more.innerText()==='返回换装')await once(more)
+  await shelf.waitFor({timeout:3500})
+  await once(bottom)
+  assert.doesNotMatch(await part.innerText(),/套装部件/)
+  await once(part.getByRole('button',{name:'穿上'}))
+  assert.equal(await p.evaluate(()=>Reflect.get(window,'SugarCube').State.variables.worn.under_lower.name),'school swimsuit bottom')
+  check('Swimsuit navigation without wear, native repair 10 min, cut 10 min, single repair 5 min, independent bottom wear')
   await once(p.getByRole('button',{name:'切换原版',exact:true}))
   assert.ok(await p.locator('#wardrobeLinks').evaluate(n=>[...n.parentElement!.childNodes]
     .filter(c=>c instanceof Text && c.data.trim()==='|').length>=4),'original dividers restored')

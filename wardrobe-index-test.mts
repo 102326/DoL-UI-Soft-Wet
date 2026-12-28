@@ -37,4 +37,20 @@ assert.equal(index({...data,wardrobe:{upper:[shirt,shirt]}}),undefined)
 assert.equal(index({...data,wardrobe:{upper:[{}]}}),undefined)
 assert.equal(JSON.stringify(data),before)
 assert.equal(a.items[0]!.id,index(data)!.items[0]!.id)
+const main={name:'suit',colour:'blue',outfitPrimary:{under_lower:'bottom'},one_piece:1}
+const part={name:'bottom',colour:'blue',outfitSecondary:['under_upper','suit'],one_piece:1}
+const pair=(tops:unknown[],bottoms:unknown[])=>index({...data,lastWardrobeSlot:'under_lower',
+  wardrobe:{under_lower:bottoms,under_upper:tops}})!.items
+const linked=pair([main],[part])
+assert.equal(linked[0]!.primaryId,linked[1]!.id)
+for(const tops of [[],[main,{...main}],[{...main,colour:'red'}],[{...main,outfitPrimary:{under_lower:'other'}}]]){
+  assert.equal(pair(tops,[part])[0]!.primaryId,undefined)
+}
+assert.ok(pair([main],[part,{...part}]).every(i=>i.primaryId===undefined))
+for(const status of ['split','broken']){
+  const separate=pair([{...main,one_piece:status,outfitPrimary:{under_lower:status}}],
+    [{...part,one_piece:status,outfitSecondary:['under_upper',status]}])
+  assert.ok(separate.every(i=>i.primaryId===undefined && i.set===false))
+}
+assert.equal(pair([main],[part])[0]!.primaryId,linked[1]!.id)
 console.log('PASS wardrobe snapshots, stable IDs, same name, all-slot search, missing fields and sorted read-only projections')

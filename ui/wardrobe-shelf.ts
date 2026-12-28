@@ -97,7 +97,8 @@ function rowIcons(links:Map<number,Link>){
 
 function samePiece(a:Piece|undefined,b:Piece|undefined){
   return a?.id===b?.id && a?.name===b?.name && a?.title===b?.title && a?.color===b?.color &&
-    a?.integrity===b?.integrity && a?.warmth===b?.warmth && a?.reveal===b?.reveal && a?.set===b?.set
+    a?.integrity===b?.integrity && a?.warmth===b?.warmth && a?.reveal===b?.reveal && a?.set===b?.set &&
+    a?.primaryId===b?.primaryId
 }
 
 export function wardrobeShelf(area:Area,tools:HTMLElement){
@@ -177,7 +178,9 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     if(!old || pending || old.pending || !targets || stopped || original || !pane.isConnected ||
       pane.closest(unavailable) || document.querySelector(':modal,#ui-overlay.open'))return
     const fresh=read()
-    const item=old.items.find(i=>i.id===id)
+    const source=old.items.find(i=>i.id===id)
+    const item=source?.primaryId && source.slot===old.slot && !old.available.has(id)
+      ?old.items.find(i=>i.id===source.primaryId):source
     const to=item && old.slot!==item.slot?item.slot:undefined
     const offered=to?targets.groups.get(to):targets.matches.get(id)
     const link=to?fresh?.live.groups.get(to):fresh?.live.matches.get(id)
@@ -185,7 +188,9 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     if(row && marked.has(row))row.removeAttribute('data-swn-listed')
     try{
       if(!fresh || old.slot!==fresh.view.slot || !link || offered!==link || !link.isConnected ||
-         !samePiece(old.worn,fresh.view.worn) || !samePiece(item,fresh.view.items.find(i=>i.id===id)) ||
+         !samePiece(old.worn,fresh.view.worn) ||
+         (id!==0 && (!source || !item || !samePiece(source,fresh.view.items.find(i=>i.id===id)) ||
+           (source!==item && !samePiece(item,fresh.view.items.find(i=>i.id===item.id))))) ||
          !link.getClientRects().length || getComputedStyle(link).visibility!=='visible' ||
          getComputedStyle(link).pointerEvents==='none'){
         sync('清单有变化，请重新选择。')
