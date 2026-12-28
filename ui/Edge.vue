@@ -293,16 +293,28 @@ function observe() {
   const {signal}=events
   const observer=new ResizeObserver(schedule)
   observer.observe(doc.body)
-  // Equal-height passage replacements don't resize the body. Rebind only changed
-  // targets and recalculate once even if the same controls merely moved.
-  let watched=new Set<HTMLElement>()
+  // A hidden native list can replace its controls without a resize or
+  // passage change. The grip must not keep those nodes alive until exit.
+  const watched=new Set<WeakRef<HTMLElement>>()
   refreshTargets=()=>{
     const {controls,reading,lane,swipes=[],folded=[]}=tools.avoid()
     const next=new Set([...controls,...reading,...swipes,...folded])
     if(lane)next.add(lane.node)
-    for(const node of watched) if(!next.has(node)) observer.unobserve(node)
-    for(const node of next) if(!watched.has(node)) observer.observe(node)
-    watched=next
+    if(typeof WeakRef==='undefined'){
+      observer.disconnect()
+      observer.observe(doc.body)
+    }else{
+      for(const ref of watched){
+        const node=ref.deref()
+        if(node && next.delete(node))continue
+        if(node)observer.unobserve(node)
+        watched.delete(ref)
+      }
+    }
+    for(const node of next){
+      observer.observe(node)
+      if(typeof WeakRef!=='undefined')watched.add(new WeakRef(node))
+    }
     schedule()
   }
   refreshTargets()

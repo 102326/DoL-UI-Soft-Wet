@@ -6,6 +6,7 @@ import {checkShelfEdges} from './shelf-edges.mts'
 import {appearanceNext} from './appearance-next.mts'
 import {checkModules} from './modules.mts'
 import {checkPosition} from './position.mts'
+import {checkEdgeRelease} from './edge-release.mts'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -85,6 +86,7 @@ try {
   await checkFeedback(feedback,url)
   await feedback.close()
   const position=await deskPage()
+  await checkEdgeRelease(position,url)
   await checkPosition(position,url)
   await position.close()
   const taps=await deskPage()
