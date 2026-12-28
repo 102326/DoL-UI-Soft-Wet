@@ -27,8 +27,8 @@ export async function bedroom(page:Page,from:'title'|'start2'='title'){
   await page.locator('#passage-bedroom').waitFor()
 }
 
-// In the three-column layout the shirt starts below the scrollport.
-// Do not let a locator action scroll it into view for us.
+// The wider panel now exposes the shirt at 876px. At 640px the same
+// control must be revealed by a real swipe, without moving the portrait.
 async function scrollToShirt(page:Page,shirt:Locator){
   await page.setViewportSize({width:1363,height:876})
   await page.locator('#wardrobeLinks').evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}))
@@ -57,6 +57,10 @@ async function scrollToShirt(page:Page,shirt:Locator){
     const r=n.getBoundingClientRect()
     return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
   })
+  assert.equal(await hit(),true,'first shirt should fit at full height')
+  await page.setViewportSize({width:1363,height:640})
+  await page.waitForFunction(()=>document.querySelector('#wardrobeList')!.clientHeight<=418)
+  await page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
   const before=await stable()
   assert.equal(await hit(),false)
   await swipeUp(list,[12,48,100,160,208,232,240])
@@ -168,7 +172,7 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   await page.setViewportSize({width:1363,height:876})
   await page.locator('#ui-bar-toggle').tap()
   await page.locator('#ui-bar.stowed[data-swn-overview=folded]').waitFor()
-  await checkFittingRow(page,'wide')
+  await checkFittingRow(page,'wide','organize')
   await zoom()
   await page.locator('#ui-bar-toggle').tap()
   await page.locator('#ui-bar:not(.stowed)[data-swn-overview=desk]').waitFor()
@@ -178,7 +182,7 @@ export async function checkWardrobe(page:Page,reload:()=>Promise<void>){
   const rail=page.locator('#ui-bar')
   if(!await rail.evaluate(n=>n.classList.contains('stowed')))await page.locator('#ui-bar-toggle').tap()
   await page.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
-  await checkFittingRow(page,'compact')
+  await checkFittingRow(page,'compact','organize')
   await enlarge.scrollIntoViewIfNeeded()
   await zoom()
   assert.equal(await wearing(),'school shirt')

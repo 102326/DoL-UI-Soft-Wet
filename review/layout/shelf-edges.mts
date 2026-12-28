@@ -5,17 +5,22 @@ import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {settle} from './desk-settings.mts'
 import {checkSearchKeyboard} from './filter-viewport.mts'
 
-// The rack and the fitting portrait span two rows on wide screens. A tall
-// comparison card must not move the category links away from the summary.
+// A tall comparison must not push the strip away from the first row
+// of the fitting area. On mobile the portrait shares the summary row.
 export async function checkPartSpacing(p:Page){
   const result=await p.locator('[data-swn-inventory]').evaluate(n=>{
     const region=n.parentElement!
     const summary=region.querySelector(':scope > #clotheson')!.getBoundingClientRect()
     const tabs=region.querySelector(':scope > #wardrobeLinks')!.getBoundingClientRect()
-    return {mode:region.dataset.swnWardrobe,actual:tabs.top-summary.bottom,
+    const preview=region.querySelector(':scope > [data-swn-fitting]')?.getBoundingClientRect()
+    const first=preview?.height?preview:summary
+    const wide=region.dataset.swnWardrobe==='wide'
+    const actual=wide?first.top-tabs.bottom:tabs.top-Math.max(first.bottom,summary.bottom)
+    const aligned=!wide || Math.abs(n.getBoundingClientRect().top-first.top)<=1
+    return {mode:region.dataset.swnWardrobe,bar:region.hasAttribute('data-swn-part-bar'),actual,aligned,
       expected:parseFloat(getComputedStyle(region).rowGap),overlap:Math.min(summary.right,tabs.right)-Math.max(summary.left,tabs.left)}
   })
-  assert.ok(result.overlap>0 && result.expected>0 && result.expected<=12 &&
+  assert.ok(result.bar && result.aligned && result.overlap>0 && result.expected>0 && result.expected<=12 &&
     Math.abs(result.actual-result.expected)<=1,'Wardrobe category gap '+JSON.stringify(result))
 }
 

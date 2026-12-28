@@ -1,5 +1,6 @@
 import {createApp,h,shallowRef} from 'vue'
 import WardrobeShelf from './WardrobeShelf.vue'
+import {knownParts,wardrobeParts} from './wardrobe-parts'
 import {labels,partName,removedPiece,wardrobeIndex,type Closet,type Piece} from './wardrobe-index'
 
 type Area={body:HTMLElement;parts:HTMLElement;list:HTMLElement}
@@ -119,10 +120,15 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   label()
   more.append(summary)
   const marked=new Set<HTMLElement>()
-  let tabStop:Link|undefined
-  function clearTab(){
-    if(tabStop?.getAttribute('tabindex')==='0')tabStop.removeAttribute('tabindex')
-    tabStop=undefined
+  let strip:ReturnType<typeof wardrobeParts>|undefined
+  function releaseStrip(){
+    strip?.dispose()
+    strip=undefined
+  }
+  function refreshStrip(){
+    if(!knownParts(area.parts))return releaseStrip()
+    strip??=wardrobeParts(area.body,area.parts)
+    strip.refresh()
   }
   let app:ReturnType<typeof createApp>|undefined
   function unmark(keepList=false){
@@ -131,12 +137,10 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       row.removeAttribute('data-swn-source')
     }
     marked.clear()
-    if(!keepList){
-      clearTab()
-      delete area.list.dataset.swnAux
-    }
+    if(!keepList)delete area.list.dataset.swnAux
   }
   function hide(){
+    releaseStrip()
     unmark()
     app?.unmount()
     app=undefined
@@ -203,7 +207,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     area.parts.toggleAttribute('data-swn-dividers',[...area.parts.childNodes].every(node=>
       node instanceof Text?/^[|\s]*$/.test(node.data):
       node instanceof HTMLAnchorElement && node.matches('a[id^=dynamic-]') && !node.closest(foreign)))
-    if(original)return
+    if(original)return refreshStrip()
     const found=read()
     if(!found){
       // A list may be briefly empty between render batches. Keep the old
@@ -225,14 +229,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     for(const id of recent)if(!ids.has(id))recent.delete(id)
     unmark(true)
     targets=live
-    // SugarCube's redraw can drop every tab stop. Prepare the active
-    // category in the same write batch as the newly recognised rows.
-    const selected=live.groups.get(view.slot)
-    if(tabStop!==selected)clearTab()
-    if(selected && !selected.matches('[href],[tabindex],[contenteditable]')){
-      tabStop=selected
-      selected.tabIndex=0
-    }
+    refreshStrip()
     for(const link of live.matches.values()){
       const row=link.parentElement!
       if(row.hasAttribute('data-swn-listed') || row.hasAttribute('data-swn-source'))continue

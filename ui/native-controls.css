@@ -75,6 +75,9 @@
     &:enabled:not([aria-disabled=true]):active {background:var(--swn-pressed);border-color:transparent}
   }
   &:is([data-swn-wardrobe-tools] > button:first-child,[data-swn-round-summary] > button) {color:var(--swn-accent)}
+  &:is([data-swn-wardrobe=compact][data-swn-part-bar] > [data-swn-wardrobe-tools] > button) {
+    padding-inline:3px;min-width:0;text-wrap:balance
+  }
   &:is(.btn.btn-info.btn-icon) {min-width:44px;padding:8px}
   &:is([data-swn-wardrobe-tools] > button[data-swn-original]) {
     color:var(--swn-secondary);border-color:transparent;background:transparent;box-shadow:none

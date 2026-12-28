@@ -141,10 +141,15 @@ watch(last,n=>{page.value=Math.min(page.value,n)})
     </span>
   </div>
   <div class="swn-worn">
-    <span>已穿戴</span>
-    <strong>{{view.worn?.title || '无'}}</strong>
-    <span v-if="view.worn?.color">{{colorName(view.worn.color)}}</span>
-    <button type="button" v-if="view.worn" @click="mark(view.worn)">固定 A</button>
+    <div class="swn-worn-text">
+      <span>已穿戴</span>
+      <strong>{{view.worn?.title || '无'}}</strong>
+      <small v-if="view.worn?.color">{{colorName(view.worn.color)}}</small>
+    </div>
+    <button type="button" v-if="view.worn" aria-label="固定 A" title="固定 A" @click="mark(view.worn)">
+      <span>固定 A</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3 6 6-3 1-4 5v4l-9-9h4l5-4zM4 20l6-6"/></svg>
+    </button>
     <button type="button" v-if="view.takeOff" :disabled="view.pending" @click="activate(0)">脱掉</button>
   </div>
   <div class="swn-ref" v-if="pin">

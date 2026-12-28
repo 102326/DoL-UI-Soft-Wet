@@ -23,7 +23,7 @@
     & > #wardrobeExits {order:-5}
     & > [data-swn-wardrobe-tools] {order:-4}
     & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,[data-swn-inventory],#wardrobeList) {order:-3}
-    &[data-swn-wardrobe=wide] {
+    &[data-swn-wardrobe=wide]:not([data-swn-part-bar]) {
       /* Only the second row stretches to fit the rack or comparison. */
       grid-template-rows:auto minmax(min-content,1fr);
       & > #wardrobeExits {grid-row:-5}
@@ -37,15 +37,15 @@
     @media (872px <= height < 940px) {
       &[data-swn-wardrobe=wide] > #clotheson {max-height:clamp(72px,5lh,90px)}
     }
-    & > #wardrobeLinks[data-swn-dividers] {
+    &:not([data-swn-part-bar]) > #wardrobeLinks[data-swn-dividers] {
       flex-flow:row wrap;align-items:stretch;row-gap:5px;
       & > a {flex:1 0 calc(50% - 6px);min-width:44px;margin:0 2px;padding-inline:3px;text-wrap:balance}
     }
   }
   & > #wardrobeLinks[data-swn-dividers] {
     font-size:0;gap:0;
-    & > :where(a + a) {margin-block-start:5px}
   }
+  &:not([data-swn-part-bar]) > #wardrobeLinks[data-swn-dividers] > :where(a + a) {margin-block-start:5px}
   & > [data-swn-inventory] {grid-column:2;grid-row:span 2}
   &[data-swn-wardrobe=compact] > [data-swn-inventory] {grid-column:1/-1;grid-row:auto}
   /* The existing dispatch makes just its matched row measurable for one
@@ -59,11 +59,11 @@
   }
 }
 body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded]))
-#passages :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=wide] {
+#passages :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=wide]:not([data-swn-part-bar]) {
   & > [data-swn-inventory] {grid-column:3}
 }
 #passages[data-sw-next] [data-swn-inventory] {
-  color:var(--swn-text);font:400 15px/1.45 var(--swn-control-font);overflow-wrap:anywhere;
+  color:var(--swn-text);font:400 clamp(15px,.94em,1.35rem)/1.45 var(--swn-control-font);overflow-wrap:anywhere;
   /* Android WebView can squash the controls above the scrolling rack
      when they share a paint layer with neighbouring content. */
   min-width:0;container-type:inline-size;isolation:isolate;overflow-anchor:none;box-sizing:border-box;
@@ -82,13 +82,18 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     &:enabled:active {background:var(--swn-pressed)}
   }
   & input[type=search] {min-width:80px;flex:1;background:var(--swn-well);user-select:text;font-size:max(16px,var(--swn-action))}
-  & .swn-shelf-head {margin-bottom:7px;font-size:15px;gap:10px}
+  & .swn-shelf-head {margin-bottom:7px;gap:10px}
   & .swn-shelf-head span {font-variant-numeric:tabular-nums;color:var(--swn-secondary)}
   & .swn-shelf-head strong {font-size:1.14em}
-  & .swn-worn {background:var(--swn-rim-light,none),var(--swn-current);border-radius:12px;padding:5px 8px}
+  & .swn-worn {
+    background:var(--swn-rim-light,none),var(--swn-current);border-radius:12px;padding:5px 8px;
+    box-sizing:border-box;min-height:54px;
+  }
+  & .swn-worn-text {display:contents}
   & .swn-worn strong {margin-inline-end:auto}
-  & .swn-worn > span,& small,& footer {color:var(--swn-secondary);font-size:14px}
-  & :is(.swn-recent,.changed,.swn-worn > span:first-child,.swn-ref b) {color:var(--swn-accent)}
+  & .swn-worn svg {display:none}
+  & .swn-worn-text span,& small,& footer {color:var(--swn-secondary);font-size:max(14px,.9em)}
+  & :is(.swn-recent,.changed,.swn-worn-text span,.swn-ref b) {color:var(--swn-accent)}
   & .swn-shelf-head .warning {color:var(--swn-danger)}
   & .swn-find {margin-block:8px 6px;gap:6px}
   & .swn-find button {white-space:nowrap}
@@ -104,6 +109,14 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & .swn-rack {
     max-height:clamp(215px,45dvh,500px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
     @media(min-width:960px) and (min-height:700px){max-height:clamp(350px,60dvh,720px)}
+  }
+  @container (min-width:42em) and (min-width:638px) {
+    & .swn-rack {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px;
+      max-height:clamp(215px,45dvh,378px);
+    }
+    & .swn-rack article {column-gap:5px;padding-inline:6px 3px}
+    & .swn-empty {grid-column:1/-1}
   }
   & article {
     display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;
@@ -133,8 +146,8 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   }
   & .swn-name,& .swn-values {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
   & .swn-name strong {min-width:0;font-weight:620}
-  & :is(.swn-name small,.swn-recent,.swn-values) {font-size:13px}
-  & .swn-values {margin-top:3px;font-variant-numeric:tabular-nums}
+  & :is(.swn-name small,.swn-recent,.swn-values) {font-size:max(13px,.85em)}
+  & .swn-values {margin-top:3px;column-gap:5px;font-variant-numeric:tabular-nums}
   & .swn-card-actions {justify-content:end;flex-wrap:nowrap;gap:5px}
   & .swn-card-actions button {white-space:nowrap;font-size:min(var(--swn-action),17px)}
   & button.swn-wear:enabled {
@@ -159,11 +172,27 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
   & tr {border-bottom:1px solid var(--swn-border-subtle);background:none}
   & .changed {font-weight:650;background:var(--swn-current)}
   & p {margin:8px 0}
+  @container (max-width:27em) {
+    /* Keep the search row still when a part goes from empty to worn.
+       Let a longer name or non-standard colour grow instead of clipping. */
+    & .swn-worn {min-height:max(54px,calc(2.9em + 10px));flex-wrap:nowrap;gap:3px}
+    & .swn-worn-text {
+      flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:5px;line-height:1.4;min-width:0;
+      & strong {grid-row:2;grid-column:1/-1}
+    }
+    & .swn-worn button {flex:none;padding-inline:3px}
+    & .swn-worn button:first-of-type {display:grid;place-items:center;width:44px}
+    & .swn-worn button span {display:none}
+    & .swn-worn svg {display:block}
+  }
   @container (max-width:440px) {
     & .swn-order {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
     & .swn-order select:nth-child(2) {grid-column:span 2}
-    & .swn-worn {row-gap:3px}
     & .swn-card-actions button {padding-inline:5px}
+  }
+  @container (max-width:19em) {
+    & .swn-find input {flex-basis:100%}
+    & .swn-find button {flex:1 0 auto;padding-inline:4px}
   }
   @container (max-width:330px) {
     & .swn-find .swn-refine {min-width:44px}

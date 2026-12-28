@@ -6,7 +6,7 @@ const settle=(page:Page)=>page.evaluate(()=>new Promise<void>(ok=>requestAnimati
 
 // Scope the check to the player's current part. Scrolling the preview
 // itself into view would conceal a portrait stranded above the controls.
-export async function checkFittingRow(page:Page,layout:'compact'|'wide',panel:'native'|'cards'='native'){
+export async function checkFittingRow(page:Page,layout:'compact'|'wide',panel:'native'|'cards'|'organize'='native'){
   await page.locator('[data-swn-wardrobe='+layout+']').waitFor()
   await page.locator('#ui-bar.stowed[data-swn-overview] div#img').waitFor()
   // The parked native list has no layout box when the cards are visible.
@@ -15,22 +15,36 @@ export async function checkFittingRow(page:Page,layout:'compact'|'wide',panel:'n
   await page.locator(selector).waitFor()
   await page.locator('#wardrobeLinks').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   await settle(page)
-  const result=await page.evaluate(({wide,selector})=>{
+  const result=await page.evaluate(({wide,selector,bar})=>{
     const box=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect()
     const img=box('#img'), worn=box('#clotheson'), parts=box('#wardrobeLinks'), list=box(selector)
     const zoom=document.querySelector<HTMLElement>('[data-swn-magnify]')!
     const button=zoom.getBoundingClientRect()
+    const slot=box('[data-swn-wardrobe] > [data-swn-fitting]')
+    const close=(one:DOMRect,two:DOMRect)=>two.top>=one.bottom-1 && two.top-one.bottom<=12
+    const projected=wide?{
+      beside:img.right<=list.left+1 && img.bottom>list.top && img.top<list.bottom,
+      grouped:close(parts,slot) && close(slot,worn),
+      choices:close(parts,list) && list.left>=worn.right-1
+    }:{
+      beside:img.right<=worn.left+1 && img.top<worn.bottom && img.bottom>worn.top,
+      grouped:close(slot,parts) && parts.top>=worn.bottom-1,
+      choices:list.top>=parts.bottom-1 && list.top>=img.bottom-1
+    }
     return {
-      beside:img.right<=parts.left+1 && img.top<parts.bottom && img.bottom>parts.top,
-      grouped:worn.bottom<=parts.top+1 && parts.top-worn.bottom<=12,
-      choices:wide ? list.left>=parts.right-1 && list.top<parts.bottom && list.bottom>worn.top :
-        list.top>=Math.max(img.bottom,parts.bottom)-1,
+      ...(bar?projected:{
+        beside:img.right<=parts.left+1 && img.top<parts.bottom && img.bottom>parts.top,
+        grouped:close(worn,parts),
+        choices:wide ? list.left>=parts.right-1 && list.top<parts.bottom && list.bottom>worn.top :
+          list.top>=Math.max(img.bottom,parts.bottom)-1
+      }),
+      expectedLayout:bar===!!document.querySelector('[data-swn-part-bar]'),
       size:[button.width,button.height].map(n=>Math.round(n*10)/10),
       reachable:zoom.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)),
       overflow:document.documentElement.scrollWidth>innerWidth
     }
-  },{wide:layout==='wide',selector})
-  assert.deepEqual(result,{beside:true,grouped:true,choices:true,size:[44,44],reachable:true,overflow:false})
+  },{wide:layout==='wide',selector,bar:panel!=='native'})
+  assert.deepEqual(result,{beside:true,grouped:true,choices:true,expectedLayout:true,size:[44,44],reachable:true,overflow:false})
 }
 
 export async function checkWardrobeResize(page:Page){

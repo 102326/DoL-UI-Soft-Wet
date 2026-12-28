@@ -119,7 +119,7 @@
     }
   }
   & > [data-swn-wardrobe-tools] {grid-row:2}
-  &[data-swn-wardrobe=wide] {
+  &[data-swn-wardrobe=wide]:not([data-swn-part-bar]) {
     --parts:1 / 3;
     grid-template-columns:repeat(2,minmax(0,.8fr)) repeat(2,minmax(0,1.2fr));
     grid-template-rows:repeat(6,auto) minmax(min-content,1fr);
@@ -152,15 +152,87 @@
       }
     }
     & > :is([data-swn-inventory],#wardrobeList) {grid-row:6}
-    & > [data-swn-fitting] {height:clamp(144px,30dvh,224px);align-self:center}
+    &:not([data-swn-part-bar]) > [data-swn-fitting] {height:clamp(144px,30dvh,224px);align-self:center}
     /* Give the narrowest screens a full row of tabs below the portrait. */
     @media(max-width:370px) {
-      & > [data-swn-fitting] {grid-row:3;min-height:96px;height:108px}
-      & > #clotheson {grid-row:3;align-self:end}
-      & > #wardrobeLinks {grid-row:4;grid-column:1/-1}
+      &:not([data-swn-part-bar]) > [data-swn-fitting] {grid-row:3;min-height:96px;height:108px}
+      &:not([data-swn-part-bar]) > #clotheson {grid-row:3;align-self:end}
+      &:not([data-swn-part-bar]) > #wardrobeLinks {grid-row:4;grid-column:1/-1}
     }
     @media(370px < width <= 510px) {
       grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)
     }
+  }
+}
+
+/* Keep the same part bar and native nodes in both browse and organise.
+   The summary and the optional portrait share one track with the meter. */
+#passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe][data-swn-part-bar] {
+  & > #wardrobeExits {grid-row:1}
+  & > [data-swn-wardrobe-tools] {grid-row:2}
+  & > [data-swn-part-next] {display:none}
+  & > #wardrobeLinks[data-swn-dividers] {
+    grid-column:1/-1;box-sizing:border-box;flex-flow:row wrap;gap:4px 0;
+    padding:5px;border-radius:15px;align-items:stretch;
+    border:1px solid var(--swn-border-subtle);box-shadow:inset 0 1px var(--swn-sheen);
+    background:var(--swn-rim-light,none),var(--swn-well);
+    & > a {
+      flex:1 0 auto;margin:0 2px;padding:6px 7px;min-width:44px;
+      color:var(--swn-secondary);background:transparent;border-color:transparent;
+      transition-property:background-color,color,border-color;
+      @media(hover:hover){&:hover {color:var(--swn-text);background:var(--swn-hover)}}
+      &:is([aria-current=true],[aria-selected=true],.selected) {
+        background:var(--swn-current);color:var(--swn-accent);border-color:var(--swn-emphasis)
+      }
+      &:active {background:var(--swn-pressed)}
+    }
+  }
+  &[data-swn-wardrobe=wide] {
+    /* Leave an intact row for both underwear links and the last four
+       parts when the original eleven labels no longer fit side by side. */
+    & > #wardrobeLinks:has(> a:nth-child(11):last-child) > a:nth-child(-n+5) {
+      min-width:clamp(44px,calc((47em - 100%) * 100),calc(20% - 4.1px))
+    }
+    grid-template-columns:minmax(182px,.88fr) repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(6,max-content) minmax(min-content,1fr);
+    & > #wardrobeLinks {grid-row:3}
+    & > #clotheson {grid-column:1;grid-row:4}
+    & > span:has(+ .warmth-scale-container) {grid-column:1;grid-row:5}
+    & > .warmth-scale-container {grid-column:1;grid-row:6}
+    & > #warmth-description {grid-column:1;grid-row:7}
+    & > :is([data-swn-inventory],#wardrobeList) {grid-column:2/-1;grid-row:4/8}
+    body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded])) & {
+      grid-template-columns:minmax(186px,1fr) repeat(3,minmax(0,1fr));
+      grid-template-rows:repeat(7,max-content) minmax(min-content,1fr);
+      & > [data-swn-fitting] {grid-row:4;height:clamp(156px,23dvh,224px);align-self:center}
+      & > #clotheson {grid-row:5}
+      & > span:has(+ .warmth-scale-container) {grid-row:6}
+      & > .warmth-scale-container {grid-row:7}
+      & > #warmth-description {grid-row:8}
+      & > :is([data-swn-inventory],#wardrobeList) {grid-row:4/9}
+    }
+  }
+  &[data-swn-wardrobe=compact] {
+    & > #clotheson {grid-row:3;align-self:center}
+    body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-overview=folded])) & {
+      & > [data-swn-fitting] {grid-row:3;min-height:96px;height:clamp(104px,20dvh,148px)}
+      & > #clotheson {grid-column:2;max-height:clamp(104px,20dvh,148px)}
+    }
+    & > #wardrobeLinks[data-swn-dividers] {
+      grid-row:4;margin-right:49px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;
+      scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent;
+      & > a {flex:none;min-width:4.35em;padding-inline:10px}
+    }
+    & > [data-swn-part-next] {
+      display:grid;grid-column:1/-1;grid-row:4;place-items:center;justify-self:end;
+      width:44px;min-height:44px;margin:0;padding:0;align-self:stretch;
+      color:var(--swn-accent);background:var(--swn-control);
+      border:1px solid var(--swn-stroke);border-radius:var(--swn-control-radius);
+      &::after {content:'';width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;rotate:45deg}
+      &[data-end]::after {rotate:-135deg}
+      &:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+      &:active {background:var(--swn-pressed)}
+    }
+    & > :is([data-swn-inventory],#wardrobeList) {grid-row:6;grid-column:1/-1}
   }
 }

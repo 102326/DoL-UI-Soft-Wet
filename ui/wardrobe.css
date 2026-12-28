@@ -78,8 +78,8 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     anchor-name:--swn-outfit;min-height:144px;
     border-radius:18px;background:radial-gradient(ellipse closest-side,var(--swn-current),transparent)
   }
-  & > #clotheson, & > #wardrobeLinks {grid-column:2}
-  &[data-swn-wardrobe=wide] {
+  &:not([data-swn-part-bar]) > :is(#clotheson,#wardrobeLinks) {grid-column:2}
+  &[data-swn-wardrobe=wide]:not([data-swn-part-bar]) {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);
     &:has(> [data-swn-wardrobe-tools] > [data-swn-more]) > [data-swn-fitting] {
       align-self:center;height:clamp(200px,30dvh,280px);max-height:100%
