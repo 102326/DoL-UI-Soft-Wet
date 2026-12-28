@@ -1,0 +1,29 @@
+/* 仅供独立样本对照，修改请放在对应的设计稿。 */
+:root{color-scheme:dark;--bg:#11212d;--sheet:#1c303e;--ink:#ebf0ee;--muted:#adc2c9;--accent:#94dfd2;--line:#395360;--warn:#ffbb87}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:52rem;margin:auto;padding:clamp(12px,3vw,30px)}
+h1,h2,p{margin:0 0 .85em}h1{font-size:1.4em}h2{font-size:1.12em}
+.kicker,small,output{color:var(--muted);font-size:.9em}
+.kicker{letter-spacing:.12em;margin-bottom:.4em}
+a,.effect{color:var(--accent)}
+a[aria-disabled=true]{color:var(--muted);text-decoration:line-through}
+button,input{font:inherit;color:inherit;background:var(--sheet);border:1px solid var(--line);border-radius:7px;padding:6px 12px;max-width:100%;min-height:44px}
+button{cursor:pointer}
+button:disabled{opacity:.65;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.choice,.row{margin:10px 0}
+output{display:block;border-top:1px solid var(--line);padding-top:10px;margin-top:18px}
+.panel,dialog{background:var(--sheet);border-radius:12px;border:1px solid var(--line);padding:16px;color:var(--ink)}
+.panel{margin:1em 0}
+aside{max-width:22rem}
+.stat{margin:.7em 0}
+.stat meter{display:block;width:100%;accent-color:var(--accent)}
+.stat[data-alert]{color:var(--warn)}
+input{width:100%}
+dialog{width:min(28rem,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#020a1299}
+footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+[data-reduce="1"] *,[data-reduce="1"] *::before,[data-reduce="1"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

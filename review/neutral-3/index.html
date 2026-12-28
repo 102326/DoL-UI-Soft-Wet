@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>海岬观测站 · 中性布局工作台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9eeec;color:#233b40;font:15px/1.55 system-ui,sans-serif}
+header,main{max-width:1510px;margin:auto;padding:20px clamp(14px,3vw,46px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:21px;letter-spacing:.04em;margin:0}small{color:#45675e;letter-spacing:.12em}
+nav,.options{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:inherit;padding:8px 12px;border:1px solid #a8bbb6;border-radius:8px;background:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#145d57;border-color:#145d57;color:#fff}
+:focus-visible{outline:3px solid #bc6825;outline-offset:2px}
+main{padding-top:0}
+.options{background:#f9fbfa;border:1px solid #cbd7d2;padding:12px 16px;border-radius:12px;gap:12px}
+label{display:flex;gap:7px;align-items:center}
+input{width:18px;height:18px;accent-color:#145d57}
+#hint{margin:14px 2px;min-height:1.6em}
+.stage{overflow:auto;padding:12px 0;background-color:#d9e2df;background-image:radial-gradient(#bacbc6 1px, transparent 1px);background-size:16px 16px;border-radius:12px}
+iframe{display:block;margin:auto;border:0;background:#14232e;border-radius:8px}
+footer{padding-top:12px;color:#45675e}
+</style>
+<header><div><small>OFFLINE　/　中性样本 03</small><h1>海岬观测站 · 布局工作台</h1></div>
+<nav aria-label="任务"><button data-page="read">01　阅读</button><button data-page="hud">02　状态</button><button data-page="light">03　氛围</button><button data-page="phone">04　单手</button></nav></header>
+<main>
+<div class="options">
+<label>画面<select id="size"><option>960×640</option><option>1280×800</option><option>360×740</option><option>390×844</option><option>412×915</option><option>764×429</option></select></label>
+<label>字号<select id="font"><option>100%</option><option>125%</option><option>150%</option></select></label>
+<label>样本<select id="sample"></select></label>
+<label><input type="checkbox" id="motion">减少动态</label>
+<label><input type="checkbox" id="draft" checked>加载设计稿</label>
+<button id="reset">重载样本</button>
+</div>
+<p id="hint"></p>
+<div class="stage"><iframe title="独立尺寸的本地样本"></iframe></div>
+<footer>全部内容均为虚构样本 · 框内为实际 CSS 尺寸，外框可横向滚动 · 初始设计稿为空，取消勾选可对照原始布局。</footer>
+</main>
+<script>
+const pick=id=>document.getElementById(id)
+const groups={
+ read:[['值班交接','混排行文','局部更新'],'检查引号与书名、行内链接、热键、费用和禁用项。点按或按数字键后查看框内计数。'],
+ hud:[['正常','双警报','恢复','缺字段与扩展'],'检查完整说明、指标顺序与额外项。原文及下方工具入口应始终可达。'],
+ light:[['清晨 · 室内','午后 · 晴','黄昏 · 小雨','深夜 · 雾','特殊天象','环境未知'],'对照同一块正文和窗口边缘。只用本地 CSS 试色，不需要天气素材。'],
+ phone:[['物资清单','选购核对','值班安排','短视口'],'检查底部工具、长标签、滚动、焦点返回和误触。短视口只模拟空间变化。']
+}
+let page='read'
+function draw(){
+ const [w,h]=pick('size').value.split('×').map(Number)
+ const sample=pick('sample').selectedIndex
+ const frame=document.querySelector('iframe')
+ frame.width=w
+ frame.height=page==='phone'&&sample===3?Math.min(h,420):h
+ frame.src='sample.html?'+new URLSearchParams({page,sample,font:pick('font').value,reduce:+pick('motion').checked,draft:+pick('draft').checked})
+}
+function selectPage(next){
+ page=next
+ for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.page===page))
+ pick('sample').replaceChildren(...groups[page][0].map(s=>new Option(s)))
+ pick('hint').textContent=groups[page][1]
+ pick('size').selectedIndex=page==='phone'?3:0
+ draw()
+}
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>selectPage(button.dataset.page)
+document.querySelector('.options').onchange=draw
+pick('reset').onclick=draw
+selectPage('read')
+</script>
+</html>

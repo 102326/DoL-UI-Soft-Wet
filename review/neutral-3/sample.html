@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>海岬观测站 · 对照样本</title>
+<link rel="stylesheet" href="base.css">
+<body>
+<main>
+<div class="kicker">海岬观测站　/　北岸分站</div>
+<section id="content"></section>
+<output aria-live="polite">操作 0 次</output>
+</main>
+<template id="read">
+ <h1>换班之前</h1>
+ <p>天刚蒙蒙亮，窗外的潮水已经退到石阶下。桌上压着昨晚的记录表，最后一行留了半截空白。</p>
+ <p class="dialogue" data-speaker="小林">“东边那盏灯亮了两次。你听见雾笛了吗？”</p>
+ <p>我把记录表翻过来，背面写着「潮汐」二字。<span class="effect">能见度下降</span>，仪表显示 <span class="effect">气温 −2 ℃</span>。</p>
+ <p class="mixed">桌边放着《沿岸信号手册》。页眉印着“航标”，旁边有<a href="#notes" data-action="原注">一条批注</a>，不要把它当成独立选项。</p>
+ <div id="choices">
+ <div class="choice"><a href="#north" data-action="看台" data-key="1"><span class="key">[1]</span> 到北面看台核对灯号 <span class="cost">5 分钟</span></a></div>
+ <div class="choice"><a href="#ferry" data-action="渡船" data-key="2"><span class="key">[2]</span> 乘渡船去外港的气象站取回昨晚遗留的记录册 <span class="cost">20 分钟 · 6 元</span></a></div>
+ <div class="choice"><a href="#stay" data-action="留守">留在值班室</a></div>
+ <div class="choice"><a aria-disabled="true">登上检修塔（大风暂停）</a></div>
+ </div>
+ <p class="mixed"><a href="#east" data-action="东">东侧</a> 或 <a href="#west" data-action="西">西侧</a>，两个行内链接共用一句话。</p>
+ <button id="replace">局部替换选项</button>
+</template>
+<template id="hud">
+ <aside>
+ <h1>站点概览</h1>
+ <div class="brief"><span>07:20</span>　<span class="weather">☂ 小雨</span>　<span>预算 320 元</span><br><span class="tomorrow">明天 08:30 交班</span></div>
+ <div id="meters"></div>
+ <details><summary>全部说明</summary><ol></ol></details>
+ <footer><button id="cycle">切换警报</button><button data-action="通讯录">通讯录</button></footer>
+ </aside>
+</template>
+<template id="light">
+ <h1>海岸气象记录</h1>
+ <p>同一段文字在不同光线下应当保持相同的底色。潮位标尺刚刚露出水面，岸边的石阶上还有雨滴。</p>
+ <div class="panel"><h2 id="sky"></h2><p>风力 3 级　·　能见度 8 公里</p><p>下一次观测定在整点。请在交班前核对风向、潮位和记录表。</p>
+ <a href="#record" data-action="记录">查看观测记录</a></div>
+ <p>窗外的航标仍然清晰可见。<span class="effect">记录已归档</span></p>
+</template>
+<template id="phone">
+ <h1 id="task"></h1>
+ <label>本地筛选<input type="search" placeholder="输入“灯”试试" autocomplete="off"></label>
+ <div id="rows"></div>
+ <p id="empty" hidden>没有匹配记录</p>
+ <footer><button id="open">查看工具</button><button data-action="返回">返回清单</button></footer>
+ <dialog aria-labelledby="tools"><h2 id="tools">常用工具</h2>
+ <p>这是一张静态核对单，关闭后应能继续操作刚才的按钮。</p>
+ <button id="close">关闭</button></dialog>
+</template>
+<script>
+const params=new URLSearchParams(location.search)
+const page=['read','hud','light','phone'].find(k=>k===params.get('page'))||'read'
+const pick=id=>document.getElementById(id)
+const n=Number(params.get('sample'))||0
+const root=document.documentElement
+root.dataset.reduce=params.get('reduce')==='1'?'1':'0'
+root.dataset.page=page
+root.dataset.sample=String(n)
+root.style.fontSize=['100%','125%','150%'].find(f=>f===params.get('font'))||'100%'
+if(params.get('draft')==='1'){
+ const sheet=document.createElement('link')
+ sheet.rel='stylesheet'
+ sheet.href=page+'.css'
+ document.head.append(sheet)
+}
+pick('content').append(pick(page).content.cloneNode(true))
+let hits=0
+document.addEventListener('click',e=>{
+ const action=e.target.closest('[data-action]')
+ if(!action)return
+ e.preventDefault()
+ document.querySelector('output').textContent='操作 '+(++hits)+' 次 · '+action.dataset.action
+})
+if(page==='read'){
+ const redraw=()=>{
+  const row=pick('choices').firstElementChild.cloneNode(true)
+  row.querySelector('a').dataset.action='新看台'
+  row.querySelector('a').childNodes[1].textContent=' 回到看台检查新灯号 '
+  pick('choices').firstElementChild.replaceWith(row)
+ }
+ pick('replace').onclick=redraw
+ if(n===0)document.querySelectorAll('.mixed').forEach(el=>el.hidden=true)
+ if(n===2)redraw()
+ document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.isComposing)return
+  if(['1','2'].includes(e.key))document.querySelector('[data-key="'+e.key+'"]').click()
+ })
+}
+if(page==='hud'){
+ const names=['电量','储水','气压','能见度','风力','降水','通信','温度','潮位','照明']
+ if(n===3){names.push('扩展 · 备用信标');document.querySelector('.tomorrow').remove();document.querySelector('.weather').remove()}
+ function paint(alert){
+  pick('meters').replaceChildren()
+  const full=document.querySelector('ol')
+  full.replaceChildren()
+  names.forEach((name,i)=>{
+   const warn=alert&&(i===0||i===4)
+   const value=warn?(i===0?9:96):[80,48,61,87,32,11,75,35,24,54,64][i]
+   const state=warn?(i===0?'电量不足':'强风警报'):(i===10?'未分级':'正常')
+   const row=document.createElement('div')
+   row.className='stat'
+   if(warn)row.dataset.alert='true'
+   const label=document.createElement('span')
+   label.textContent=name+' · '+state
+   const meter=document.createElement('meter')
+   meter.max=100;meter.value=value;meter.setAttribute('aria-label',name)
+   row.append(label,meter);pick('meters').append(row)
+   const li=document.createElement('li')
+   li.textContent=label.textContent+'，读数 '+value+' / 100'
+   full.append(li)
+  })
+ }
+ let alarm=n===1
+ paint(alarm)
+ if(n===2){paint(true);paint(false)}
+ pick('cycle').onclick=()=>paint(alarm=!alarm)
+}
+if(page==='light'){
+ pick('sky').textContent=['清晨 · 室内','午后 · 晴','黄昏 · 小雨','深夜 · 雾','特殊天象','环境未知'][n]||'环境未知'
+}
+if(page==='phone'){
+ pick('task').textContent=['物资清单','选购核对','值班安排','短视口'][n]||'物资清单'
+ const stock=['应急灯','折叠支架','防水手电与长距离备用信号灯套件','风向标','测距仪','夜航记录册']
+ for(let i=0;i<12;i++){
+  const item=document.createElement('div')
+  item.className='row'
+  const btn=document.createElement('button')
+  const title=stock[i%stock.length]
+  btn.textContent=(n===2?'第 '+(i+1)+' 班 · 检查 ':i<6?'北岸 · ':'南岸 · ')+title+(n===1?' · '+(i+3)+' 元':'')
+  btn.dataset.action=btn.textContent
+  item.append(btn);pick('rows').append(item)
+ }
+ document.querySelector('input').oninput=e=>{
+  for(const item of pick('rows').children)item.hidden=!item.textContent.includes(e.target.value.trim())
+  pick('empty').hidden=!!pick('rows').querySelector('.row:not([hidden])')
+ }
+ pick('open').onclick=()=>pick('tools').closest('dialog').showModal()
+ pick('close').onclick=()=>document.querySelector('dialog').close()
+}
+</script>
+</body></html>
