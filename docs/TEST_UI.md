@@ -1,6 +1,6 @@
-# Soft & Wet Next 2.1.0
+# Soft & Wet Next 2.2.0-rc.1
 
-[下载主包和可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [English](#quick-start)
+[上一版 2.1.0 与可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [English](#quick-start)
 
 实载验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。升级前请备份存档，保留旧版安装包，建议先在隔离副本中试用。
 
@@ -8,13 +8,14 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.1.0.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-2.2.0-rc.1.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
 5. 在服装店点「查看头饰」，搜索「羽毛」。宽屏可在货架旁选颜色、试穿，窄屏点商品后从下方打开详情。点「羽毛帽」再返回，搜索词和浏览位置会保留。点「返回到商店」回到原分类入口。若键盘挡住内容，可先收起键盘。
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
-6. 衣柜里收起侧栏，立绘会出现在部位列表旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
+6. 打开衣柜，在顶部选「上装」「鞋子」等部位。屏幕较窄时可以横滑，也可以点右侧箭头翻组。翻组时清单保持原样，点选部位才会切换。键盘用左右方向键、Home 和 End 移动焦点，用回车或空格选中。
+   宽屏收起侧栏后，立绘会出现在清单旁。衣物较多时，在衣物列表内滑动即可继续挑选。点立绘右上角可放大预览，桌面端也可把鼠标停在立绘上查看穿搭。按 Escape 或 Android 系统返回键可关闭预览或「套装详情」。点「切换原版」可在本次衣柜访问中撤回分栏和立绘增强。
 
 服装店在同一分类里连续选款时，货架保留在原位。末页不足一页时，页码紧跟在商品下方。鼠标移到商品上可先看图标、价格、耐久、暴露和保暖。选择商品不会自动试穿或扣款。从「查看全部」进入具体分类、改筛选条件、使用交易功能或遇到其他模组改过的操作时，游戏仍可能重绘整张清单。
 
@@ -24,11 +25,13 @@
 
 服装店点「比一比」可以预览本页商品。窄屏在顶部左右滑动选款，先看与同部位穿戴的差别，也能点「固定作参照」再选另一件。耐久上限与身上剩余耐久分开看，缺失值不计算差值。直接关闭回到入口，点「定位商品」会移到原卡片。试穿、购买仍须使用游戏原来的操作。关闭后清除本次对比。
 
-本次浏览期间，衣柜按部位保留搜索、筛选和滚动位置，服装店按分类记住本页筛选。游戏切回第一页时，如果还能认出原商品和对应页码，可点「回到第 2 页」这样的提示回去。切换分类不会自动翻页、试穿或购买。
+衣柜部位、服装店分类和界面设置页签都用短线标出当前选择。打开「减少动态」后，指示条直接切换。
+
+本次浏览期间，衣柜按部位保留搜索、筛选、排序和滚动位置，服装店按分类记住本页筛选。游戏切回第一页时，如果还能认出原商品和对应页码，可点「回到第 2 页」这样的提示回去。切换分类不会自动翻页、试穿或购买。
 
 衣柜在「穿上」模式中优先显示最近脱下的单件。点「全部部位」可跨部位搜索，先切到结果所属部位，再确认是否穿上。「筛选与排序」可按颜色、类别和属性找衣物。点一件右侧的对比图标固定 A，再点另一件对比 B，退出衣柜即清除。
 
-「整理与扩展」在衣物清单原位显示丢弃、剪开套装、重复动作和其他扩展。选中丢弃或剪开后，先选回「穿上」再点「返回换装」。原先的搜索词和对比会保留。「切换原版」则恢复整页原始布局。平板上保暖度在部位下方，随机穿搭和套装管理在两栏下方。
+「整理与扩展」在衣物清单原位显示丢弃、剪开套装、重复动作和其他扩展。选中丢弃或剪开后，先选回「穿上」再点「返回换装」。原先的搜索词和对比会保留。「切换原版」则恢复整页原始布局。继续向下滚动可以找到保暖度、随机穿搭和套装管理。
 
 社交、属性、日志等长窗口顶部可横滑选择分组。「回顶」只滚动当前窗口。分组按钮不会展开或切换原来的项目，减少动态时会直接定位。
 
@@ -84,7 +87,7 @@
 
 先保存游戏，备份配置和上一版的包。在本次验证的 ModLoader 2.102.0 中，用原生管理器导入同名新版即可原位更新。确认每个名称只有一份，再重载并核对顺序、字号和工具柄位置。无需移除 ModHub 或清空站点数据。此路径适用于二代单包，不会导入一代偏好。
 
-从 2.0.0 升级只需替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 正式包也无需重装。回退到 2.0.0 时，换回保留的主包再重载即可。
+从 2.1.0 或 2.0.0 升级只需替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 也无需重装。重载后在「界面设置 → 版本与兼容」核对版本。需要回退时，换回升级前保留的主包并重载。
 
 从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.1。这些版本号指兼容包。保留原先的目标 Mod 和存档。
 
@@ -120,17 +123,21 @@
 
 ## Quick start
 
-If you already use 2.0.0, update only the main ZIP. Keep your existing compatibility packages. To roll back, restore the 2.0.0 ZIP and reload. In the clothing shop, 比一比 compares items on the current page. 定位商品 only focuses the original item. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
+If you already use 2.1.0 or 2.0.0, update only the main ZIP. Keep your existing compatibility packages. To roll back, restore the previous main ZIP and reload.
+
+In the clothing shop, 比一比 compares items on the current page. 定位商品 only focuses the original item. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.1.0.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-2.2.0-rc.1.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 
 In the kitchen, open a recipe to see its ingredients. On a small screen, close the recipe to search again. In the opening combat tutorial, tap 本轮安排 to reach the actions. Only 提交本轮 or the game's own Continue button advances the turn.
 
-In the wardrobe, open 整理与扩展 for the game's own actions and extensions. Select 穿上 (Wear) again before using 返回换装 to return to your filtered list. 切换原版 restores the entire original wardrobe.
+Wardrobe categories now run across the top. Swipe horizontally or use the arrow to browse the strip on narrow screens. Select a category to change the list. With a keyboard, use Left, Right, Home or End to move focus and Enter or Space to select.
+
+Open 整理与扩展 for the game's own actions and extensions. Select 穿上 (Wear) again before using 返回换装 to return to your filtered list. 切换原版 restores the entire original wardrobe.
 
 For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. The effect follows the current weather. Rain trails, drifting snow, mist and condensation appear only on glass window edges and the expanded character sidebar. Text stays clear.
 
