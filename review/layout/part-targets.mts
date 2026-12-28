@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkTabMark} from './visual-style.mts'
 
 // Test the whole group from the same viewpoint. Scrolling each locator to
 // the centre individually would hide clipping of the last two buttons.
@@ -24,6 +25,11 @@ export async function checkPartTargets(p:Page){
     const s=getComputedStyle(selected,'::after')
     const midpoint=parseFloat(s.left)+parseFloat(s.marginLeft)+parseFloat(s.width)/2
     const summary=document.querySelector('#clotheson')!
+    // A high-font summary can wrap. Count only real text lines and still
+    // reject an empty reserved row or the old fixed-height message box.
+    const text=document.createRange()
+    text.selectNodeContents(summary)
+    const lines=new Set([...text.getClientRects()].filter(r=>r.width && r.height).map(r=>Math.round(r.top)))
     const frame=document.querySelector('#ui-bar')!
     const strip=frame.querySelector<HTMLElement>('#mobileStats')
     const status=strip?.getBoundingClientRect()
@@ -32,7 +38,8 @@ export async function checkPartTargets(p:Page){
        status.left>=0 && status.right<=innerWidth+1 && getComputedStyle(strip).pointerEvents!=='none')
     const aux=[...document.querySelectorAll('[data-swn-more],#wardrobeList[data-swn-aux]')]
     return {names,blocked,fixed,mode:frame.getAttribute('data-swn-overview'),height:summary.clientHeight,
-      compact:summary.textContent.trim().length>15 || summary.clientHeight<=parseFloat(getComputedStyle(summary).lineHeight)+22,
+      compact:summary.textContent.trim().length>15 ||
+        summary.clientHeight<=parseFloat(getComputedStyle(summary).lineHeight)*Math.max(lines.size,1)+22,
       centered:getComputedStyle(selected).justifyContent==='center' && parseFloat(s.width)>0 && Math.abs(midpoint-selected.clientWidth/2)<=1,
       outside:aux.every(n=>{
         const r=n.getBoundingClientRect()
@@ -40,6 +47,7 @@ export async function checkPartTargets(p:Page){
       }),
       clear:!frame.matches('.stowed[data-swn-fitting]') || getComputedStyle(frame).backgroundColor==='rgba(0, 0, 0, 0)'}
   })
+  await checkTabMark(p.locator('#wardrobeLinks a.selected'))
   assert.equal(sample.names.length,11,JSON.stringify(sample))
   assert.ok(['腿饰','鞋子'].every(label=>sample.names.includes(label)),JSON.stringify(sample))
   assert.deepEqual(sample.blocked,[],JSON.stringify(sample))

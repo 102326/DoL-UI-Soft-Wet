@@ -1,13 +1,14 @@
 import {createApp,h,shallowRef} from 'vue'
 import WardrobeShelf from './WardrobeShelf.vue'
 import {knownParts,wardrobeParts} from './wardrobe-parts'
-import {labels,partName,removedPiece,wardrobeIndex,type Closet,type Piece} from './wardrobe-index'
+import {labels,partName,removedPiece,swatch,wardrobeIndex,type Closet,type Piece} from './wardrobe-index'
 
 type Area={body:HTMLElement;parts:HTMLElement;list:HTMLElement}
 export interface Shelf extends Closet {
   recent:ReadonlySet<number>
   available:ReadonlySet<number>
-  icons:ReadonlyMap<number,{src:string;filter:string}>
+  icons:ReadonlyMap<number,Icon>
+  fromTop:boolean
   parts:ReadonlySet<string>
   takeOff:boolean
   pending:boolean
@@ -76,18 +77,20 @@ function active(area:Area,view:Closet){
   return {matches,groups,capacity}
 }
 
+type Icon={src:string;tone?:string}
 // Copy only the resolved raster and colour filter of the exact native
 // row. A cross-part search, duplicate name or external URL gets a glyph.
 function rowIcons(links:Map<number,Link>){
-  const icons=new Map<number,{src:string;filter:string}>()
+  const icons=new Map<number,Icon>()
   for(const [id,link] of links){
     const icon=link.parentElement?.querySelector<HTMLImageElement>(':scope > img.icon')
     if(!icon || !id)continue
     const src=icon.currentSrc || icon.src
     if(!/^data:image\/(?:png|webp|jpeg|gif);base64,/i.test(src) && !src.startsWith('blob:'))continue
-    const style=getComputedStyle(icon).filter
-    const filter=/^(?:(?:brightness|saturate|contrast|hue-rotate|grayscale|sepia|invert)\([-+.\d%]+(?:deg)?\)\s*)+$/.test(style)?style:'none'
-    icons.set(id,{src,filter})
+    // Stock colours can be painted with the image in a single update.
+    // Never copy arbitrary classes, custom CSS or behavioural flags.
+    const tone=[...icon.classList].find(c=>c.startsWith('icon-') && swatch(c.slice(5)))
+    icons.set(id,tone?{src,tone}:{src})
   }
   return icons
 }
@@ -201,7 +204,25 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       if(row && marked.has(row) && row.isConnected)row.dataset.swnListed=''
     }
   }
-  function sync(notice=''){
+  // Read only the colours of the rendered page, after Vue has patched the
+  // rack. Resolve every native style before changing any of the copies.
+  function tint(){
+    if(!targets || !pane.isConnected)return
+    const copies=pane.querySelectorAll<HTMLImageElement>('[data-piece] .swn-art img')
+    const filters=Array.from(copies,copy=>{
+      const id=Number(copy.closest<HTMLElement>('[data-piece]')?.dataset.piece)
+      const icon=targets?.matches.get(id)?.parentElement?.querySelector<HTMLImageElement>(':scope > img.icon')
+      if(!icon || (icon.currentSrc || icon.src)!==copy.src)return 'none'
+      const style=getComputedStyle(icon).filter
+      const safe=/^(?:(?:brightness|saturate|contrast|hue-rotate|grayscale|sepia|invert)\([-+.\d%]+(?:deg)?\)\s*)+$/.test(style)?style:'none'
+      return getComputedStyle(copy).filter===safe?undefined:safe
+    })
+    copies.forEach((copy,i)=>{
+      const tint=filters[i]
+      if(tint)copy.style.filter=tint
+    })
+  }
+  function sync(notice='',fromTop=false){
     cancel()
     if(stopped)return
     area.parts.toggleAttribute('data-swn-dividers',[...area.parts.childNodes].every(node=>
@@ -238,16 +259,14 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       row.dataset.swnListed=''
     }
     if(!area.list.hasAttribute('data-swn-aux'))area.list.dataset.swnAux=''
-    // Group native writes before style reads. Vue reads the previous
-    // anchor before painting, with no change to the DOM in between.
     const icons=rowIcons(live.matches)
     snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
-      available:new Set(live.matches.keys()),icons,parts:new Set(live.groups.keys()),
+      available:new Set(live.matches.keys()),icons,fromTop,parts:new Set(live.groups.keys()),
       takeOff:live.matches.has(0),pending:false,notice}
     if(!pane.isConnected || pane.nextElementSibling!==area.list)area.list.before(pane)
     if(!app){
       tools.insertBefore(more,tools.lastElementChild)
-      app=createApp({render:()=>h(WardrobeShelf,{view:snapshot.value!,activate,original:raw})})
+      app=createApp({render:()=>h(WardrobeShelf,{view:snapshot.value!,activate,tint,original:raw})})
       app.mount(pane)
     }
   }
@@ -269,13 +288,20 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   })
   // Flush a completed tab click during bubbling. The frame above covers
   // stopped propagation, Enter without click, and updates outside events.
-  function settled(){if(frame!==undefined)sync()}
+  // Sample while the previous list is still laid out. A stopped click or
+  // a later redraw must take the full anchor path, never reuse this hint.
+  const atTop=new WeakSet<Event>()
+  function before(e:Event){
+    if(!original && pane.querySelector('.swn-rack')?.scrollTop===0)atTop.add(e)
+  }
+  function settled(e:Event){if(frame!==undefined)sync('',atTop.has(e))}
   function watch(){
     cancel()
     changes.disconnect()
     for(const group of [area.list,area.parts])changes.observe(group,{
       subtree:true,childList:true,characterData:true,attributes:true,
-      attributeFilter:['class','id','src','disabled','hidden','aria-hidden','aria-disabled','data-sf-owner','data-sw-owner']
+      attributeFilter:['class','id','src','disabled','hidden','aria-hidden','aria-disabled','inert','href','contenteditable',
+        'data-passage','data-sf-owner','data-sw-owner']
     })
     sync()
   }
@@ -302,6 +328,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     sync()
   }
   area.body.addEventListener('change',changed)
+  area.parts.addEventListener('click',before,true)
   area.body.addEventListener('click',settled)
   watch()
   return {watch,dispose(){
@@ -309,6 +336,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     cancel()
     changes.disconnect()
     area.body.removeEventListener('change',changed)
+    area.parts.removeEventListener('click',before,true)
     area.body.removeEventListener('click',settled)
     hide()
     delete area.parts.dataset.swnDividers

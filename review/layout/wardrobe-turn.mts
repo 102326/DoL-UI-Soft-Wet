@@ -26,10 +26,15 @@ export async function measureTurn(p:Page,slot:Part,mode:'controls'|'legacy'='con
     const list=document.getElementById('wardrobeList')!
     const prev=pane.querySelector('.swn-rack [data-piece]')
     const stop=new AbortController()
-    let raf=0,first=0,clicks=0,empty=0
+    let raf=0,first=0,clicks=0,empty=0,pressed=0
     const cancel=()=>{stop.abort();cancelAnimationFrame(raf);clearTimeout(expiry)}
     const expiry=setTimeout(cancel,5000)
-    const done=new Promise<null|{first:number;ready:number;shown:number;clicks:number;empty:number;replaced:boolean;
+    // Keep pointer-down as a separate clock. Focus on press can move work
+    // before the native click, so check both ends of the interaction.
+    document.addEventListener('pointerdown',e=>{
+      if(e.target instanceof Node && link.contains(e.target))pressed=performance.now()
+    },{capture:true,signal:stop.signal})
+    const done=new Promise<null|{first:number;ready:number;shown:number;press:number;clicks:number;empty:number;replaced:boolean;
       renewed:boolean;focus:boolean;search:number;scroll:number}>((resolve)=>{
       stop.signal.onabort=()=>resolve(null)
       document.addEventListener('click',event=>{
@@ -59,7 +64,7 @@ export async function measureTurn(p:Page,slot:Part,mode:'controls'|'legacy'='con
           const ready=performance.now()-start
           raf=requestAnimationFrame(()=>{
             const shown=performance.now()-start
-            resolve({first,ready,shown,clicks,empty,replaced:!list.isConnected,renewed:!link.isConnected,
+            resolve({first,ready,shown,press:pressed?shown+start-pressed:0,clicks,empty,replaced:!list.isConnected,renewed:!link.isConnected,
               focus:group.querySelector('a.selected')===document.activeElement,
               search:pane.querySelector('.swn-find')!.getBoundingClientRect().top,scroll:scrollY})
             cancel()
@@ -68,14 +73,16 @@ export async function measureTurn(p:Page,slot:Part,mode:'controls'|'legacy'='con
         raf=requestAnimationFrame(check)
       },{capture:true,signal:stop.signal})
     })
-    return {point,done,cancel}
+    return {point,done,cancel,android:/Android/.test(navigator.userAgent)}
   },{slot,mode})
   try{
-    const {x,y}=await probe.evaluate(v=>v.point)
-    await p.mouse.click(x,y)
+    const {point:{x,y},android}=await probe.evaluate(v=>({point:v.point,android:v.android}))
+    if(android)await p.touchscreen.tap(x,y)
+    else await p.mouse.click(x,y)
     const result=await probe.evaluate(v=>v.done)
     assert.ok(result,'Wardrobe did not become actionable on '+slot)
     assert.equal(result.clicks,1)
+    assert.ok(result.press>=result.shown,'Part activation missing pointer down')
     return {...result,slot}
   }finally{
     await probe.evaluate(v=>v.cancel())

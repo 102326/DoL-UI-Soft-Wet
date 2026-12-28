@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import {computed,nextTick,onBeforeUnmount,onMounted,reactive,ref,shallowRef,watch} from 'vue'
+import {computed,nextTick,onBeforeUnmount,onMounted,onUpdated,reactive,ref,shallowRef,watch} from 'vue'
 import {revealWardrobeSearch} from './keyboard-band'
 import {categoryName,choosePieces,colorName,partName,swatch,type Filter,type Piece} from './wardrobe-index'
 import type {Shelf} from './wardrobe-shelf'
 
-const props=defineProps<{view:Shelf;activate:(id:number)=>void;original:()=>void}>()
+const props=defineProps<{view:Shelf;tint:()=>void;activate:(id:number)=>void;original:()=>void}>()
 const defaults=():Filter=>({search:'',all:false,color:'',category:'',order:'recent',reverse:false})
 const filter=reactive(defaults())
 const search=ref<HTMLInputElement>()
 let releaseKeyboard:(()=>void)|undefined
 onMounted(()=>{if(search.value)releaseKeyboard=revealWardrobeSearch(search.value)})
 onBeforeUnmount(()=>releaseKeyboard?.())
+onMounted(props.tint)
+onUpdated(props.tint)
 const page=ref(0)
 // Keep the same page boundaries during a fold, keyboard or rotation.
 const pageSize=matchMedia('(min-width:960px) and (min-height:700px)').matches?18:12
@@ -77,11 +79,13 @@ type Spot={filter:Filter;id?:number;offset:number}
 const spots=new Map<string,Spot>()
 let jump:{slot:string;id:number}|undefined
 function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
-  const top=scroll.getBoundingClientRect().top
+  const {fromTop}=props.view
   if(!filter.all){
-    const first=[...scroll.querySelectorAll<HTMLElement>('[data-piece]')].find(n=>n.getBoundingClientRect().bottom>top)
+    const top=fromTop?0:scroll.getBoundingClientRect().top
+    const first=fromTop?scroll.querySelector<HTMLElement>('[data-piece]'):
+      [...scroll.querySelectorAll<HTMLElement>('[data-piece]')].find(n=>n.getBoundingClientRect().bottom>top)
     spots.set(old,{filter:{...filter},id:first?Number(first.dataset.piece):undefined,
-      offset:first?first.getBoundingClientRect().top-top:0})
+      offset:first && !fromTop?first.getBoundingClientRect().top-top:0})
   }
   const destination=jump?.slot===slot?jump:undefined
   jump=undefined
@@ -93,7 +97,7 @@ function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
   const id=destination?.id??saved?.id
   const index=matching.value.findIndex(i=>i.id===id)
   page.value=index<0?0:Math.floor(index/pageSize)
-  home()
+  if(!fromTop)home()
   if(index<0 || (!destination && index%pageSize===0 && saved?.offset===0))return
   void nextTick(()=>{
     if(turn!==revision || !scroll.isConnected || scroll.scrollTop)return
@@ -188,8 +192,8 @@ watch(last,n=>{page.value=Math.min(page.value,n)})
   <section class="swn-rack" aria-label="衣物清单" ref="rack" tabindex="-1" :aria-busy="view.pending">
     <article v-for="item in visible" :key="item.id" :data-piece="item.id">
       <span class="swn-art" aria-hidden="true">
-        <img v-if="view.icons.has(item.id)" :src="view.icons.get(item.id)!.src"
-          :style="{filter:view.icons.get(item.id)!.filter}" width="30" height="30" alt="" draggable="false"/>
+        <img v-if="view.icons.has(item.id)" :src="view.icons.get(item.id)!.src" :class="view.icons.get(item.id)!.tone"
+          width="30" height="30" alt="" draggable="false"/>
         <svg v-else viewBox="0 0 24 24"><path d="M10 6a2 2 0 1 1 2 2v2l9 6v2H3v-2l9-6"/></svg>
         <i :style="{backgroundColor:swatch(item.color)}"></i>
       </span>

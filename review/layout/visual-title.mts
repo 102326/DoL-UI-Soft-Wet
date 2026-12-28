@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
-import {action,checkPointer,contrast,emptyPicker,field,navigation,one,paint,sliders} from './visual-style.mts'
+import {action,checkPointer,checkTabMark,contrast,emptyPicker,field,navigation,one,paint,sliders} from './visual-style.mts'
 import {checkPanelAppearance} from './visual-panels.mts'
 
 export const themes=[
@@ -48,6 +48,7 @@ export async function inspectSheet(page:Page,theme:Theme,glass:boolean,choose:Ch
   const nav=await paint(dialog.locator('nav button'))
   assert.equal(nav.length,3)
   for(const tab of nav)action(tab,narrow?14:15)
+  await checkTabMark(dialog.locator('nav button[aria-pressed=true]'))
   const chosen=nav.filter(n=>n.selected)
   assert.equal(chosen.length,1)
   const current=chosen[0]!

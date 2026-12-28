@@ -6,7 +6,7 @@ import {swipeTabs} from './input-check.mts'
 // Drive the strip from the player's current viewpoint. No locator action
 // may auto-scroll the next category into view before the centre check.
 export async function checkPartStrip(p:Page){
-  const initial=p.viewportSize()!
+  const initial=await p.evaluate(()=>({width:innerWidth,height:innerHeight}))
   const bar=p.locator('#wardrobeLinks')
   const next=p.locator('[data-swn-part-next]')
   const turns=await bar.evaluateHandle(group=>{

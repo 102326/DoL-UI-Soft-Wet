@@ -37,6 +37,21 @@ export async function one(node:Locator){
   return samples[0]!
 }
 
+// The shop reserves ::after for the category title. Read the painted
+// marker itself so an accent-coloured caption alone cannot pass.
+export async function checkTabMark(tab:Locator,pseudo:'::before'|'::after'='::after'){
+  const mark=await tab.evaluate((el,pseudo)=>{
+    const node=getComputedStyle(el),line=getComputedStyle(el,pseudo)
+    const w=parseFloat(line.width),left=parseFloat(line.marginLeft)+parseFloat(line.left)
+    const expected=Math.min(el.clientWidth*.48,3.25*parseFloat(getComputedStyle(document.documentElement).fontSize))
+    return {picture:line.content==='""' && line.position==='absolute' && line.pointerEvents==='none',
+      size:Math.abs(w-expected)<=1 && line.height==='3px',bottom:line.bottom,round:node.borderRadius,
+      offset:Math.abs(2*left+w-el.clientWidth)/2,ink:line.backgroundColor,text:node.color,shadow:node.boxShadow}
+  },pseudo)
+  assert.ok(mark.picture && mark.size && mark.bottom==='0px' && mark.offset<=1 && mark.round==='10px' &&
+    mark.ink===mark.text && mark.shadow.includes('inset'),'Tab selection '+JSON.stringify(mark))
+}
+
 function luminance(hex:string){
   const [r,g,b]=[0,2,4].map(start=>{
     const c=parseInt(hex.slice(start,start+2),16)/255

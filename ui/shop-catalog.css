@@ -96,7 +96,7 @@
     & > .category-group:has(> .category-tab > img.icon + a.link-internal)
       > .category-tab.div-link[title]:has(> img.icon + a.link-internal:last-child) {
       width:max(62px,4em);height:auto;min-height:64px;flex-flow:column;gap:2px;
-      border-radius:11px;font:500 .87rem/1.3 var(--swn-control-font);color:var(--swn-secondary);
+      border-radius:var(--swn-control-radius);font:500 .87rem/1.3 var(--swn-control-font);color:var(--swn-secondary);
       & > img.icon {width:26px;height:26px;object-fit:contain}
       &::after {content:attr(title);display:block}
       &.active {color:var(--swn-accent)}

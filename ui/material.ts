@@ -26,6 +26,8 @@ export function material(p: Readonly<Pick<Preferences,typeof materialFields[numb
     '--swn-accent':accentValue(p),
     '--swn-control-font':'system-ui,"Microsoft YaHei",sans-serif',
     '--swn-control-radius':'10px',
+    '--swn-tab-mark':'min(48%,3.25rem)',
+    '--swn-tab-shadow':'inset 0 1px color-mix(in srgb,var(--swn-accent) 22%,transparent)',
     '--swn-control':'color-mix(in srgb,var(--swn-raised) 94%,var(--swn-text))',
     '--swn-stroke':'color-mix(in srgb,var(--swn-secondary) 35%,var(--swn-raised))',
     '--swn-current':'color-mix(in srgb,var(--swn-accent) 14%,var(--swn-raised))',

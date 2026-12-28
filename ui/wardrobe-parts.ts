@@ -24,7 +24,18 @@ export function knownParts(parts:HTMLElement){
 export function wardrobeParts(body:HTMLElement,parts:HTMLElement){
   const abort=new AbortController()
   const options={signal:abort.signal}
-  const added=new Set<HTMLAnchorElement>()
+  // Keep native tab stops. When Thalia redraws bare onclick anchors,
+  // give the strip one keyboard entry and move it with the arrow keys.
+  let added:HTMLAnchorElement|undefined
+  function enterAt(tab?:HTMLAnchorElement){
+    if(added===tab)return
+    if(added?.getAttribute('tabindex')==='0')added.removeAttribute('tabindex')
+    added=undefined
+    if(tab && !tab.hasAttribute('tabindex')){
+      tab.tabIndex=0
+      added=tab
+    }
+  }
   const next=document.createElement('button')
   next.type='button'
   next.dataset.swnPartNext=''
@@ -82,31 +93,29 @@ export function wardrobeParts(body:HTMLElement,parts:HTMLElement){
     const to=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?items.length-1:undefined
     if(to===undefined)return
     e.preventDefault()
-    items[to]?.focus({preventScroll:true})
+    const target=items[to]
+    if(target){
+      enterAt(target)
+      target.focus({preventScroll:true})
+    }
   },options)
   tabSwipe(parts,'#wardrobeLinks',strip=>strip===parts && !parts.closest(excluded),abort.signal)
   const resize=resizeOnFrame(align)
   resize.observe(parts)
   let frame:number|undefined
   function refresh(){
-    // The original links initially have tabindex. A replacement may not.
-    for(const tab of added)if(tab.parentElement!==parts){
-      if(tab.getAttribute('tabindex')==='0')tab.removeAttribute('tabindex')
-      added.delete(tab)
-    }
-    for(const tab of links())if(!tab.hasAttribute('tabindex')){
-      added.add(tab)
-      tab.tabIndex=0
-    }
+    const current=links()
+    parts.toggleAttribute('data-swn-full',current.length===11)
+    enterAt(current.find(n=>n===document.activeElement)??current.find(n=>n.matches('.selected')))
     if(body.dataset.swnWardrobe==='compact')frame??=requestAnimationFrame(()=>{frame=undefined;align()})
   }
   return {refresh,dispose(){
     abort.abort()
     resize.disconnect()
     if(frame!==undefined)cancelAnimationFrame(frame)
-    for(const tab of added)if(tab.getAttribute('tabindex')==='0')tab.removeAttribute('tabindex')
-    added.clear()
+    enterAt()
     next.remove()
+    delete parts.dataset.swnFull
     delete body.dataset.swnPartBar
   }}
 }

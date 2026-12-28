@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import type {Locator,Page} from 'playwright'
 import {enterStore} from './native-clothes.mts'
 import {swipeTabs} from './input-check.mts'
-import {action,contrast,field,one,paint} from './visual-style.mts'
+import {action,checkTabMark,contrast,field,one,paint} from './visual-style.mts'
 import {inspectSheet,rail,themes} from './visual-title.mts'
 import {watchResizeErrors} from './resize-check.mts'
 import {once} from './save-cycle.mts'
@@ -83,6 +83,8 @@ async function shop(p:Page,c:Colors,narrow:boolean){
       return getComputedStyle(el).transform==='none' && r.right<=row.right+1 && r.top>=row.top-1
     })))
   }
+  await checkTabMark(strip.locator('.category-tab.active'),'::before')
+  assert.equal(active.color,c.ink)
   assert.equal(active.fill,c.selected)
   assert.match(active.shadow,/inset/)
   assert.ok(active.x>=nav.x-1&&active.x+active.width<=nav.x+nav.width+1)
@@ -244,6 +246,7 @@ async function wardrobe(p:Page,c:Colors){
   for(const root of ['#listoutfits','#wardrobeList']){
     await toggles(p.locator(root+' > label > input:is([type=radio],[type=checkbox])'),c)
   }
+  await checkTabMark(p.locator('#wardrobeLinks a.selected'))
   const selected=await one(p.locator('#wardrobeLinks a.selected'))
   action(selected,size)
   assert.equal(selected.fill,c.selected)

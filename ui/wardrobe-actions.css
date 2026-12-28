@@ -190,7 +190,7 @@
   &[data-swn-wardrobe=wide] {
     /* Leave an intact row for both underwear links and the last four
        parts when the original eleven labels no longer fit side by side. */
-    & > #wardrobeLinks:has(> a:nth-child(11):last-child) > a:nth-child(-n+5) {
+    & > #wardrobeLinks[data-swn-full] > a:nth-child(-n+5) {
       min-width:clamp(44px,calc((47em - 100%) * 100),calc(20% - 4.1px))
     }
     grid-template-columns:minmax(182px,.88fr) repeat(3,minmax(0,1fr));
