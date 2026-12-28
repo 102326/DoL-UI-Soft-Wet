@@ -20,8 +20,14 @@ export async function checkDepartmentNavigation(page:Page,root:Locator){
   const rail=page.locator('#ui-bar')
   const numbered=/^\s*\((?:(?:Shift|Ctrl|Alt) \+ )?\d\)\s+/
   async function shortcut(link:Locator){
-    const number=/^\((\d)\)/.exec((await link.innerText()).trim())?.[1]
-    assert.ok(number,'expected a numbered native shop link')
+    // The back link may already have focus while its shortcut is still
+    // absent. Wait for the game to publish a digit, then check the hit
+    // point again without scrolling or supplying a default shortcut.
+    const plain=/^\s*\((\d)\)\s+/
+    await link.filter({hasText:plain}).waitFor()
+    await point(link)
+    const number=plain.exec(await link.innerText())?.[1]
+    assert.ok(number,'expected a visible digit on the native shop link')
     await page.keyboard.press(number)
   }
   for(const [width,height,via] of [

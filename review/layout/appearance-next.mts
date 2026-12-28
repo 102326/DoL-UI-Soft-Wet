@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkTabMark} from './visual-style.mts'
 import {checkFoldedGrip,checkFoldedMeters,checkMeterPaint,checkMeterVariants} from './status-meters.mts'
 
 export async function appearanceNext(p:Page,url?:string){
@@ -137,6 +138,11 @@ export async function appearanceNext(p:Page,url?:string){
         })
         assert.ok(contrast>=4.5,JSON.stringify({theme,color,glass,contrast}))
       }
+      const current=d.locator('nav button[aria-pressed=true]')
+      await current.evaluate(async n=>{
+        await Promise.allSettled(n.getAnimations().map(a=>a.finished))
+      })
+      await checkTabMark(current)
     }
   }
   await safe()
