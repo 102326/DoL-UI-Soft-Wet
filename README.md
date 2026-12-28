@@ -1,6 +1,8 @@
 # Soft & Wet Next 2.1.0
 
-[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.1.0/SoftWetNext-2.1.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [安装、升级与回退](docs/TEST_UI.md) · [English](docs/RELEASE-2.1.md#english)
+[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.1.0/SoftWetNext-2.1.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [安装、升级与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v2.1.0/docs/TEST_UI.md) · [English](docs/RELEASE-2.1.md#english)
+
+> `dev/next` 正在准备 2.2.0。新版把衣柜部位移到顶部，缩短切换等待，并修复服装店缩窄窗口时对比意外关闭的问题。[更新和升级说明](docs/RELEASE-2.2.md) · [双端验证记录](docs/NEXT-2.2.md)。上方正式下载仍为 2.1.0。
 
 **首次安装只需主包，从 2.0.0 升级只需替换主包。** 天气和 Stone Free 已内置。五个兼容包按你启用的 Mod 选装。
 
@@ -14,7 +16,7 @@
 - **其他商店**　家具和墙饰可按分类浏览，超市小屏能从顶部查看购物篮。农产品和摊位的数量、勾选与操作区更紧凑。
 - **反馈**　打开「界面设置」里的「版本与兼容」，查看并按需复制本机摘要。摘要不含剧情、存档、字体名和路径。
 
-[查看 2.1 更新和已知问题](docs/RELEASE-2.1.md) · [衣柜、存档、战斗、快捷面板和天气用法](docs/TEST_UI.md) · [上个版本 2.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0)
+[查看 2.1 更新和已知问题](docs/RELEASE-2.1.md) · [衣柜、存档、战斗、快捷面板和天气用法](https://github.com/102326/DoL-UI-Soft-Wet/blob/v2.1.0/docs/TEST_UI.md) · [上个版本 2.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.0.0)
 
 ## 安装与可选兼容包
 
