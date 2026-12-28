@@ -59,10 +59,15 @@ function followFocus(page:HTMLElement,view:Wardrobe){
     if(e instanceof KeyboardEvent && (e.key!=='Enter' || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey))return
     cancel?.()
     const link=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a')
-    if(!link || document.activeElement!==link || link.closest(unavailable))return
+    if(!link || link.closest(unavailable))return
     const {parts,list}=view
     const group=parts.contains(link)?parts:list.contains(link)?list:undefined
     if(!group)return
+    // Subsequent native tabs lose tabindex. A real tap may start on body.
+    // Never take focus from another control or follow a scripted activation.
+    const pointer=group===parts && e instanceof MouseEvent && e.isTrusted && e.detail>0 &&
+      document.activeElement===document.body && link.matches('a[id^="dynamic-"]')
+    if(document.activeElement!==link && !pointer)return
     const selector=group===parts?'a':'.wardrobeItem a'
     const name=link.textContent.trim()
     if(!name || !link.matches(selector))return
@@ -74,7 +79,7 @@ function followFocus(page:HTMLElement,view:Wardrobe){
     }
     const unique=match()===link
     const y=link.getBoundingClientRect().top
-    const observer=new MutationObserver(()=>{
+    const restore=()=>{
       if(link.isConnected)return
       cancel?.()
       if(!group.isConnected || document.activeElement!==document.body || page.closest('[inert]'))return
@@ -94,7 +99,13 @@ function followFocus(page:HTMLElement,view:Wardrobe){
       if(row.top<pane.top)parts.scrollTop-=pane.top-row.top
       else if(row.bottom>pane.bottom)parts.scrollTop+=row.bottom-pane.bottom
       focus(active)
-    })
+    }
+    if(group===parts){
+      const nextFrame=requestAnimationFrame(()=>{cancel=undefined;restore()})
+      cancel=()=>{cancelAnimationFrame(nextFrame);cancel=undefined}
+      return
+    }
+    const observer=new MutationObserver(restore)
     observer.observe(group,{childList:true,subtree:true})
     const frame=requestAnimationFrame(()=>cancel?.())
     cancel=()=>{observer.disconnect();cancelAnimationFrame(frame);cancel=undefined}

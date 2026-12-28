@@ -8,7 +8,13 @@ export function tabMotion(group:HTMLElement,selector:string){
     const items=group.querySelectorAll<HTMLElement>(selector)
     if(items.length===1)return items[0]
   }
-  function cancel(){animation?.cancel();animation=undefined}
+  let frame:number|undefined
+  function cancel(){
+    if(frame!==undefined)cancelAnimationFrame(frame)
+    frame=undefined
+    animation?.cancel()
+    animation=undefined
+  }
   function before(){
     last=one()?.getBoundingClientRect()
   }
@@ -16,12 +22,22 @@ export function tabMotion(group:HTMLElement,selector:string){
   const changes=new MutationObserver(()=>{
     const target=one()
     if(current===target)return
+    const redrawn=!!current && !group.contains(current)
     current=target
     cancel()
     const old=last
     last=undefined
-    if(!old?.width || !target || !group.isConnected || media.matches ||
-       typeof KeyframeEffect==='undefined' || !('pseudoElement' in KeyframeEffect.prototype) ||
+    if(!old?.width || !target || media.matches || !group.isConnected)return
+    // A new native subtree still has pending layout work. In-place
+    // selection (e.g. settings) can start its marker immediately.
+    if(!redrawn)return slide(old,target)
+    frame=requestAnimationFrame(()=>{
+      frame=undefined
+      if(group.isConnected && current===target && target.parentElement && !media.matches)slide(old,target)
+    })
+  })
+  function slide(old:DOMRect,target:HTMLElement){
+    if(typeof KeyframeEffect==='undefined' || !('pseudoElement' in KeyframeEffect.prototype) ||
        typeof target.animate!=='function' || getComputedStyle(target,'::after').content==='none')return
     const end=target.getBoundingClientRect()
     if(!end.width || Math.abs(old.top-end.top)>group.clientHeight)return
@@ -32,7 +48,7 @@ export function tabMotion(group:HTMLElement,selector:string){
       animation=target.animate([{transform:'translate('+dx+'px,'+dy+'px) scaleX('+old.width/end.width+')'},
         {transform:'none'}],{pseudoElement:'::after',duration:154,easing:'cubic-bezier(.2,.7,.35,1)'})
     }catch{/* instant selection */}
-  })
+  }
   changes.observe(group,{childList:true,subtree:true,attributeFilter:['class','aria-selected','aria-current','aria-pressed']})
   group.addEventListener('click',before,true)
   group.addEventListener('keydown',before,true)

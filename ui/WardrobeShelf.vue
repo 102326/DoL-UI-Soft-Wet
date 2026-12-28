@@ -94,7 +94,7 @@ function changePart(scroll:HTMLElement,old:string,slot:string,turn:number){
   const index=matching.value.findIndex(i=>i.id===id)
   page.value=index<0?0:Math.floor(index/pageSize)
   home()
-  if(index<0)return
+  if(index<0 || (!destination && index%pageSize===0 && saved?.offset===0))return
   void nextTick(()=>{
     if(turn!==revision || !scroll.isConnected || scroll.scrollTop)return
     const target=scroll.querySelector<HTMLElement>('[data-piece="'+id+'"]')

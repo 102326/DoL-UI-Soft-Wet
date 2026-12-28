@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
 import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
+import {checkPartTurns} from './wardrobe-turn.mts'
 import {checkPartSpacing} from './shelf-edges.mts'
 import {checkWardrobeActions} from './wardrobe-actions.mts'
 import {checkFittingRow} from './wardrobe-edges.mts'
@@ -28,6 +29,9 @@ export async function checkShelf(p:Page,check:(s:string)=>void){
   await p.setViewportSize({width:1363,height:876})
   await once(bedroom)
   await shelf.waitFor()
+  const initial=await snapshot()
+  check('Four single native switches, stable search, actionable garment and focus '+JSON.stringify(await checkPartTurns(p)))
+  assert.equal(await snapshot(),initial)
   const parts=[]
   for(const label of ['腿饰','鞋子']){
     const {mode,names,height}=await checkPartTargets(p)

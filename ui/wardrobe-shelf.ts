@@ -119,14 +119,22 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   label()
   more.append(summary)
   const marked=new Set<HTMLElement>()
+  let tabStop:Link|undefined
+  function clearTab(){
+    if(tabStop?.getAttribute('tabindex')==='0')tabStop.removeAttribute('tabindex')
+    tabStop=undefined
+  }
   let app:ReturnType<typeof createApp>|undefined
-  function unmark(){
+  function unmark(keepList=false){
     for(const row of marked){
       row.removeAttribute('data-swn-listed')
       row.removeAttribute('data-swn-source')
     }
     marked.clear()
-    delete area.list.dataset.swnAux
+    if(!keepList){
+      clearTab()
+      delete area.list.dataset.swnAux
+    }
   }
   function hide(){
     unmark()
@@ -190,6 +198,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     }
   }
   function sync(notice=''){
+    cancel()
     if(stopped)return
     area.parts.toggleAttribute('data-swn-dividers',[...area.parts.childNodes].every(node=>
       node instanceof Text?/^[|\s]*$/.test(node.data):
@@ -214,8 +223,16 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     if(fresh)recent.add(fresh)
     const ids=new Set(view.items.map(item=>item.id))
     for(const id of recent)if(!ids.has(id))recent.delete(id)
-    unmark()
+    unmark(true)
     targets=live
+    // SugarCube's redraw can drop every tab stop. Prepare the active
+    // category in the same write batch as the newly recognised rows.
+    const selected=live.groups.get(view.slot)
+    if(tabStop!==selected)clearTab()
+    if(selected && !selected.matches('[href],[tabindex],[contenteditable]')){
+      tabStop=selected
+      selected.tabIndex=0
+    }
     for(const link of live.matches.values()){
       const row=link.parentElement!
       if(row.hasAttribute('data-swn-listed') || row.hasAttribute('data-swn-source'))continue
@@ -223,9 +240,12 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       marked.add(row)
       row.dataset.swnListed=''
     }
-    area.list.dataset.swnAux=''
+    if(!area.list.hasAttribute('data-swn-aux'))area.list.dataset.swnAux=''
+    // Group native writes before style reads. Vue reads the previous
+    // anchor before painting, with no change to the DOM in between.
+    const icons=rowIcons(live.matches)
     snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
-      available:new Set(live.matches.keys()),icons:rowIcons(live.matches),parts:new Set(live.groups.keys()),
+      available:new Set(live.matches.keys()),icons,parts:new Set(live.groups.keys()),
       takeOff:live.matches.has(0),pending:false,notice}
     if(!pane.isConnected || pane.nextElementSibling!==area.list)area.list.before(pane)
     if(!app){
@@ -234,8 +254,27 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
       app.mount(pane)
     }
   }
-  const changes=new MutationObserver(()=>sync())
+  // Thalia replaces category links and rows, then resolves image sources
+  // in another mutation delivery. Read the settled list once before paint.
+  // Direct actions still revalidate their original native target in activate.
+  let frame:number|undefined
+  function cancel(){
+    if(frame!==undefined)cancelAnimationFrame(frame)
+    frame=undefined
+  }
+  const changes=new MutationObserver(records=>{
+    if(frame!==undefined)return
+    if(!records.some(r=>area.parts.contains(r.target)))return sync()
+    frame=requestAnimationFrame(()=>{
+      frame=undefined
+      sync()
+    })
+  })
+  // Flush a completed tab click during bubbling. The frame above covers
+  // stopped propagation, Enter without click, and updates outside events.
+  function settled(){if(frame!==undefined)sync()}
   function watch(){
+    cancel()
     changes.disconnect()
     for(const group of [area.list,area.parts])changes.observe(group,{
       subtree:true,childList:true,characterData:true,attributes:true,
@@ -266,11 +305,14 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     sync()
   }
   area.body.addEventListener('change',changed)
+  area.body.addEventListener('click',settled)
   watch()
   return {watch,dispose(){
     stopped=true
+    cancel()
     changes.disconnect()
     area.body.removeEventListener('change',changed)
+    area.body.removeEventListener('click',settled)
     hide()
     delete area.parts.dataset.swnDividers
     recent.clear()
