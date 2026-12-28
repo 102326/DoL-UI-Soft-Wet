@@ -2,6 +2,15 @@
 
 [2.2 准备稿](PLAN-2.2.md)已分方向整理衣柜切换数据。下一步在 2.1.0 上量出上装切换各段耗时。离线样稿只验证布局，正式版仍为 2.1.0。
 
+## 维护工具 · 界面排查
+
+[Next 排查技能](../review/skills/soft-wet-next-diagnostics/SKILL.md)与 [Gold Experience 只读探针](../review/skills/soft-wet-next-diagnostics/scripts/next-layout.cjs)一起维护。用 Skill 选检查路径，用 CLI 的 `evidence --integration-file` 采集。直接从仓库使用时以技能目录为根。安装到个人技能目录时核对三份文件和运行时发现结果，避免同名副本漂移。玩家主包、Stone Free 和兼容包无需改动。
+
+- **实现依据**　按二代自身的挂载契约、侧栏、衣柜、服装店、战斗与弹窗标记独立实现。只在显式采集时读取当前 DOM，分开报告分栏、清单、焦点与手动回退。模块样式缺失时用「界面设置 → 版本与兼容」核对开关。采集会读取布局，放在性能计时窗口外。
+- **证据**　`npm run test:desk` 覆盖原生节点替换、手动切回、模块启停、旧页、重复根与白名单过滤。Windows Chrome 159 离线工作台上，正式版 8.1.2 与开发版 8.2.0-alpha.2 的 CLI 均成功采集，核对了探针文件摘要与采集编号。开发版点一次「外套」后，焦点在新选中的分类，清单五行。动作前焦点是 body，`previousDetached=false` 不能证明原链接仍在。回执见本机 `artifacts/next-diagnostics/` 的 `coats-click`、`installed-stable`、`installed-dev`。
+- **可选接入**　8.1.2 在未装 Next 的中性页面跳过探针，只有旧挂载标记时报告不支持。两次通用采集均完整，必需步骤与制品摘要已核对。记录分别为同目录下的 `no-ui` 和 `marker-only`。
+- **范围**　764×429 的离线侧栏收放和恢复尺寸未观察到 ResizeObserver 错误。该结果不覆盖 Thalia 历史迟发弹窗、断连空档或 Android 实机。开发包侧的连续观测与超时分类仍需独立验证。
+
 ## [2.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0)
 
 [安装与回退](TEST_UI.md) · [中英文发行说明](RELEASE-2.1.md) · [正式包复验](NEXT-2.1.md#正式包复验) · [复验命令](LOADER.md#二代视觉与内存复验)

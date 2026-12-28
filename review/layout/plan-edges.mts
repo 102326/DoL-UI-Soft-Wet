@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {checkLayoutProbe} from './diagnostics.mts'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 
@@ -40,6 +41,7 @@ export async function checkPlanEdges(p:Page,url:string){
   const send=bar.getByText('提交本轮')
   await bar.waitFor()
   try{
+    await checkLayoutProbe(p,{round:'expanded'})
     assert.equal(await bar.locator('[data-part]').count(),2)
     assert.deepEqual(await p.locator('#leftaction > label').evaluateAll(labels=>
       labels.map(n=>getComputedStyle(n).boxShadow.includes('inset'))),[true,false])
@@ -66,6 +68,7 @@ export async function checkPlanEdges(p:Page,url:string){
     await p.locator('#mouthaction').evaluate(n=>n.remove())
     await bar.getByText('全部展开').click()
     await bar.getByText('聚焦编辑').click()
+    await checkLayoutProbe(p,{round:'focused'})
     const right=p.locator('#rightaction')
     assert.ok(await right.isHidden())
     const foreign=p.getByText('望远镜')
@@ -105,6 +108,7 @@ export async function checkPlanEdges(p:Page,url:string){
     assert.equal(await bar.locator('[data-changed]').count(),1)
     await send.evaluate(b=>{if(b instanceof HTMLButtonElement){b.click();b.click()}})
     await bar.getByText('原始布局').click()
+    await checkLayoutProbe(p,{round:'manual'})
     await p.locator('[data-swn-round-restore]').click()
     assert.ok(await send.isDisabled())
     assert.deepEqual(await record.evaluate(r=>r.hits),{submit:1,foreign:2})

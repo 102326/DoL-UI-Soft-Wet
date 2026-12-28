@@ -1,0 +1,4 @@
+interface:
+  display_name: "Soft & Wet Next 界面排查"
+  short_description: "核对二代界面挂载、原版回退和操作后的焦点、重绘与遮挡"
+  default_prompt: "使用 $soft-wet-next-diagnostics 核对当前页面布局和操作结果，说明证据与未确认项。"

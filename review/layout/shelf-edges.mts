@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {checkLayoutProbe} from './diagnostics.mts'
 import type {Page} from 'playwright'
 import {checkPartTargets,checkShelfPaint} from './part-targets.mts'
 import {settle} from './desk-settings.mts'
@@ -82,6 +83,7 @@ export async function checkShelfEdges(p:Page,url:string){
   })
   const shelf=p.locator('[data-swn-inventory]')
   await shelf.waitFor()
+  await checkLayoutProbe(p,{shelf:'projected'})
   await checkPartSpacing(p)
   await checkPartTargets(p)
   await checkShelfPaint(p)
@@ -148,6 +150,7 @@ export async function checkShelfEdges(p:Page,url:string){
   const source=p.locator('#wardrobeList')
   const node=await source.elementHandle()
   await disclosure.tap()
+  await checkLayoutProbe(p,{shelf:'organize'})
   await p.getByRole('button',{name:'扩展原件'}).tap()
   assert.deepEqual(await fixture.evaluate(f=>f.current()),{hits:3,foreign:1})
   await disclosure.press('Enter')

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {checkLayoutProbe} from './diagnostics.mts'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 
@@ -38,12 +39,17 @@ export async function checkModules(p:Page,url:string){
         assert.equal(await p.locator('style[data-swn-module='+key+'Enabled]').count(),Number(on))
         assert.equal(await p.locator('style[data-swn-module$=Enabled]').count(),on?4:3)
         assert.equal(await p.locator(marker).count(),Number(on))
-        if(key==='round')assert.equal(await p.locator('style[data-swn-round-insets]').count(),Number(on))
+        if(key==='shop' || key==='wardrobe')await checkLayoutProbe(p,{[key]:on?(key==='shop'?'browse':'wide'):'style-absent'})
+        if(key==='round'){
+          assert.equal(await p.locator('style[data-swn-round-insets]').count(),Number(on))
+          await checkLayoutProbe(p,{round:on?'summary':'style-absent'})
+        }
         if(key==='overlays'){
           const button=p.locator('#overlayButtons button').filter({hasText:/^属性$/})
           await button.tap()
           await p.locator('#customOverlayContainer[open]').waitFor()
           assert.equal(await p.locator('[data-swn-window=characteristics]').count(),Number(on))
+          await checkLayoutProbe(p,{overlay:on?'marked':'native-only'})
           await p.locator('.customOverlayClose').tap()
           await p.locator('#customOverlayContainer[open]').waitFor({state:'detached'})
         }
