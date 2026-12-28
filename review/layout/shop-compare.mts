@@ -54,13 +54,23 @@ export async function checkShopCompare(p:Page,report:(s:string)=>void,fixed=fals
     assert.equal(await modal.locator('.base dt').last().textContent(),'耐久上限')
     if(!fixed){
       const stamp=live.locator('.clothing-warmth[tooltip]').first()
-      await stamp.evaluate(el=>el.setAttribute('tooltip',el.getAttribute('tooltip')!))
+      const restamp=()=>stamp.evaluate(el=>el.setAttribute('tooltip',el.getAttribute('tooltip')!))
+      await restamp()
       await settle(p)
       assert.ok(await modal.isVisible(),'Reapplying the same tooltip should preserve the comparison')
+      assert.equal(await p.locator('#ui-bar:not(.stowed)[data-swn-overview=desk]').count(),1)
       for(const [width,height] of [[390,780],[844,350],[320,460],[320,270],[1363,876]] as const){
         await p.setViewportSize({width,height})
         await settle(p)
+        // The game can refresh a tooltip or link just after the sidebar
+        // switches modes. Exercise that timing even when the list is idle.
+        await restamp()
+        await settle(p)
         assert.ok(await modal.isVisible(),'Comparison closed at '+width+'×'+height)
+        assert.ok(await live.evaluate(n=>!n.closest('[inert]')),'Comparison source covered by the sidebar')
+        assert.equal(await p.locator('[data-swn-shade]').count(),0)
+        if(width===390)assert.equal(await p.locator('#ui-bar.stowed').count(),1)
+        await check()
         await modal.evaluate(el=>{
           const root=el.getRootNode() as ShadowRoot
           for(const n of el.querySelectorAll('header button,footer button')){

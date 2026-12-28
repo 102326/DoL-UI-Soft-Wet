@@ -211,6 +211,9 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
   await cards(rows)
   await checkShopCompare(p,report,fixed)
   if(!fixed){
+    // Comparing across a desktop-to-phone rotation folds the sidebar.
+    // Restore the desktop column for the subsequent scroll-anchor test.
+    await rail(p,true,once)
     await p.keyboard.press('3')
     await detail.locator(':scope > .try-buttons').waitFor()
     assert.equal(await list.locator('[data-swn-chosen]').count(),1)

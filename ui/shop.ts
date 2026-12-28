@@ -119,7 +119,8 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   const {signal}=events
   const preview=shopPreview(root,signal)
   const trail=shopTrail()
-  const display=shopDisplay(root,original,signal,shopComparison(host,shadow,store,signal))
+  const comparison=shopComparison(host,shadow,store,signal)
+  const display=shopDisplay(root,original,signal,comparison)
   shopHints(root,()=>view,signal)
   tabSwipe(root,'#shopCategories.shop-category-tabs',strip=>view?.categories===strip,signal)
   tabSwipe(root,'#shop-pagination > .shop-pages',strip=>view?.list.contains(strip)===true,signal)
@@ -475,7 +476,9 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   // The keydown dispatch may have already finished before that callback.
   root.addEventListener('keypress',activate,{capture:true,signal})
   root.addEventListener('focusout',stopRetry,{capture:true,signal})
-  return {root,avoid,sync,engaged:()=>!!view?.list.matches(':focus-within'),dispose(){
+  // Focus moves into the comparison dialog outside the list. Keep the
+  // sidebar from covering its source and making every offer inert on resize.
+  return {root,avoid,sync,engaged:()=>comparison.engaged() || !!view?.list.matches(':focus-within'),dispose(){
     events.abort()
     trail.clear()
     tools.dispose()

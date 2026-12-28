@@ -167,7 +167,7 @@ export function shopComparison(host:StoneFree,shadow:ShadowRoot,store:Preference
     modal=undefined
     clear()
   },{once:true})
-  return {clear,sync(v:Catalog,header:HTMLElement,first?:HTMLElement){
+  return {clear,engaged:()=>!!modal?.panel.open,sync(v:Catalog,header:HTMLElement,first?:HTMLElement){
     const here=where(v)
     if(!here)return clear()
     view=v
