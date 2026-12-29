@@ -20,7 +20,7 @@ import {checkHintGuards} from './shop-hints.mts'
 import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
 import {checkDrawerMotion} from './drawer-motion.mts'
-import {checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
+import {checkPreviewScroll,checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
 import {checkShortcuts} from './shortcuts.mts'
@@ -112,6 +112,7 @@ try {
   console.log('PASS desk: immediate dismissal, independent next tap and native item hits at both phone widths')
   // The item test intentionally ends with its grip hidden in preferences.
   const ink=await deskPage()
+  await checkPreviewScroll(ink,url)
   await checkSettingsRoot(ink,url)
   await checkInk(ink,url)
   console.log('PASS ink: shared modal root, independent slots, focus, scales and segments at seven sizes')

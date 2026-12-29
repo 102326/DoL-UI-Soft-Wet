@@ -12,6 +12,45 @@ export async function checkWell(field:Locator){
   assert.deepEqual(actual,{height:true,scheme:'dark',radius:'6px',recess:true})
 }
 
+// The sample must stay visible while adjusting a longer column of
+// settings. When the sample itself overflows, its last action must scroll in.
+export async function checkPreviewScroll(page:Page,url:string){
+  await page.setViewportSize({width:1280,height:800})
+  await page.goto(url+'?rail')
+  await page.locator('#sw-next-settings').tap()
+  const panel=page.getByRole('dialog',{name:'界面设置'})
+  const body=panel.locator('.body')
+  const scroll=async()=>{
+    await body.evaluate(n=>n.scrollTo({top:n.scrollHeight,behavior:'instant'}))
+    await settle(page)
+    return body.evaluate(n=>{
+      const box=n.getBoundingClientRect()
+      const sample=n.querySelector('aside')!.getBoundingClientRect()
+      const btn=n.querySelector('aside button')!
+      const r=btn.getBoundingClientRect()
+      const hit=(n.getRootNode() as ShadowRoot).elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+      return {scroll:n.scrollTop,top:sample.top-box.top,bottom:r.bottom-box.bottom,
+        reachable:r.top>=box.top && r.bottom<=box.bottom && btn.contains(hit)}
+    })
+  }
+  await panel.getByText('界面外观',{exact:true}).tap()
+  const normal=await scroll()
+  assert.ok(normal.scroll>30 && Math.abs(normal.top)<=2 && normal.reachable,JSON.stringify(normal))
+  await panel.getByText('阅读排版',{exact:true}).tap()
+  await panel.getByRole('slider',{name:'正文字号'}).fill('150')
+  await panel.getByRole('slider',{name:'行距',exact:true}).fill('210')
+  assert.equal(await panel.locator('.sample').evaluate(n=>getComputedStyle(n).fontSize),'24px')
+  await page.setViewportSize({width:824,height:430})
+  await settle(page)
+  const enlarged=await scroll()
+  assert.ok(enlarged.scroll>30 && enlarged.reachable,JSON.stringify(enlarged))
+  const title=panel.locator('aside h2'),first=await title.textContent()
+  await panel.locator('aside button').tap()
+  assert.notEqual(await title.textContent(),first)
+  await page.keyboard.press('Escape')
+  await panel.waitFor({state:'hidden'})
+}
+
 export async function checkSettingsRoot(page:Page,url:string,shared=true){
   await page.setViewportSize({width:1150,height:824})
   await page.goto(url+'?rail')
