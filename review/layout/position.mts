@@ -78,4 +78,68 @@ export async function checkPosition(p:Page,url:string){
   assert.equal(manual,intended)
   assert.equal(end,0)
   console.log('PASS same passage and inline redraw, active link, nearest paragraph, manual takeover and new location')
+  await checkReflow(p)
+}
+
+async function checkReflow(p:Page){
+  await p.setViewportSize({width:390,height:700})
+  const result=await p.evaluate(async()=>{
+    const page=document.querySelector<HTMLElement>('#passages > .passage')!
+    const frames=async()=>{for(let i=0;i<6;i++)await new Promise(requestAnimationFrame)}
+    const signal=(name:string)=>document.dispatchEvent(new Event(name))
+    signal(':passageinit')
+    page.id='passage-harbor'
+    page.style.cssText='width:310px;max-width:100%;font:16px/1.6 sans-serif;transition:none'
+    const intro=document.createElement('p')
+    const prefix=document.createTextNode('潮水仍在上涨。')
+    const note=document.createElement('a')
+    note.textContent='潮汐表'
+    note.href='#tides'
+    intro.append(prefix,note,'。')
+    const prose=document.createTextNode('沿着石阶下行，足音在空旷的候船厅里回响。'.repeat(16))
+    const action=document.createElement('a')
+    action.className='link-internal macro-link'
+    action.dataset.passage='Quay'
+    action.tabIndex=0
+    action.textContent='前往岸边'
+    const duplicate=action.cloneNode(true) as HTMLAnchorElement
+    const tail=document.createElement('p')
+    tail.textContent='远处传来船笛声。'.repeat(160)
+    page.replaceChildren(intro,prose,document.createElement('br'),action,duplicate,tail)
+    signal(':passageend')
+    await frames()
+    const char=(i:number)=>{
+      const r=document.createRange()
+      r.setStart(prose,i);r.setEnd(prose,i+1)
+      return r.getBoundingClientRect()
+    }
+    duplicate.focus({preventScroll:true})
+    window.scrollBy({top:char(137).top+2,behavior:'instant'})
+    await frames()
+    const offset=Array.from({length:prose.length},(_,i)=>i).find(i=>char(i).bottom>0)!
+    const y=()=>char(offset).top
+    const before=y()
+    prefix.appendData('临时增开的航班已经靠岸。'.repeat(7))
+    await frames()
+    const nested=y()
+    page.style.fontSize='20px'
+    await frames()
+    const font=y()
+    page.style.fontSize='16px'
+    await frames()
+    const back=y()
+    duplicate.remove()
+    await frames()
+    const wrongFocus=document.activeElement===action
+    action.focus({preventScroll:true})
+    await frames()
+    action.replaceWith(action.cloneNode(true))
+    await frames()
+    const uniqueFocus=document.activeElement===page.querySelector('a[data-passage]')
+    return {offset,before,nested,font,back,wrongFocus,uniqueFocus,inline:note.parentElement===intro}
+  })
+  const {offset,before,nested,font,back,wrongFocus,uniqueFocus,inline}=result
+  assert.ok(offset>0 && [nested,font,back].every(top=>Math.abs(top-before)<=1),JSON.stringify(result))
+  assert.ok(!wrongFocus && uniqueFocus && inline,JSON.stringify(result))
+  console.log('PASS wrapped text growth and font reflow, ambiguous focus rejected on both sides of a redraw')
 }

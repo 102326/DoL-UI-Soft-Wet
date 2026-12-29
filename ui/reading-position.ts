@@ -8,8 +8,8 @@ type Bookmark={page:string;points:Spot[];focus?:string}
 const owned='[hidden],.hidden,[aria-hidden=true],[inert],[data-sf-owner],[data-sw-owner]'
 function key(node:Row){
   const text=node.textContent
-  return [node.nodeName,node instanceof HTMLAnchorElement?node.dataset.passage:'',text.length,
-    text.slice(0,96),text.slice(-32)].join('|')
+  // Long alternatives may differ by a single word in the middle.
+  return [node.nodeName,node instanceof HTMLAnchorElement?node.dataset.passage:'',text.length,text].join('|')
 }
 function rows(body:HTMLElement){
   return [...body.childNodes].filter((n):n is Row=>
@@ -30,7 +30,7 @@ function lineTop(node:Row,offset:number){
     }
   }else if(node instanceof HTMLElement)return node.getClientRects()[0]?.top
 }
-function capture(page:HTMLElement,body:HTMLElement):Bookmark|undefined{
+function capture(page:HTMLElement,body:HTMLElement,previous?:Spot):Bookmark|undefined{
   const line=firstLine(page)
   const text=line?.startContainer
   const list=rows(body)
@@ -53,9 +53,22 @@ function capture(page:HTMLElement,body:HTMLElement):Bookmark|undefined{
     if(list.some(n=>n!==item && key(n)===k))continue
     const start=i===at?offset:item instanceof Text?0:-1
     const y=lineTop(item,start)
-    if(y!==undefined)points.push({key:k,y,offset:start})
+    if(y===undefined)continue
+    // The first character of a wrapped line changes with its width. Keep
+    // the original character on that line until the reader moves away.
+    if(i===at && previous?.key===k && previous.offset>=0 &&
+       (start===previous.offset || lineTop(item,previous.offset)===y)){
+      // scrollBy rounds to device pixels. Do not accumulate rounding on
+      // each slider step when the same line is already in place.
+      points.push(Math.abs(previous.y-y)<1?previous:{...previous,y})
+    }
+    else points.push({key:k,y,offset:start})
   }
-  if(points.length)return {page:page.id,points,focus:active && key(active)}
+  // A duplicate disappearing must not grant focus to the surviving copy.
+  if(points.length){
+    const focus=active && key(active)
+    return {page:page.id,points,focus:focus && !list.some(n=>n!==active && key(n)===focus)?focus:undefined}
+  }
 }
 
 // This bookmark belongs to one rendering of one passage. Never jump back
@@ -77,7 +90,7 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
   function remember(){
     cancelAnimationFrame(readFrame)
     readFrame=0
-    if(!frame && page && body && usable())bookmark=capture(page,body)
+    if(!frame && page && body && usable())bookmark=capture(page,body,bookmark?.points[0])
   }
   function scheduleRead(){
     if(!frame && !readFrame)readFrame=requestAnimationFrame(remember)
@@ -116,9 +129,13 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
     scheduleRead()
   }
   const redraws=new MutationObserver(redraw)
+  // A late font or an expanded inline passage can move the current line
+  // without replacing a direct child. Share the existing cancellable frame.
+  const reflow=new ResizeObserver(redraw)
   function leave(){
     if(page && body && !frame && usable())remember()
     redraws.disconnect()
+    reflow.disconnect()
     controller?.abort()
     controller=undefined
     cancelAnimationFrame(frame)
@@ -147,6 +164,7 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
       if(e.key==='Enter' && !e.isComposing)remember()
     },{capture:true,signal})
     redraws.observe(body,{childList:true})
+    if(page.hasAttribute('data-swn-reading'))reflow.observe(body)
     if(bookmark)redraw()
     else scheduleRead()
   }}
