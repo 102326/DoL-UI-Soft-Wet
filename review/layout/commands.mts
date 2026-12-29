@@ -150,6 +150,20 @@ export async function checkCommands(page:Page,url:string){
       assert.equal(await marked.count(),0)
       assert.equal(await page.locator('[data-swn-choice-icon]').count(),0)
       assert.equal(await page.locator('[data-swn-commands],style[data-swn-module=choicesEnabled]').count(),0)
+      // Without the observer the simple 2.2 CSS target must still work
+      // synchronously, including immediate withdrawal on a disabled row.
+      const plain=await sample.evaluate(({links})=>{
+        const a=links[2]!
+        const display=()=>getComputedStyle(a).display
+        const row=display(),height=a.getBoundingClientRect().height
+        a.setAttribute('aria-disabled','true')
+        const disabled=display()
+        a.removeAttribute('aria-disabled')
+        return {row,height,disabled}
+      })
+      assert.equal(plain.row,'inline-flex')
+      assert.ok(plain.height>=44)
+      assert.equal(plain.disabled,'inline')
       await edit(true)
       assert.equal(await marked.count(),count)
     }

@@ -256,7 +256,7 @@ try{
     return {covered,end,center:center===label,clicks,replacement}
   })
   assert.deepEqual(wrapped,{covered:Array(9).fill(true),end:true,center:true,clicks:1,replacement:'1000'})
-  const targets=await page.evaluate(()=>{
+  const targets=await page.evaluate(async()=>{
     const passage=document.querySelector('#passages > .passage')!
     const control=document.createElement('a')
     control.className='link-internal macro-link'
@@ -268,15 +268,21 @@ try{
     const original=[...passage.childNodes]
     passage.append(br(),control,br())
     const skin=()=>getComputedStyle(control).display
+    // Let the row observer see text nodes and ownership changes. Inspect
+    // at the next microtask, before yielding to a timer or a paint.
+    await Promise.resolve()
     const row=skin()
     const height=control.getBoundingClientRect().height
     control.classList.add('extension')
+    await Promise.resolve()
     const foreign=skin()
     control.classList.remove('extension')
     control.setAttribute('aria-disabled','true')
+    await Promise.resolve()
     const disabled=skin()
     control.removeAttribute('aria-disabled')
     control.previousElementSibling!.remove()
+    await Promise.resolve()
     const inline=skin()
     passage.replaceChildren(...original)
     return {row,height,foreign,disabled,inline}
