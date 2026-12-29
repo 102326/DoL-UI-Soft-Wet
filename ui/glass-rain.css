@@ -26,11 +26,13 @@
       &::before {background-position-y:83px}
     }
     & > i {
-      display:block;position:absolute;left:0;top:0;width:56px;height:100%;
+      /* The shader only paints the inner 23px. Leave guard pixels for
+         antialiasing and keep the wider CSS mist and beads untouched. */
+      display:block;position:absolute;left:0;top:0;width:28px;height:100%;
       /* Stone Free caps the buffer at 2x. Keep the same 1.5x sample
          density as the tablet trial, restoring the full size in CSS. */
       @media(min-resolution:2dppx){
-        width:42px;height:75%;transform:scale(calc(4 / 3));transform-origin:top left;
+        width:21px;height:75%;transform:scale(calc(4 / 3));transform-origin:top left;
       }
       & > canvas {max-width:none;max-height:none}
     }

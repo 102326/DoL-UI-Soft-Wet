@@ -6,6 +6,8 @@ import {chromium} from 'playwright'
 import {bakeFilm} from './film.mts'
 import {installTrial,type Route} from './study.mts'
 import {compare,routes} from './compare.mts'
+import {renderBands} from './driver.mts'
+import {liquid} from './material.mts'
 
 const browser=await chromium.launch({channel:'chrome'})
 try{
@@ -18,6 +20,47 @@ try{
   await entry.click()
   const sheet=page.locator('dialog.settings[open] .sheet')
   await sheet.waitFor()
+  // The live pane uses a 28px drawing buffer plus the full 56px of CSS
+  // dust. Preserve all visible colour and alpha samples from the study.
+  const render=await page.evaluateHandle('('+renderBands.toString()+')')
+  const extents=await page.evaluate(({render,source})=>{
+    const ends:number[]=[]
+    for(const density of [1,1.25,1.5]){
+      function buffer(width:number){
+        const c=document.createElement('canvas')
+        c.width=width*density
+        c.height=768*density
+        const plane=(render as typeof renderBands)([c],source,density,[],0)
+        const gl=c.getContext('webgl2')!
+        const data=new Uint8Array(c.width*c.height*4)
+        return {c,release:plane.release,read(t:number){
+          plane.draw(t)
+          gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+          if(gl.getError()!==gl.NO_ERROR)throw Error('Rain strip readback failed')
+          return data
+        }}
+      }
+      const a=buffer(56),b=buffer(28)
+      let end=0
+      try{
+        for(let frame=0;frame<120;frame++){
+          const t=frame*4000/120,full=a.read(t),half=b.read(t)
+          for(let y=0;y<a.c.height;y++)for(let x=0;x<a.c.width;x++){
+            const i=4*(y*a.c.width+x),j=4*(y*b.c.width+x)
+            if(full[i+3])end=Math.max(end,x+1)
+            if(x>=b.c.width){
+              if(full[i+3])throw Error('Clipped rain')
+            }else if(full[i+3]!==half[j+3] || full[i+3] &&
+              (full[i]!==half[j] || full[i+1]!==half[j+1] || full[i+2]!==half[j+2]))throw Error('Different rain')
+          }
+        }
+        ends.push(end/density)
+      }finally{a.release();b.release()}
+    }
+    return ends
+  },{render,source:liquid}).finally(()=>render.dispose())
+  assert.ok(extents.every(x=>x>10 && x<=28))
+  console.log('Visible extent in the 28px buffer',extents)
   const film=await page.evaluate(bakeFilm,[50,530,990,1110,1150,1980,3060,3920,3970,3999])
   const matrix=await compare(page,film,['off',...routes],820)
   for(const row of matrix){

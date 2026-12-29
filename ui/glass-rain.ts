@@ -69,18 +69,24 @@ function place(host:StoneFree,pane:HTMLElement,parent:HTMLElement,refresh:()=>vo
       const size:[number,number,number]=[1,1,0]
       const paint=host.fragment(source,()=>size,{deferLink:true})
       const surface=host.mountGraphic(slot,canvas=>{
-        const brush=paint(canvas)
-        if(!brush)return null
+        // Do not create a GPU context while handling a tap, before the
+        // pane has even painted, or for a pane which never becomes visible.
+        let brush:ReturnType<typeof paint>=null
         return {
           draw(w,h,phase){
-            size[0]=w/56
+            if(!brush){
+              brush=paint(canvas)
+              if(!brush)throw Error('WebGL unavailable')
+              return // Allow the driver to link before the next visible frame.
+            }
+            size[0]=w/28
             size[1]=h
             brush.draw(w,h,phase)
           },
           release(){
             // The host also releases a brush on context loss or a draw
             // exception. Retiring a pane ourselves never counts as failure.
-            try{brush.release?.()}finally{
+            try{brush?.release?.()}finally{
               if(ready && !done && layer.isConnected)fault()
             }
           }

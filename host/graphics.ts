@@ -135,6 +135,7 @@ export function fragment(source: string, tint: () => readonly [number, number, n
         shaders.push(shader)
       }
       gl.linkProgram(program)
+      if(options?.deferLink)gl.flush()
       const link=()=>{
         if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
           for(const shader of shaders)
@@ -144,7 +145,7 @@ export function fragment(source: string, tint: () => readonly [number, number, n
         gl.useProgram(program)
         return {time:gl.getUniformLocation(program,'time'),color:gl.getUniformLocation(program,'tint')}
       }
-      let uniforms=pending?undefined:link()
+      let uniforms=options?.deferLink?undefined:link()
       return {
         draw(width,height,seconds) {
           // Poll only on a visible owner's existing frame. No background

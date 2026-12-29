@@ -230,7 +230,7 @@ export async function checkRainEdges(pane:Locator){
   await layer.page().waitForFunction(()=>{
     const root=document.querySelector('[data-sw-next-tools] > div')?.shadowRoot
     return [document,root].every(scope=>scope &&
-      [...scope.querySelectorAll<HTMLCanvasElement>('[data-swn-flow] canvas')].every(c=>c.width>0&&c.width<=112))
+      [...scope.querySelectorAll<HTMLCanvasElement>('[data-swn-flow] canvas')].every(c=>c.width>0&&c.width<=56))
   })
   const ok=await layer.evaluate(n=>{
     const box=n.getBoundingClientRect(),outer=(n as HTMLElement).offsetParent!.getBoundingClientRect()
@@ -241,7 +241,7 @@ export async function checkRainEdges(pane:Locator){
         const strip=c.parentElement!.parentElement!.getBoundingClientRect()
         return getComputedStyle(c).pointerEvents==='none' && getComputedStyle(n).pointerEvents==='none' &&
           strip.width<=56 && Math.abs(strip.height-box.height)<1 &&
-          Math.abs(i?strip.right-box.right:strip.left-box.left)<1 && c.width<=112 && c.height>0 &&
+          Math.abs(i?strip.right-box.right:strip.left-box.left)<1 && c.width>0 && c.width<=56 && c.height>0 &&
           !n.contains(document.elementFromPoint(strip.x+3,strip.y+strip.height/2))
       })
   })

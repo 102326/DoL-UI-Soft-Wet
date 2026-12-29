@@ -332,6 +332,33 @@ try{
   assert.equal(await page.locator('.grip').count(),1)
   await mount('0.5.13.8',['StoneFreeNext'])
   await page.emulateMedia({reducedMotion:'reduce'})
+  // A painter can already hold real resources before either observer runs.
+  // The caller cannot release a handle which never reached it.
+  const interrupted=await page.evaluate(()=>{
+    const api:StoneFree=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    const node=document.createElement('div')
+    document.body.append(node)
+    const proto=IntersectionObserver.prototype,observe=proto.observe
+    proto.observe=function(el){
+      if(el===node)throw Error('Interrupted surface mount')
+      observe.call(this,el)
+    }
+    let releases=0,errors:string[]=[]
+    try{
+      for(const failCleanup of [false,true]){
+        try{
+          api.mountGraphic(node,()=>({draw(){},release(){
+            releases++
+            if(failCleanup)throw Error('Interrupted cleanup')
+          }}),()=>0)
+        }catch(e){
+          for(const cause of e instanceof AggregateError?e.errors:[e])errors.push(cause.message)
+        }
+      }
+      return {releases,errors,children:node.childElementCount}
+    }finally{proto.observe=observe;node.remove()}
+  })
+  assert.deepEqual(interrupted,{releases:2,errors:['Interrupted surface mount','Interrupted surface mount','Interrupted cleanup'],children:0})
   // Existing content can use a sheet without the flagship product. Keep
   // native delegation and don't unlock a sibling which was already inert.
   const ownership=await page.evaluate(async()=>{
