@@ -110,6 +110,18 @@ function button(title:string){
   el.textContent=title
   return el
 }
+function text(el:Element,value:string){
+  if(el.textContent!==value)el.textContent=value
+}
+function attr(el:Element,name:string,value:string){
+  if(el.getAttribute(name)!==value)el.setAttribute(name,value)
+}
+function divider(label:HTMLElement){
+  const tail=label.lastChild
+  return tail instanceof Text && /^\s*\|\s*$/.test(tail.data) &&
+    [...label.childNodes].every(n=>n===tail || (n instanceof Text?!n.data.trim():
+      n instanceof Element && n.matches('input,span,#askDifficulty,select.macro-listbox')))
+}
 function allowed(el:HTMLElement){
   return !!el.getClientRects().length && !el.closest(blocked) && !el.matches(':disabled') &&
     getComputedStyle(el).visibility==='visible' && getComputedStyle(el).pointerEvents!=='none'
@@ -139,20 +151,29 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
   let focus=false,part='leftaction'
   const baseline=new Map<string,string>()
   const buttons=new Map<string,HTMLButtonElement>()
-  function unmark(){
-    // Native redraws may clone a previously hidden group before inserting
-    // extra controls. Strip copied marks before choosing which groups to fold.
-    for(const el of page.querySelectorAll('[data-swn-actions]'))el.removeAttribute('data-swn-actions')
-    for(const el of page.querySelectorAll('[data-swn-radio-divider]'))el.removeAttribute('data-swn-radio-divider')
-    for(const el of page.querySelectorAll('[data-swn-turns]'))el.removeAttribute('data-swn-turns')
+  function reconcile(view?:Round){
+    // A redraw may clone a hidden group or insert a third-party control.
+    // Revalidate every node but only withdraw marks that lost their owner.
+    const groups=new Set<Element>(),dividers=new Set<Element>()
+    for(const g of view?.groups??[]){
+      groups.add(g.node)
+      for(const field of g.fields){
+        if(field instanceof HTMLInputElement && field.parentElement && divider(field.parentElement))
+          dividers.add(field.parentElement)
+      }
+    }
+    for(const el of page.querySelectorAll('[data-swn-actions]'))if(!groups.has(el))el.removeAttribute('data-swn-actions')
+    for(const el of page.querySelectorAll('[data-swn-radio-divider]'))if(!dividers.has(el))el.removeAttribute('data-swn-radio-divider')
+    for(const el of dividers)el.toggleAttribute('data-swn-radio-divider',true)
+    for(const el of page.querySelectorAll('[data-swn-turns]'))if(el!==view?.set)el.removeAttribute('data-swn-turns')
     for(const el of page.querySelectorAll('[data-swn-round-plan]'))if(el!==panel)el.remove()
     for(const el of page.querySelectorAll('[data-swn-round-jump]'))if(el!==jump)el.remove()
     if(!active)return
-    delete active.set.dataset.swnTurns
-    for(const g of active.groups)delete g.node.dataset.swnActions
+    if(active.set!==view?.set)delete active.set.dataset.swnTurns
+    for(const g of active.groups)if(!groups.has(g.node))delete g.node.dataset.swnActions
   }
   function clear(){
-    unmark()
+    reconcile()
     active=undefined
     size.disconnect()
     baseline.clear()
@@ -183,21 +204,12 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
   }
   function display(){
     if(!active)return
-    active.set.dataset.swnTurns=''
+    active.set.toggleAttribute('data-swn-turns',true)
     if(!active.groups.some(g=>g.node.id===part))part=active.groups[0]!.node.id
     for(const g of active.groups){
       const id=g.node.id
-      for(const field of g.fields){
-        if(field instanceof HTMLSelectElement)continue
-        const label=field.parentElement!
-        const tail=label.lastChild
-        if(tail instanceof Text && /^\s*\|\s*$/.test(tail.data) &&
-           [...label.childNodes].every(n=>n===tail || (n instanceof Text?!n.data.trim():
-             n instanceof Element && n.matches('input,span,#askDifficulty,select.macro-listbox'))))
-          label.dataset.swnRadioDivider=''
-      }
       const here=id===part
-      g.node.dataset.swnActions=!focus || here?'shown':'closed'
+      attr(g.node,'data-swn-actions',!focus || here?'shown':'closed')
       let item=buttons.get(id)
       if(!item){
         item=button('')
@@ -207,21 +219,21 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
       }
       const changed=g.key!==baseline.get(id)
       const warning=g.node.querySelector(':scope > span.red:nth-child(2)')?.textContent.trim()
-      item.children[0]!.textContent=g.title+(warning?' · 有提醒':'')
-      item.children[1]!.textContent=g.label
-      item.children[2]!.textContent=changed?'本次更改 · 待执行':'沿用原选择'
+      text(item.children[0]!,g.title+(warning?' · 有提醒':''))
+      text(item.children[1]!,g.label)
+      text(item.children[2]!,changed?'本次更改 · 待执行':'沿用原选择')
       item.toggleAttribute('data-changed',changed)
-      item.setAttribute('aria-expanded',String(!focus||here))
-      item.setAttribute('aria-current',String(here))
-      item.title=[g.title,g.label,warning].filter(Boolean).join(' · ')
+      attr(item,'aria-expanded',String(!focus||here))
+      attr(item,'aria-current',String(here))
+      attr(item,'title',[g.title,g.label,warning].filter(Boolean).join(' · '))
     }
-    edit.textContent=focus?'全部展开':'聚焦编辑'
-    edit.setAttribute('aria-pressed',String(focus))
+    text(edit,focus?'全部展开':'聚焦编辑')
+    attr(edit,'aria-pressed',String(focus))
     send.disabled=submitted.has(active.next) || !!blockedHere(active.next) || !active.next.getClientRects().length
     const ordered=active.groups.map(g=>buttons.get(g.node.id)!)
     if(strip.children.length!==ordered.length || ordered.some((el,i)=>strip.children[i]!==el))strip.replaceChildren(...ordered)
     const count=ordered.filter(el=>el.hasAttribute('data-changed')).length
-    status.textContent=count?count+' 项待执行':ordered.length+' 个部位'
+    text(status,count?count+' 项待执行':ordered.length+' 个部位')
     const body=passageBody(page)
     if(body && jump.parentElement!==body)body.prepend(jump)
     if(panel.nextElementSibling!==active.set){
@@ -251,7 +263,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
       return
     }
     if(view.next!==active?.next)clear()
-    else unmark()
+    reconcile(view)
     for(const g of view.groups)if(!baseline.has(g.node.id))baseline.set(g.node.id,g.key)
     active=view
     display()

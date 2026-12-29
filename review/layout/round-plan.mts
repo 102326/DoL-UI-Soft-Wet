@@ -40,10 +40,47 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     await right.tap()
     assert.equal(await page.locator('[data-swn-actions=shown]').count(),1)
     assert.equal(await page.locator('[data-swn-actions=closed]').count(),5)
+    const unchanged=await page.evaluateHandle(()=>{
+      const labels=[...document.querySelectorAll('[data-swn-round-plan] [data-part]:not([data-part="rightaction"]) span')]
+      const writes:MutationRecord[]=[]
+      const observer=new MutationObserver(records=>writes.push(...records))
+      observer.observe(document.querySelector('#listContainer')!,{subtree:true,attributes:true,
+        attributeFilter:['data-swn-actions','data-swn-turns','data-swn-radio-divider']})
+      return {labels:labels.map(n=>n.firstChild),observer,writes}
+    })
     await page.locator('label:has(> #radiobutton-rightaction-2)').tap()
+    const diff=await unchanged.evaluate(({labels,writes,observer})=>{
+      writes.push(...observer.takeRecords())
+      observer.disconnect()
+      return {retained:labels.filter(n=>n?.isConnected).length,marks:writes.length}
+    })
+    await unchanged.dispose()
+    assert.deepEqual(diff,{retained:5,marks:0},'A choice in the current group must not redraw all six groups')
     assert.ok(await choice.isChecked())
     assert.equal(await changed.count(),1)
     assert.equal(await right.locator('small').textContent(),'本次更改 · 待执行')
+    // A previously folded group is no longer ours when a new control appears.
+    const feet=page.locator('#listContainer > #feetaction')
+    assert.equal(await feet.getAttribute('data-swn-actions'),'closed')
+    const extra=await feet.evaluateHandle(node=>{
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent='扩展操作'
+      node.append(button)
+      return button
+    })
+    try{
+      await extra.waitForElementState('visible')
+      assert.equal(await feet.getAttribute('data-swn-actions'),null)
+      assert.equal(await feet.locator('[data-swn-radio-divider]').count(),0)
+      assert.equal(await bar.locator('[data-part=feetaction]').count(),0)
+    }finally{
+      await extra.evaluate(n=>n.remove())
+      await extra.dispose()
+    }
+    await bar.locator('[data-part=feetaction]').waitFor({state:'attached'})
+    assert.equal(await feet.getAttribute('data-swn-actions'),'closed')
+    assert.equal(await changed.count(),1)
     await p.setViewportSize({width:320,height:480})
     await p.locator('#ui-bar.stowed[data-swn-overview=sheet]').waitFor()
     await settle(p)
