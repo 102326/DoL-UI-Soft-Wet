@@ -1,4 +1,5 @@
 import { checkGraphics } from './graphics-test.mts'
+import { checkCadence } from './cadence-test.mts'
 import { checkMotion } from './motion-test.mts'
 import { checkChoices } from './review/choices.mts'
 import { checkEdge } from './edge-test.mts'
@@ -261,5 +262,6 @@ try {
   await checkMotion(browser,url,dist)
   await checkChoices(browser,url)
   await checkEdge(browser,url,dist)
+  await checkCadence(browser,dist)
   await checkGraphics(browser,dist)
 } finally {await browser.close()}

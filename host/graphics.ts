@@ -14,15 +14,19 @@ export function mountGraphic(slot: HTMLElement, brush: Brush, clock: () => numbe
   const reduced = view.matchMedia('(prefers-reduced-motion: reduce)')
   let painter: Painter | null = null
   let visible = false, paused = false, suspended = false, dead = false
-  let frame = 0, last = -Infinity
+  // A finite target keeps phase across display ticks. Infinity follows
+  // actual rAF opportunities. A non-positive rate paints on invalidation.
+  const period = fps>0 ? 1000/fps : Infinity
+  const tolerance = Math.min(.8,period/8)
+  let frame:number|undefined, deadline:number|undefined
   const size = new ResizeObserver(invalidate)
   const visibility = new IntersectionObserver(entries => {
     visible = entries.at(-1)?.isIntersecting === true
     invalidate()
   })
   function cancel() {
-    if (frame) view.cancelAnimationFrame(frame)
-    frame = 0
+    if (frame!==undefined) view.cancelAnimationFrame(frame)
+    frame = undefined
   }
   function release() {
     if (dead) return
@@ -35,13 +39,14 @@ export function mountGraphic(slot: HTMLElement, brush: Brush, clock: () => numbe
     canvas.removeEventListener('webglcontextlost',release)
     canvas.removeEventListener('contextlost',release)
     canvas.remove()
-    painter?.release?.()
+    const old = painter
     painter = null
+    old?.release?.()
   }
   function tick(now: number) {
-    frame = 0
+    frame = undefined
     if (dead || !visible || suspended || doc.hidden || !painter) return
-    if (now - last >= 1000 / fps - .8) {
+    if (deadline===undefined || now+tolerance>=deadline) {
       if (!slot.isConnected) return release()
       const w = slot.clientWidth, h = slot.clientHeight
       if (!w || !h) return
@@ -49,19 +54,23 @@ export function mountGraphic(slot: HTMLElement, brush: Brush, clock: () => numbe
       const width = Math.max(1, Math.round(w*scale)), height = Math.max(1, Math.round(h*scale))
       if (canvas.width !== width) canvas.width = width
       if (canvas.height !== height) canvas.height = height
+      // Never replay missed ticks. After a long stall start with a full
+      // interval. Set this before calling user code, which may invalidate.
+      if (!period || deadline===undefined || now-deadline>250) deadline=now+period
+      else deadline+=(1+Math.floor((now+tolerance-deadline)/period))*period
       try {
         painter.draw(width,height,clock())
-        last = now
       } catch (error) {
         console.warn('Stone Free surface stopped',error)
         return release()
       }
     }
-    if (!dead && !paused && !reduced.matches) frame = view.requestAnimationFrame(tick)
+    if (frame===undefined && !dead && !paused && !suspended && !doc.hidden && !reduced.matches && fps>0)
+      frame = view.requestAnimationFrame(tick)
   }
   function invalidate() {
     cancel()
-    last = -Infinity
+    deadline = undefined
     if (!dead && visible && !suspended && !doc.hidden) frame = view.requestAnimationFrame(tick)
   }
   try { painter = brush(canvas) }
