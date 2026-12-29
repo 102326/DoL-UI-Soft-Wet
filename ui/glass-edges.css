@@ -8,14 +8,15 @@
   #passages[data-sw-next][data-swn-window] > dialog#customOverlayContainer:modal,
   :host dialog.settings[open] > .sheet.sw-glass,
   :host .anchor:not([inert]) > .tool-frame.sw-glass {
-    @container style(--swn-panel-edge) and style(--swn-blur) and (not style(--swn-blur:none)) {
+    @container style(--swn-panel-kind) and style(--swn-blur) and (not style(--swn-blur:none)) {
       &::before,&::after {
         /* Crop each plane at its own rim. A bead remains the same size on
            the quick panel and on a wide dialog. Each plane has 16px spare
            for sideways movement before a neighbouring lane could appear. */
         content:"";position:absolute;inset-block:12px;z-index:-1;
         width:min(20%,160px);pointer-events:none;user-select:none;
-        background-image:var(--swn-panel-edge),var(--swn-panel-edge),var(--swn-panel-edge);
+        /* glass-edges.ts binds the three planes once, before adoption. */
+        background-image:none;
         background-size:1152px 896px;
         background-repeat:repeat-y;
         background-position:var(--rim) 0, var(--near) 0, var(--far) 0;

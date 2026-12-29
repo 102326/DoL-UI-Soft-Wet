@@ -1,6 +1,5 @@
 @layer controls, edge;
 @import "./controls.css" layer(controls);
-@import "./glass-edges.css" layer(edge);
 @layer edge {
   :host {all:initial;position:fixed;inset:0;pointer-events:none;z-index:12}
   .edge,.edge * {box-sizing:border-box}

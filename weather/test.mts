@@ -13,6 +13,25 @@ import {settle} from '../review/layout/desk-settings.mts'
 import {edges,unpainted,checkGlass,weatherCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
 
+// Inspect the actual image declaration, including when the only open
+// surface is in the shadow tree. It must be the same object in both roots.
+function texture(){
+  const root=document.querySelector('[data-sw-next-tools] > div')?.shadowRoot
+  const matches:CSSStyleDeclaration[]=[]
+  function collect(rules:CSSRuleList){
+    for(const rule of rules){
+      if(rule instanceof CSSStyleRule && rule.style.backgroundImage.includes('data:image/webp;base64,')){
+        if(!root?.adoptedStyleSheets.includes(rule.parentStyleSheet!))throw Error('Unshared texture')
+        matches.push(rule.style)
+      }
+      if('cssRules' in rule)collect((rule as CSSGroupingRule).cssRules)
+    }
+  }
+  for(const sheet of document.adoptedStyleSheets)collect(sheet.cssRules)
+  if(matches.length!==1)throw Error('Expected one glass texture, found '+matches.length)
+  return matches[0]!
+}
+
 // Compare the WebP with transparent paint on the same composited surfaces.
 // Checking full withdrawal is separate, as tearing layers down can also
 // change the browser's text antialiasing.
@@ -22,7 +41,6 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
     const b=n.getBoundingClientRect()
     return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,band:parseFloat(getComputedStyle(n,'::before').width)}
   })))
-  const style=p.locator(edges)
   // A top-layer opening also dims controls *behind* it. The last frames
   // composited by the browser can lag the end of the CSS transition.
   const capture=async()=>{
@@ -43,15 +61,15 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
   }
   await settle(p)
   const on=await capture()
-  const swap=await style.evaluateHandle(n=>{
-    const r=((n as HTMLStyleElement).sheet!.cssRules[0] as CSSStyleRule).style
-    const old=r.getPropertyValue('--swn-panel-edge')
-    r.setProperty('--swn-panel-edge','linear-gradient(transparent,transparent)')
-    return ()=>{r.setProperty('--swn-panel-edge',old)}
+  const declaration=await p.evaluateHandle(texture)
+  const swap=await declaration.evaluateHandle(r=>{
+    const old=r.backgroundImage
+    r.backgroundImage=Array(3).fill('linear-gradient(transparent,transparent)').join(',')
+    return ()=>{r.backgroundImage=old}
   })
   let off:string
   try{await settle(p);off=await capture()}
-  finally{await swap.evaluate(restore=>restore());await swap.dispose()}
+  finally{await swap.evaluate(restore=>restore());await swap.dispose();await declaration.dispose()}
   await settle(p)
   const result=await p.evaluate(async({on,off,rects})=>{
     async function pixels(png:string){
@@ -412,14 +430,29 @@ try{
   await layer.waitFor({state:'attached'})
   const retired=await layer.elementHandle()
   assert.ok(retired)
-  const rule=await retired.evaluateHandle(n=>((n as HTMLStyleElement).sheet!.cssRules[0] as CSSStyleRule).style)
-  assert.ok((await rule.evaluate(s=>s.getPropertyValue('--swn-panel-edge').length))>100)
+  const rule=await p.evaluateHandle(texture)
+  assert.ok((await rule.evaluate(s=>s.backgroundImage.length))>100)
+  assert.equal(await pane.evaluate(n=>getComputedStyle(n).getPropertyValue('--swn-panel-edge')),'')
+  const ownership=await rule.evaluateHandle(s=>{
+    const root=document.querySelector('[data-sw-next-tools] > div')!.shadowRoot!
+    const sheet=s.parentRule!.parentStyleSheet!
+    const other=new CSSStyleSheet()
+    const owners=[document,root]
+    for(const owner of owners)owner.adoptedStyleSheets.unshift(other)
+    return ()=>{
+      const intact=owners.every(owner=>owner.adoptedStyleSheets[0]===other && !owner.adoptedStyleSheets.includes(sheet))
+      for(const owner of owners)owner.adoptedStyleSheets=owner.adoptedStyleSheets.filter(s=>s!==other)
+      return intact
+    }
+  })
   const loads=(await status()).loads
   await settings.getByRole('radiogroup',{name:'天气氛围'}).getByRole('radio',{name:'关闭'}).check()
   await settings.getByRole('button',{name:'保存',exact:true}).tap()
   await off(loads)
   assert.ok(await retired.evaluate(n=>!n.isConnected && !n.textContent?.includes('base64')))
-  assert.equal(await rule.evaluate(s=>s.getPropertyValue('--swn-panel-edge')),'')
+  assert.equal(await rule.evaluate(s=>s.backgroundImage),'')
+  assert.ok(await ownership.evaluate(check=>check()))
+  await ownership.dispose()
   await rule.dispose()
   await retired.dispose()
   await signal(1,'snow',0)
@@ -527,6 +560,31 @@ try{
     await weatherToggle('关闭')
   }
   await p.evaluate(()=>{Reflect.get(window,'fixture').corrupt=''})
+  // A failure while attaching to the second root must unwind the first
+  // attachment, without clearing any sheet installed by another owner.
+  const blocked=await pane.evaluateHandle(n=>{
+    const root=n.getRootNode() as ShadowRoot
+    const original=root.adoptedStyleSheets
+    const before=[...document.adoptedStyleSheets]
+    let hit=0
+    const denied=new Proxy(original,{get(target,key){
+      if(key==='push')return ()=>{hit++;throw Error('Injected shadow adoption error')}
+      return Reflect.get(target,key)
+    }})
+    Object.defineProperty(root,'adoptedStyleSheets',{configurable:true,get:()=>denied})
+    return ()=>{
+      Reflect.deleteProperty(root,'adoptedStyleSheets')
+      const after=document.adoptedStyleSheets
+      return hit===1 && after.length===before.length && before.every((s,i)=>after[i]===s)
+    }
+  })
+  await weatherToggle('轻动态')
+  await settings.getByText(/资源读取失败/).waitFor()
+  count++
+  await off(count,count-2)
+  assert.ok(await blocked.evaluate(restore=>restore()))
+  await blocked.dispose()
+  await weatherToggle('关闭')
   await weatherToggle('静态')
   await layer.waitFor({state:'attached'})
   await settings.getByRole('button',{name:'保存',exact:true}).tap()

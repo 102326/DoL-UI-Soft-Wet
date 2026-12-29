@@ -3,6 +3,7 @@ import type {Region} from '../sdk/connect'
 import type {Preferences,PreferenceStore} from './preferences'
 import {weather} from '../weather/effect'
 import {labels} from '../weather/conditions'
+import {attachTexture} from './glass-edges'
 
 type Selection=Pick<Preferences,'weatherMode'|'weatherStrength'|'glass'>
 export type WeatherPreview=ReturnType<typeof weatherPanel>['preview']
@@ -24,7 +25,8 @@ export function weatherPanel({passages}:Region,store:PreferenceStore,root:Shadow
       (root.host.isConnected && !!root.querySelector(
         'dialog.settings[open] > .sheet.sw-glass:not([inert]),.anchor:not([inert]) > .tool-frame.sw-glass')))
   }
-  const effect=weather(passages,eligible,()=>Reflect.get(window,'modUtils')?.getModZip?.('SoftWetNext'),state=>{
+  const effect=weather(passages,eligible,()=>Reflect.get(window,'modUtils')?.getModZip?.('SoftWetNext'),
+    url=>attachTexture(root,url),state=>{
     if(state==='failed')watch()
     message.value=state==='failed'?'天气资源读取失败。关闭后重新开启可重试。':
       state?'玻璃边缘 · '+labels[state]:''

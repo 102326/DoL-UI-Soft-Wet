@@ -37,17 +37,18 @@ async function ribbon(kind:Effect,signal:AbortSignal,reader:Pack|undefined){
 // The caller supplies the game lifecycle. A dry window needs no weather
 // handlers, observer, timer, bitmap or style. A wet window owns one request.
 export function weather(passages:HTMLElement,eligible:()=>boolean,read:()=>Pack|undefined,
-  report:(state:Effect|'failed'|undefined)=>void){
+  attach:(url:string)=>()=>void,report:(state:Effect|'failed'|undefined)=>void){
   let active:Effect|undefined,request:AbortController|undefined
   let style:HTMLStyleElement|undefined
+  let detach:(()=>void)|undefined
   let failure=false
   function clear(){
     active=undefined
     request?.abort()
     request=undefined
+    detach?.()
+    detach=undefined
     if(style){
-      const rule=style.sheet?.cssRules[0]
-      if(rule instanceof CSSStyleRule)rule.style.removeProperty('--swn-panel-edge')
       style.remove()
       style.textContent=''
       style=undefined
@@ -67,7 +68,7 @@ export function weather(passages:HTMLElement,eligible:()=>boolean,read:()=>Pack|
     const rule=style.sheet?.cssRules[0]
     if(!(rule instanceof CSSStyleRule))throw Error('Missing surface rule')
     rule.style.setProperty('--swn-panel-kind',kind)
-    rule.style.setProperty('--swn-panel-edge','url("'+url+'")')
+    detach=attach(url)
     update(p)
   }
   function update(p:Preference){
