@@ -13,14 +13,14 @@ html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:
   & > p + p {margin-block-start:var(--swn-gap)}
   /* Only skip empty, hidden insertion points between a line break
      and a native standalone link. Never cross a control or an owner. */
-  & > :is(br, :where(
+  &:not([data-swn-commands]) > :is(br, :where(
     br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]),
     br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]),
     br + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role]) + div:empty:is([hidden],[style^="display: none;"]):not([data-sf-owner],[data-sw-owner],[inert],[tabindex],[role])
   )) + a:is(
     [class="link-internal macro-link"],[class="macro-link link-internal"]
   )[data-passage][tabindex][role=link]:has(+ br):not(
-    [id],[hidden],[inert],[aria-disabled],[style],:has(*)
+    [id],[hidden],[inert],[aria-disabled],[style],[data-sf-owner],[data-sw-owner],:has(*)
   ) {
     display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
     min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere;

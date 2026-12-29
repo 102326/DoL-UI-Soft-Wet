@@ -1,0 +1,34 @@
+/* Consecutive native links draw one surface. No new parent, split text,
+   overlay hit box, synthetic shortcut or duplicate link. */
+#story > #passages[data-sw-next] [data-swn-commands] {
+  & > a[data-swn-choice] {
+    display:inline-flex;align-items:center;justify-content:var(--swn-choice-align,left);
+    box-sizing:border-box;position:relative;vertical-align:middle;
+    width:calc(100% - var(--swn-command-left,0px) - var(--swn-command-right,0px));
+    margin-inline-start:var(--swn-command-left,0px);min-height:44px;padding:3px 14px;line-height:1.45;
+    font-size:var(--swn-action);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;
+    text-align:var(--swn-choice-align,left);text-decoration:none;
+    color:var(--swn-accent);background:var(--swn-raised);
+    box-shadow:inset 0 1px var(--swn-border-subtle);
+    transition-property:color,background-color,opacity;
+    &:is([data-swn-choice=start],[data-swn-choice=single]) {
+      border-start-start-radius:14px;border-start-end-radius:14px;
+      box-shadow:var(--swn-tab-shadow);background-image:var(--swn-rim-light);
+    }
+    &:is([data-swn-choice=end],[data-swn-choice=single]) {
+      border-end-start-radius:14px;border-end-end-radius:14px;
+    }
+    @media (hover:hover) {&:hover {background-color:var(--swn-hover);color:var(--swn-text)}}
+    &:active {background-color:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-3px}
+    &:where(.passage[data-swn-trial] *) {transition-property:opacity}
+  }
+  & > img[data-swn-choice-icon] {
+    display:block;position:absolute;z-index:1;inset:auto;pointer-events:none;
+    width:24px;height:24px;object-fit:contain;
+    margin:max(10px,calc(var(--swn-action) * .75 - 2px)) 0 0 calc(12px + var(--swn-command-left,0px));
+  }
+  & > img[data-swn-choice-icon] + a[data-swn-choice] {
+    justify-content:flex-start;text-align:start;padding-inline-start:46px;padding-block:10px;line-height:1.5
+  }
+}

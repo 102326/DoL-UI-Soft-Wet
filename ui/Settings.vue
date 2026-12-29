@@ -240,8 +240,8 @@ function resetSection() {
     draft.edgeSwipe = defaults.edgeSwipe
     draft.shortcutOrder = defaults.shortcutOrder
     draft.shortcutLayout = defaults.shortcutLayout
-    const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats}=defaults
-    Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats})
+    const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled}=defaults
+    Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled})
   } else {
     const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength} = defaults
     Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength})
@@ -337,6 +337,7 @@ function resetSection() {
           <fieldset class="module-options">
             <legend>页面布局</legend>
             <Switch data-setting="compact" v-model="draft.compactStats">侧栏紧凑状态条</Switch>
+            <Switch data-setting="choices" v-model="draft.choicesEnabled">正文指令区</Switch>
             <Switch data-setting="shop" v-model="draft.shopEnabled">商店</Switch>
             <label class="shop-type">进店默认服装类型
               <select v-model="draft.shopType" :disabled="!draft.shopEnabled">

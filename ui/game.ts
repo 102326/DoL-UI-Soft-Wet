@@ -1,4 +1,6 @@
 import {bedroomDoor} from './bedroom'
+import {commands} from './commands'
+import commandCss from './commands.css?inline'
 import {immersion} from './immersion'
 import readingCss from './immersion.css?inline'
 import {readingDrawer} from './reading-drawer'
@@ -195,7 +197,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       undo.push(()=>node.remove())
       return (on:boolean)=>{if(on)document.head.append(node);else node.remove()}
     }
-    function enable(key:'shopEnabled'|'wardrobeEnabled'|'roundEnabled',source:string,create:()=>PageAdapter){
+    function enable(key:'shopEnabled'|'wardrobeEnabled'|'roundEnabled'|'choicesEnabled',source:string,create:()=>PageAdapter){
       let page:PageAdapter|undefined
       const style=rules(key,source)
       function stop(){
@@ -216,6 +218,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,root,store))
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
+    enable('choicesEnabled',commandCss,()=>commands(passages))
     const sheet=rules('sheet',sheetCss)
     undo.push(store.subscribe(['shopEnabled','wardrobeEnabled'],p=>sheet(p.shopEnabled || p.wardrobeEnabled)))
     const overlay=rules('overlaysEnabled',overlayCss+savesCss)

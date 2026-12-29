@@ -37,7 +37,7 @@ export async function checkModules(p:Page,url:string){
       const check=async(on:boolean)=>{
         await p.locator(marker).first().waitFor({state:on?'attached':'detached'})
         assert.equal(await p.locator('style[data-swn-module='+key+'Enabled]').count(),Number(on))
-        assert.equal(await p.locator('style[data-swn-module$=Enabled]').count(),on?4:3)
+        assert.equal(await p.locator('style[data-swn-module$=Enabled]').count(),on?5:4)
         assert.equal(await p.locator(marker).count(),Number(on))
         if(key==='shop' || key==='wardrobe')await checkLayoutProbe(p,{[key]:on?(key==='shop'?'browse':'wide'):'style-absent'})
         if(key==='round'){

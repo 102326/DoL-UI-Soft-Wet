@@ -76,9 +76,12 @@ export async function appearanceNext(p:Page,url?:string){
   }
   const alignment=await body.evaluate(n=>{
     const box=n.getBoundingClientRect()
-    const items=[...n.querySelectorAll(':scope > a[data-passage][role=link]')].filter(a=>getComputedStyle(a).display==='inline-flex')
+    const items=[...n.querySelectorAll(':scope > a[data-passage][role=link]')].filter(a=>
+      !a.previousElementSibling?.matches('img.icon') && getComputedStyle(a).display==='inline-flex')
     return items.map(a=>{
-      const r=a.getBoundingClientRect()
+      const range=document.createRange()
+      range.selectNodeContents(a)
+      const r=range.getBoundingClientRect()
       return Math.round(r.x+r.width/2-box.x-box.width/2)
     })
   })
@@ -87,10 +90,14 @@ export async function appearanceNext(p:Page,url?:string){
     // In the Bedroom, settings and attitudes are standalone text. The
     // eight icon destinations should stay next to the original image.
     assert.equal(alignment.length,2)
+    assert.equal(await body.locator(':scope > a[data-swn-choice]').count(),10)
     const pairs=await body.locator(':scope > img.icon + a[data-passage][role=link]').evaluateAll(links=>links.map(link=>{
       const icon=link.previousElementSibling!.getBoundingClientRect(),box=link.getBoundingClientRect()
-      return box.left>=icon.right-1&&box.left-icon.right<12&&
-        Math.abs(box.top+box.height/2-icon.top-icon.height/2)<2&&box.height>=44
+      const text=document.createRange()
+      text.selectNodeContents(link)
+      const first=text.getClientRects()[0]!
+      return first.left>=icon.right-1&&first.left-icon.right<12&&
+        Math.abs(first.top+first.height/2-icon.top-icon.height/2)<2&&box.height>=44
     }))
     assert.ok(pairs.length===8&&pairs.every(Boolean),'Keep all icon links together at 32 rem '+JSON.stringify(pairs))
   }

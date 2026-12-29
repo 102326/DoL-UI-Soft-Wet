@@ -4,8 +4,8 @@
   #passage-bedroom,#passage-mirror,#passage-bathroom,#passage-kitchen,#passage-orphanage,
   :is(#passage-bedroom,#passage-mirror,#passage-bathroom,#passage-kitchen,#passage-orphanage) > *
 ):not(.passage-out,.passage-out *) {
-  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner]),
-  &:is(#passage-bedroom,#passage-bedroom > *) > a.link-internal.macro-link:is([data-passage=Settings],[data-passage=Attitudes]),
+  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner],[data-swn-choice]),
+  &:is(#passage-bedroom,#passage-bedroom > *) > a.link-internal.macro-link:is([data-passage=Settings],[data-passage=Attitudes]):not([data-swn-choice],[data-sf-owner],[data-sw-owner]),
   & > #mirror > img.icon + a.link-internal.macro-link:has(+ br) {
     display:inline-flex;align-items:center;box-sizing:border-box;max-width:calc(100% - 44px);
     min-height:44px;vertical-align:middle;padding:5px 6px;line-height:1.45;
@@ -16,7 +16,7 @@
   }
   /* Keep a destination with its native icon on the same baseline. Only
      text on a line of its own participates in the reader's alignment. */
-  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner]) {
+  & > img.icon + a.link-internal.macro-link[data-passage]:not([data-sf-owner],[data-sw-owner],[data-swn-choice]) {
     display:inline-block;line-height:1.45;padding-block:max(5px,calc(22px - .725em));
   }
 }

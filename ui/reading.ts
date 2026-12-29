@@ -5,7 +5,7 @@ export type ReadingPreview = (values?: Reading, family?:string)=>boolean
 
 export const readingTokens = (p:Reading) =>
   `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem;`+
-  `--swn-choice-offset:${p.choiceAlign==='center'?'50%':'0%'}`
+  `--swn-choice-offset:${p.choiceAlign==='center'?'50%':'0%'};--swn-choice-align:${p.choiceAlign}`
 
 export function columnRule(p:Reading,trial=false){
   if(p.column===defaults.column)return ''

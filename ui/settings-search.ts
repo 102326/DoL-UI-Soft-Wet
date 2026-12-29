@@ -53,6 +53,7 @@ export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'availab
   tools.push(
     ['快捷项与排序','.shortcut-order button.inclusion','自定义 底栏 顺序 沉浸阅读 回看'],
     ['侧栏紧凑状态条','[data-setting=compact] input','侧边栏 数值条 状态栏'],
+    ['正文指令区','[data-setting=choices] input','阅读 行动 独行选项 页面布局'],
     ['商店','[data-setting=shop] input','购物 服装店 超市 摊位 家具 墙饰 农产品 页面布局'],
     ['进店默认服装类型','.shop-type select','商店 服装店 性别 筛选',draft.shopEnabled?undefined:'先开启商店布局'],
     ['衣柜','[data-setting=wardrobe] input','衣橱 页面布局'],
