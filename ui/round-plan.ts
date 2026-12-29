@@ -110,8 +110,13 @@ function button(title:string){
   el.textContent=title
   return el
 }
-function text(el:Element,value:string){
-  if(el.textContent!==value)el.textContent=value
+export function roundText(el:Element,value:string){
+  // Updating the existing label keeps both node identity and layout
+  // ownership intact. Replacing text children also invalidates :has().
+  if(el.textContent===value)return
+  const node=el.firstChild
+  if(node instanceof Text && node===el.lastChild)node.data=value
+  else el.textContent=value
 }
 function attr(el:Element,name:string,value:string){
   if(el.getAttribute(name)!==value)el.setAttribute(name,value)
@@ -219,27 +224,28 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
       }
       const changed=g.key!==baseline.get(id)
       const warning=g.node.querySelector(':scope > span.red:nth-child(2)')?.textContent.trim()
-      text(item.children[0]!,g.title+(warning?' · 有提醒':''))
-      text(item.children[1]!,g.label)
-      text(item.children[2]!,changed?'本次更改 · 待执行':'沿用原选择')
+      roundText(item.children[0]!,g.title+(warning?' · 有提醒':''))
+      roundText(item.children[1]!,g.label)
+      roundText(item.children[2]!,changed?'本次更改 · 待执行':'沿用原选择')
       item.toggleAttribute('data-changed',changed)
       attr(item,'aria-expanded',String(!focus||here))
       attr(item,'aria-current',String(here))
       attr(item,'title',[g.title,g.label,warning].filter(Boolean).join(' · '))
     }
-    text(edit,focus?'全部展开':'聚焦编辑')
+    roundText(edit,focus?'全部展开':'聚焦编辑')
     attr(edit,'aria-pressed',String(focus))
-    send.disabled=submitted.has(active.next) || !!blockedHere(active.next) || !active.next.getClientRects().length
     const ordered=active.groups.map(g=>buttons.get(g.node.id)!)
     if(strip.children.length!==ordered.length || ordered.some((el,i)=>strip.children[i]!==el))strip.replaceChildren(...ordered)
     const count=ordered.filter(el=>el.hasAttribute('data-changed')).length
-    text(status,count?count+' 项待执行':ordered.length+' 个部位')
+    roundText(status,count?count+' 项待执行':ordered.length+' 个部位')
     const body=passageBody(page)
     if(body && jump.parentElement!==body)body.prepend(jump)
     if(panel.nextElementSibling!==active.set){
       active.set.before(panel)
       size.observe(panel)
     }
+    const disabled=submitted.has(active.next) || !!blockedHere(active.next) || !active.next.getClientRects().length
+    if(send.disabled!==disabled)send.disabled=disabled
     center()
   }
   function center(){

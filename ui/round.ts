@@ -1,4 +1,4 @@
-import {nativeTurn,roundPlan} from './round-plan'
+import {nativeTurn,roundPlan,roundText} from './round-plan'
 import {additionalChoice,choiceText,listField,type RoundField} from './round-controls'
 import {passageBody} from './reading'
 import {currentPassage} from './passage'
@@ -152,8 +152,9 @@ function bind(page:HTMLElement,region:Region,store:PreferenceStore,layoutChanged
     target=choice && usable(choice)?choice:undefined
     const name=choice && choiceText(choice.input)
     const text=!name?'本组未选择':(target?'已选　':'暂不可用　')+name
-    if(summary.textContent!==text)summary.textContent=text
-    locate.disabled=!target
+    roundText(summary,text)
+    const disabled=!target
+    if(locate.disabled!==disabled)locate.disabled=disabled
   }
   function sync(){
     if(!live)return

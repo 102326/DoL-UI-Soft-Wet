@@ -41,7 +41,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     assert.equal(await page.locator('[data-swn-actions=shown]').count(),1)
     assert.equal(await page.locator('[data-swn-actions=closed]').count(),5)
     const unchanged=await page.evaluateHandle(()=>{
-      const labels=[...document.querySelectorAll('[data-swn-round-plan] [data-part]:not([data-part="rightaction"]) span')]
+      const labels=[...document.querySelectorAll('[data-swn-round-plan] [data-part] span')]
       const writes:MutationRecord[]=[]
       const observer=new MutationObserver(records=>writes.push(...records))
       observer.observe(document.querySelector('#listContainer')!,{subtree:true,attributes:true,
@@ -55,7 +55,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
       return {retained:labels.filter(n=>n?.isConnected).length,marks:writes.length}
     })
     await unchanged.dispose()
-    assert.deepEqual(diff,{retained:5,marks:0},'A choice in the current group must not redraw all six groups')
+    assert.deepEqual(diff,{retained:6,marks:0},'Keep all six labels, including the one whose text changed')
     assert.ok(await choice.isChecked())
     assert.equal(await changed.count(),1)
     assert.equal(await right.locator('small').textContent(),'本次更改 · 待执行')
