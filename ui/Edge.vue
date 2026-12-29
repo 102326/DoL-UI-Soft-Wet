@@ -12,7 +12,7 @@ const props = defineProps<{ tools: Tools; store: PreferenceStore; motion: Surfac
 const { store, tools, motion } = props
 const doc = tools.anchor.ownerDocument
 const win = doc.defaultView!
-const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','shortcutOrder','shortcutLayout','controls',...materialFields] as const
+const edgeFields = ['edgeEnabled','edgeSwipe','edgeSide','edgeY','shortcutOrder','shortcutLayout','controls','prismMotion',...materialFields] as const
 const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read())
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
@@ -392,13 +392,16 @@ onBeforeUnmount(()=>{
       </button>
     </nav>
     <button v-else ref="handle" class="grip" type="button" aria-label="快捷工具" :aria-expanded="open"
+      :data-prism="prefs.prismMotion && prefs.glass ? side : undefined"
       aria-controls="shortcuts" aria-describedby="instructions" @pointerdown="begin" @pointermove="move"
       @pointerup="end" @pointercancel="lost" @lostpointercapture="lost" @click="onClick">
       <span class="lip sw-surface sw-glass">
         <svg aria-hidden="true" viewBox="0 0 20 64">
-          <path d="M12 4v10m0 36v10" opacity=".5"/>
-          <path class="turn" d="m13 25-6 7 6 7"/>
-          <path d="M13 18v2m0 24v2" opacity=".7"/>
+          <g v-for="y in [17,47]" :key="y" class="facet" :transform="'translate(10 '+y+')'">
+            <path fill="currentColor" fill-opacity=".14" d="M0-8 5 0 0 8-5 0Z"/>
+            <path fill="currentColor" stroke="none" d="M0-8 0 0-5 0Z M0 0 5 0 0 8Z"/>
+          </g>
+          <path class="turn" d="m12.5 27-5 5 5 5"/>
         </svg>
       </span>
     </button>

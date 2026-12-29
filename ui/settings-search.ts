@@ -36,7 +36,9 @@ export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'availab
     ['强调色','.accents input'+(draft.customColor?'[type=color]':':checked'),'配色 颜色 '+Object.values(accents).map(([n])=>n).join(' ')],
     ['自定义强调色','.accents input[type=color]','自选颜色 取色器'],
     ['Acrylic 玻璃','[data-setting=glass] input','毛玻璃 透明 模糊'],
-    ['玻璃通透度',range('clarity'),'毛玻璃 透明度',glass]
+    ['玻璃通透度',range('clarity'),'毛玻璃 透明度',glass],
+    ['表冠动效','[data-setting=prism] input','菱镜 侧边工具柄 窗缘高光 交互',glass],
+    ['一键关闭特效','.effects-off button','关闭全部特效 低负担']
   ]
   if(weather!=='absent')appearance.push(
     ['天气氛围','[name=weather]:checked','雨 雪 雾 流水 动效',sky],

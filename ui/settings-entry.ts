@@ -23,8 +23,8 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   } = {}) {
   bindings.get(trigger)?.()
   const settings=shallowRef<InstanceType<typeof Settings>>()
-  const surface = createSurface(trigger.ownerDocument, css, 'heading', cancel, unmount,
-    {enterMs:140, exitMs, y:6},root)
+  const entrance={enterMs:140,exitMs,y:6}
+  const surface = createSurface(trigger.ownerDocument, css, 'heading', cancel, unmount,entrance,root)
   surface.panel.classList.add('settings')
   const initial = shallowRef(store.read())
   const preview = shallowRef<ReadingPreview>()
@@ -34,8 +34,14 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   }
   let from: HTMLElement = trigger
   let app: ReturnType<typeof createApp> | undefined
+  let light:Animation|undefined
+  function stopLight(){
+    light?.cancel()
+    light=undefined
+  }
   let disposed = false
   function unmount() {
+    stopLight()
     const old = app
     const origin = from
     app = undefined
@@ -53,6 +59,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
   }
   function close() {
     if (!app || surface.closing) return
+    stopLight()
     surface.close()
   }
   function open() { openFrom(trigger) }
@@ -75,7 +82,15 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
         })
         app.mount(surface.panel)
       }
+      const grip=origin.getRootNode()===root && origin.matches('button.grip')
+      // Enter through the grip without moving the newly interactive controls.
+      entrance.enterMs=grip?0:140
       surface.show(origin)
+      if(grip && surface.panel.open){
+        const trace=light=shine(surface.panel,origin)
+        const forget=()=>{if(light===trace)light=undefined}
+        trace?.finished.then(forget,forget)
+      }
       weather?.refresh()
     } catch (error) {
       unmount()
@@ -97,4 +112,42 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
     endPreview()
     close()
   }})
+}
+
+// A short-lived line on the rim. It never owns focus or delays the modal.
+function shine(panel:HTMLDialogElement,grip:HTMLElement){
+  const view=panel.ownerDocument.defaultView
+  const side=grip.dataset.prism
+  if(!view || !grip.isConnected || (side!=='left' && side!=='right') || panel.ownerDocument.hidden)return
+  const reduced=view.matchMedia('(prefers-reduced-motion: reduce)')
+  const line=panel.querySelector<HTMLElement>('.prism-light')
+  if(!line || reduced.matches || !line.animate)return
+  const events=new AbortController(),options={signal:events.signal}
+  let trace:Animation|undefined
+  const stop=()=>trace?.cancel()
+  const attached=new MutationObserver(()=>{
+    if(!grip.isConnected || !line.isConnected || !panel.contains(line))stop()
+  })
+  function clear(){
+    attached.disconnect()
+    events.abort()
+    delete line!.dataset.from
+  }
+  try{
+    line.dataset.from=side
+    const offset=side==='left'?'-65%':'65%'
+    trace=line.animate([
+      {translate:offset,opacity:.2},{opacity:.95,offset:.4},{translate:'0%',opacity:0}
+    ],{duration:190,easing:'cubic-bezier(.24,.68,.4,1)'})
+    trace.finished.then(clear,clear)
+    attached.observe(grip.parentElement!,{childList:true})
+    attached.observe(line.parentElement!,{childList:true})
+    view.addEventListener('resize',stop,options)
+    reduced.addEventListener('change',stop,options)
+    panel.ownerDocument.addEventListener('visibilitychange',stop,options)
+    return trace
+  }catch{
+    stop()
+    clear()
+  }
 }

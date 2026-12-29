@@ -213,7 +213,7 @@ export async function checkEdge(browser: Browser, url: string, dist: string) {
   await popup.getByRole('button',{name:'恢复本页默认'}).click()
   await popup.getByRole('button',{name:'界面外观'}).click()
   await popup.getByLabel('松绿').check()
-  await popup.getByRole('switch').uncheck()
+  await popup.getByRole('switch',{name:'Acrylic 玻璃',exact:true}).uncheck()
   await popup.getByRole('button',{name:'阅读排版'}).click()
   await popup.getByRole('slider',{name:'正文字号'}).fill('120')
   await popup.getByRole('slider',{name:'按钮大小'}).fill('120')

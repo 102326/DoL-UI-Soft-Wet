@@ -21,6 +21,7 @@ import {checkShop} from './shop-check.mts'
 import {checkSheetOwnership} from './sheet-edges.mts'
 import {checkDrawerMotion} from './drawer-motion.mts'
 import {checkPreviewScroll,checkSettingsRoot,checkInk,checkPalettes} from './ink-check.mts'
+import {checkPrism} from './prism.mts'
 import {checkWardrobeSource} from './wardrobe-check.mts'
 import {checkPortraitZoom} from './portrait-zoom.mts'
 import {checkShortcuts} from './shortcuts.mts'
@@ -69,6 +70,10 @@ try {
   const toolsPage=await deskPage()
   await checkShortcuts(toolsPage,url)
   await toolsPage.close()
+  const prism=await deskPage()
+  await checkPrism(prism,url)
+  await prism.close()
+  console.log('PASS prism: both sides, reachability, interrupts, focus, undo and saved effects')
   const immersive=await deskPage()
   await checkImmersion(immersive,url)
   await immersive.close()

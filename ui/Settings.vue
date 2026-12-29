@@ -244,15 +244,25 @@ function resetSection() {
     const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled}=defaults
     Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled})
   } else {
-    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue} = defaults
-    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue})
+    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue, prismMotion} = defaults
+    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue, prismMotion})
   }
+}
+function disableEffects(){
+  draft.glass=false
+  draft.prismMotion=false
+  if(props.weather && !props.weather.legacy){
+    draft.weatherMode='off'
+    draft.rainFlow=false
+  }
+  if(props.fonts && canCue)draft.readingCue=false
 }
 </script>
 
 <template>
   <section ref="sheet" class="sheet sw-surface sw-glass" :class="{'reading-sheet':live}" :style="style" @keydown="shortcut">
     <header :inert="inside">
+      <span v-if="draft.glass && draft.prismMotion" class="prism-light" aria-hidden="true"></span>
       <svg class="crest" aria-hidden="true" viewBox="0 0 32 32">
         <path d="M3 15C8 4 22 4 24 12c-3-3-8-2-8 2 0 5 8 6 13 0M3 21q6-5 13 0t13-1M6 26q5-3 10 0t9 0"/>
         <path d="m26 2 1.4 3.6L31 7l-3.6 1.4L26 12l-1.4-3.6L21 7l3.6-1.4Z" fill="currentColor" stroke="none"/>
@@ -396,11 +406,20 @@ function resetSection() {
               <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
             </p>
           </template>
+          <fieldset>
+            <legend>交互动效</legend>
+            <Switch data-setting="prism" v-model="draft.prismMotion" :disabled="!draft.glass">表冠动效</Switch>
+            <p class="hint">{{draft.glass?'从侧边工具柄进入设置时，窗缘会从同侧亮起。':'开启 Acrylic 玻璃后可用。'}}</p>
+          </fieldset>
           <fieldset v-if="fonts && canCue">
             <legend>阅读反馈</legend>
             <Switch data-setting="reading-cue" v-model="draft.readingCue">返回正文时提示原处</Switch>
             <p class="hint">沉浸阅读时，选中文字再查看状态或回看。返回时会短暂标出原文。</p>
           </fieldset>
+          <div class="effects-off">
+            <button class="sw-action" type="button" @click="disableEffects">一键关闭特效</button>
+            <p class="hint">关闭玻璃、窗缘天气、表冠动效和阅读提示，保留配色与强度。</p>
+          </div>
         </template>
       </section>
       <aside v-if="!live" aria-label="阅读预览">

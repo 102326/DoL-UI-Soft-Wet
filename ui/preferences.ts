@@ -31,7 +31,7 @@ export const shopTypes={game:'沿用游戏',feminine:'女性及中性',female:'�
 export type ShopType=keyof typeof shopTypes
 const nextDefaults={
   shortcutOrder:defaultOrder,shortcutLayout:'edge' as 'edge'|'bottom',
-  shopType:'game' as ShopType,weatherMode:'off' as Mode,weatherStrength:60,rainFlow:false,
+  shopType:'game' as ShopType,weatherMode:'off' as Mode,weatherStrength:60,rainFlow:false,prismMotion:false,
   shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,choicesEnabled:true,
   compactStats:false,readingCue:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
 }
@@ -77,7 +77,8 @@ function decode(value: unknown): Preferences {
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max && (n-min)%step === 0)
       result[field] = n
   }
-  for (const field of ['glass','edgeEnabled','edgeSwipe','compactStats','readingCue','rainFlow','shopEnabled','wardrobeEnabled','roundEnabled','overlaysEnabled','choicesEnabled'] as const) {
+  for (const field of ['glass','edgeEnabled','edgeSwipe','compactStats','readingCue','rainFlow','prismMotion',
+    'shopEnabled','wardrobeEnabled','roundEnabled','overlaysEnabled','choicesEnabled'] as const) {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
