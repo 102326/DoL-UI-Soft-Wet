@@ -49,6 +49,62 @@ try{
     }
   }
   const empty=async()=>assert.equal(await page.locator('[data-sw-next],#sw-next-settings,#sf-choose,.grip').count(),0)
+  await mount('0.5.13.8',['SoftWetNext'])
+  const cleanup=await page.evaluate(()=>{
+    const rail=document.querySelector<HTMLElement>('#ui-bar')!
+    const caption=document.querySelector('#story-caption')!
+    const parent=caption.parentElement!
+    const refresh=()=>document.dispatchEvent(new Event('test:passage'))
+    const count=()=>['[data-sw-next-tools]','[data-sw-next]','#sw-next-settings','head style']
+      .map(selector=>document.querySelectorAll(selector).length)
+    const attached=count()
+    const warn=console.warn
+    const reports:string[][]=[]
+    console.warn=(first,...args)=>{
+      if(first instanceof AggregateError)reports.push(first.errors.map(e=>e.message))
+      else warn(first,...args)
+    }
+    const remove=rail.removeAttribute.bind(rail)
+    let stopped=0
+    rail.removeAttribute=name=>{
+      remove(name)
+      if(name==='data-swn-compact'){stopped++;throw Error('test: cleanup')}
+    }
+    caption.remove()
+    refresh()
+    refresh()
+    rail.removeAttribute=remove
+    const detached=count()
+    // Fail after styles have been inserted and again while unwinding.
+    const append=document.head.append.bind(document.head)
+    let failed=0,keys=0
+    document.head.append=(...items)=>{
+      append(...items)
+      if(items.length!==3)return
+      failed++
+      const root=document.querySelector('[data-sw-next-tools] > div')!.shadowRoot!
+      const off=root.removeEventListener.bind(root)
+      root.removeEventListener=(type:string,fn:EventListenerOrEventListenerObject,options?:boolean|EventListenerOptions)=>{
+        off(type,fn,options)
+        if(type==='keyup'){keys++;throw Error('test: secondary cleanup')}
+      }
+      throw Error('test: partial mount')
+    }
+    parent.append(caption)
+    refresh()
+    document.head.append=append
+    const partial=count()
+    refresh()
+    console.warn=warn
+    return {attached,detached,partial,again:count(),stopped,failed,keys,reports}
+  })
+  assert.deepEqual([cleanup.stopped,cleanup.failed,cleanup.keys],[1,1,1])
+  assert.deepEqual(cleanup.attached.slice(0,3),[1,2,1])
+  assert.deepEqual(cleanup.detached,[0,0,0,0])
+  assert.deepEqual(cleanup.partial,cleanup.detached)
+  assert.deepEqual(cleanup.again,cleanup.attached)
+  assert.deepEqual(cleanup.reports,[['test: cleanup'],['test: partial mount','test: secondary cleanup']])
+  console.log('PASS interrupted mount, failed cleanup, repeated withdrawal and remount')
   for(const version of ['0.5.12.13','0.5.14.0','0.5.130','0.5.13.','0.5.13.9-beta','v0.5.13.9',
     '0.5.13..9','0.5.13.9 ','0.5.13.9\n','',undefined,null,5139,['0.5.13.9']]){
     await mount(version,['SoftWetNext'])

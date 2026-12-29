@@ -52,25 +52,39 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
   // Older hosts ignore the optional root and still mount isolated layers.
   const root=edgeSlot.appendChild(document.createElement('div')).attachShadow({mode:'open'})
   const style=document.createElement('style')
-  const undo:(()=>void)[]=[]
+  const undo:(()=>void)[]=[
+    ()=>passages.removeAttribute('data-sw-next'),
+    ()=>rail.removeAttribute('data-sw-next'),
+    ()=>style.remove(),
+    ()=>edgeSlot.remove()
+  ]
   // Document shortcuts see the shadow host instead of the input. Keep keys
   // in our own dialogs, after their handlers, without cancelling native typing.
   const dialogKey=(event:Event)=>{
     if(event.composedPath().some(n=>n instanceof HTMLDialogElement))event.stopPropagation()
   }
-  for(const key of ['keydown','keypress','keyup']){
-    root.addEventListener(key,dialogKey)
-    undo.push(()=>root.removeEventListener(key,dialogKey))
+  function unwind(){
+    const failures:unknown[]=[]
+    for(const stop of undo.splice(0).reverse()){
+      try {stop()} catch(error){failures.push(error)}
+    }
+    return failures
   }
   function release(){
-    for(const stop of undo.splice(0).reverse())stop()
-    edgeSlot.remove()
-    style.remove()
-    rail.removeAttribute('data-sw-next')
-    passages.removeAttribute('data-sw-next')
+    const errors=unwind()
+    if(errors.length)reportFailure(new AggregateError(errors,'SoftWetNext cleanup failed'))
+  }
+  function reportFailure(error:AggregateError):never{
+    // Host 0.1.7 catches entry failures and only reports the entry id.
+    console.warn(error)
+    throw error
   }
 
   try {
+    for(const key of ['keydown','keypress','keyup']){
+      undo.push(()=>root.removeEventListener(key,dialogKey))
+      root.addEventListener(key,dialogKey)
+    }
     document.body.append(edgeSlot)
     rail.dataset.swNext=''
     passages.dataset.swNext=''
@@ -82,8 +96,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const railVars=document.createElement('style')
     const readingVars=document.createElement('style')
     const faceRule=document.createElement('style')
+    for(const rule of [railVars,readingVars,faceRule])undo.push(()=>rule.remove())
     document.head.append(railVars,readingVars,faceRule)
-    undo.push(()=>{railVars.remove();readingVars.remove();faceRule.remove()})
     const prose=readingArea()
     undo.push(prose.leave)
     const dividers=formDividers()
@@ -248,7 +262,11 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       climate.refresh()
       edge.refresh()
     }}
-  } catch(error){release();throw error}
+  } catch(error){
+    const errors=unwind()
+    if(errors.length)reportFailure(new AggregateError([error,...errors],'SoftWetNext mount and cleanup failed',{cause:error}))
+    throw error
+  }
 }
 
 const host=connect('SoftWetNext',__NEXT_BUILD__)
