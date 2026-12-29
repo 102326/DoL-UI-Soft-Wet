@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
-import { checkWeatherOpening,checkWeather,weatherSettings,assertWeatherOff } from './review/layout/weather.mts'
+import { appearance,simulateWeather,checkWeatherOpening,checkWeather,weatherSettings,assertWeatherOff } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
 import { checkLayers } from './review/layout/layers.mts'
 import { checkLiveImmersion } from './review/layout/immersion.mts'
@@ -39,7 +39,7 @@ import { checkTitleAppearance } from './review/layout/visual-title.mts'
 import { checkPlayAppearance } from './review/layout/visual-play.mts'
 import { checkRoomAppearance } from './review/layout/visual-rooms.mts'
 import { checkProgress } from './review/layout/visual-progress.mts'
-import { checkGlassContrast } from './review/layout/visual-glass.mts'
+import { checkGlassContrast,movingRain } from './review/layout/visual-glass.mts'
 import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
 import { checkStartupLog } from './review/layout/visual-management.mts'
 import { checkRetention } from './review/layout/retention.mts'
@@ -60,7 +60,7 @@ assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
-  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--native-partners','--upgrade','--rollback']
+  '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--host-order','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
@@ -101,7 +101,9 @@ const stable20=['2.0.0','4c82c2aa73b5e33d8302401b3dcf85fb0b20391bd20e5aa7f7b52ca
   'f5133499d276083c2cb424ab807ce3fe285297b7d6a56927f0e413e398943055'] as const
 const stable21=['2.1.0','d9fb8e22b17c5cd3d4a96ecdbab3749036959f3a56fd643ccebb83b891e27ea8',
   'fc37ce04c2d37dc145c08b5d5c1bb480e922a761425341c0d8235343a2475879'] as const
-const stable2=[stable20,stable21] as const
+const stable22=['2.2.0','9a4d245afbb7068fcd75c3a048ef8170e501b37f5cfec3cb67a228d1ddccfe2e',
+  'dfbac741add282135967c5eda820fdbf8a7c15c9bfcc59f4a83af54116a2b79d'] as const
+const stable2=[stable20,stable21,stable22] as const
 const names=[ui]
 const files=new Map<string,string>()
 function packages(dir:string,ids:string[]){
@@ -118,6 +120,16 @@ function packages(dir:string,ids:string[]){
   })
 }
 const expected=packages(folder,[framework,ui])
+const embeddedVersion=expected[0]!.version
+if(scenario==='host-order'){
+  const archive=process.env.DOL_NEXT_PREVIOUS_HOST
+  assert.ok(archive,'Set DOL_NEXT_PREVIOUS_HOST to the standalone framework shipped with 2.2.0')
+  const zip=hash(readFileSync(archive))
+  assert.equal(zip,'b883f95ded6f0be2d44e79a465dda19f91f501012f2105f3ecdf348716905ecd')
+  files.set(framework,archive)
+  expected[0]={name:framework,version:'0.1.7',zip,scripts:[{file:'stone-free-next.js',
+    sha256:'de48deed83573de763d29471cacd59c69bb604a8ee60296af49688797aed5402'}]}
+}
 if(authorTest)expected.push(...packages(resolve(folder,'../examples'),[notes,reader]))
 const requested:readonly Adapter[]=nativePartners||scenario==='retention-control'?[]:mixedTest||upgradeTest&&process.env.DOL_NEXT_COMPAT_DIR?adapters:
   avatarTest?['NPCAvatars','MapleBirch']:cheatTest?['CheatExtended']:deadwoodTest?['DeadwoodReblooms']:
@@ -149,7 +161,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='host-order'||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -240,10 +252,15 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   }
   const provider=ids.includes(framework)||ids.includes(ui)
   const noHost=owned.some(name=>!compat.includes(name)) && !provider
-  assert.equal(result.host,provider?expected.find(m=>m.name===framework)!.version:undefined)
-  assert.equal(inactive-previousWarnings,Number(noHost))
+  // All pinned pre-3.0 products embed 0.1.7. The first provider to
+  // load owns the Host, independently of the selected interface.
+  const firstProvider=ids.find(id=>id===framework||id===ui)
+  const hostVersion=firstProvider===ui?(product===expected[1]?embeddedVersion:'0.1.7'):expected[0]!.version
+  assert.equal(result.host,firstProvider?hostVersion:undefined)
+  const lateProvider=scenario==='host-order' && firstProvider===ui && ids.includes(framework)
+  assert.equal(inactive-previousWarnings,Number(noHost || lateProvider))
   assert.equal(ceCompatible-previousCheck,Number(ids.includes(ce)))
-  assert.equal(await p.locator('#sf-dependency').count(),Number(noHost))
+  assert.equal(await p.locator('#sf-dependency').count(),Number(noHost || lateProvider))
   assert.equal(deps,0)
   const active=primary===ui
   assert.equal(await p.locator('#sf-reader-mode').count(),primary===reader?1:0)
@@ -253,7 +270,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await opener.count(),active?1:0)
   assert.equal(await grip.count(),active?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
-  assert.equal(await p.locator('#sf-choose').count(),Number(ids.includes(ui)||ids.includes(reader)))
+  assert.equal(await p.locator('#sf-choose').count(),Number((ids.includes(ui)&&!lateProvider)||ids.includes(reader)))
   const targets=['ModHub','maplebirch','NPC Avatars Mod','cheat extended','deadwood-reblooms']
   const enabled=compat.filter(id=>{
     const target=targets[adapters.findIndex(label=>id==='SoftWetCompat-'+label)]!
@@ -418,6 +435,40 @@ async function singlePackage(){
   await p.locator('.edge[data-side=left] .grip').waitFor()
   await applied()
   check('Standalone first, then removed: one interface, saved size and grip survive embedded startup')
+}
+// A player can keep the released 0.1.7 standalone framework while replacing
+// only the interface. Check the actual provider and the opt-in drawing path.
+async function hostOrder(){
+  for(const order of [[framework,ui],[ui,framework]]){
+    await install(order)
+    if(order[0]===ui){
+      await start(order,true,'native')
+      await assertWeatherOff(p)
+      assert.equal(await p.locator('#sf-dependency summary').innerText(),'部分界面未启用')
+      assert.equal(await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).isEnabled(),true)
+      await manage()
+      await remove(framework)
+      order.pop()
+      check('Standalone loaded too late: one dependency notice, native entry available. Removed only the late provider')
+    }
+    await start(order)
+    await assertWeatherOff(p)
+    await bedroom(p)
+    assert.equal((await simulateWeather(p,'heavyPrecipitation',22.5,0))[0],'rain')
+    await weatherSettings(p,'静态',100)
+    const dialog=await appearance(p)
+    await movingRain(p,order[0]===ui?embeddedVersion:expected[0]!.version,check)
+    await dialog.getByRole('button',{name:'取消',exact:true}).tap()
+    await dialog.waitFor({state:'hidden'})
+    await assertWeatherOff(p)
+    await weatherSettings(p,'关闭')
+    await assertWeatherOff(p)
+    await reboot(order)
+    await manage()
+    for(const id of [...order].reverse())await remove(id)
+    await start([])
+    check(order.join(' → ')+' · one provider, two active rain edges, removal and native return')
+  }
 }
 async function extensions(){
   const tools=[framework,notes]
@@ -616,7 +667,7 @@ async function upgrade(){
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
   const incoming=files.get(ui)!
-  // Both 2.x builds support the same five adapters. Exercise solo upgrades
+  // All 2.x builds support the same five adapters. Exercise solo upgrades
   // and a mixed round trip that replaces only the main ZIP. The 1.0 route
   // still checks withdrawal before returning to built-in integrations.
   const retained=v2?(rollbackTest?[hub,npc,ce,...compat]:[]):rollbackTest?[hub,npc,ce]:[hub,...compat]
@@ -681,6 +732,20 @@ async function upgrade(){
     assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
     if(v2)assert.equal(await modal.getByRole('button',{name:'查找设置'}).count(),Number(next.zip!==stable20[1]))
     if((v2||saved[0]==='1.0.0') && step>0){
+      if(saved===stable22){
+        await modal.getByRole('button',{name:'界面外观',exact:true}).click()
+        const light=modal.getByRole('radio',{name:'轻动态',exact:true})
+        assert.equal(await light.isChecked(),step>1)
+        if(step===1)await light.check()
+        for(const name of ['雨滴汇流','表冠动效','返回正文时提示原处']){
+          const control=modal.getByRole('switch',{name,exact:true})
+          if(step===2)assert.equal(await control.count(),0)
+          else{
+            assert.equal(await control.isChecked(),step===3)
+            if(step===1)await control.check()
+          }
+        }
+      }
       await modal.getByRole('button',{name:'快捷工具'}).click()
       const compact=modal.getByRole('switch',{name:'侧栏紧凑状态条'})
       if(step===1)await compact.check()
@@ -696,10 +761,13 @@ async function upgrade(){
       if(step<3){
         await modal.getByRole('button',{name:'保存',exact:true}).click()
         const record=JSON.parse(prefs)
-        if(step===1)record.next2={...record.next2,compactStats:true}
+        if(step===1)record.next2={...record.next2,compactStats:true,
+          ...saved===stable22?{weatherMode:'light',rainFlow:true,prismMotion:true,readingCue:true}:{}}
         else record.edgeSwipe=false
-        prefs=JSON.stringify(record)
-        assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('soft-wet.next.game.v1')!)),record)
+        const written=await p.evaluate(()=>localStorage.getItem('soft-wet.next.game.v1'))
+        assert.ok(written)
+        assert.deepEqual(JSON.parse(written),record)
+        prefs=written
       }else await p.keyboard.press('Escape')
     }else await p.keyboard.press('Escape')
     step++
@@ -856,6 +924,7 @@ async function avatars(){
 try{
   await start([],false)
   if(authorTest)await extensions()
+  else if(scenario==='host-order')await hostOrder()
   else if(readingTest)await coldReading()
   else if(weatherTest){
     await install([ui])

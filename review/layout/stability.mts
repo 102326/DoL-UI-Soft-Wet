@@ -69,7 +69,7 @@ async function moduleCycle(p:Page){
   for(const enabled of [false,true]){
     await once(p.locator('#sw-next-settings'))
     await once(dialog.getByRole('button',{name:'快捷工具',exact:true}))
-    for(const name of ['商店','衣柜','战斗','原生弹窗']){
+    for(const name of ['正文指令区','商店','衣柜','战斗','原生弹窗']){
       const box=dialog.getByRole('switch',{name,exact:true})
       assert.equal(await box.isChecked(),!enabled,name)
       await once(box)
@@ -77,7 +77,12 @@ async function moduleCycle(p:Page){
     }
     await once(dialog.getByRole('button',{name:'保存',exact:true}))
     await dialog.waitFor({state:'hidden'})
-    assert.equal(await p.locator('style[data-swn-module]').count(),enabled?5:0)
+    const styles=await p.locator('style[data-swn-module]').evaluateAll(nodes=>
+      nodes.map(n=>n.getAttribute('data-swn-module')).sort())
+    assert.deepEqual(styles,enabled?
+      ['choicesEnabled','overlaysEnabled','roundEnabled','sheet','shopEnabled','wardrobeEnabled']:[])
+    if(!enabled)assert.equal(await p.locator(
+      '[data-swn-commands],[data-swn-choice],[data-swn-choice-icon],style[data-swn-command-insets]').count(),0)
     assert.equal(await p.locator('#passages[data-swn-native-only]').count(),Number(!enabled))
   }
 }
@@ -366,7 +371,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
           assert.ok(!values.every((v,i)=>!i||v>values[i-1]!),key+' kept growing '+values.join(' → '))
         }
       }
-      report('Completed '+rounds+' uninterrupted cycles with reading, weather, four modules off and back on, one native write pair and one direct load per cycle')
+      report('Completed '+rounds+' uninterrupted cycles with reading, weather, five modules off and back on, one native write pair and one direct load per cycle')
     }finally{await probe.close()}
   }
 }

@@ -83,7 +83,7 @@ export async function weatherState(p:Page){
 
 export async function assertWeatherOff(p:Page){
   assert.deepEqual(await weatherState(p),{subscriptions:[],rules:0,effect:'',mode:'',opacity:'',animations:0})
-  assert.equal(await p.locator('[data-swn-flow],#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
+  assert.equal(await p.locator('[data-swn-flow],style[data-swn-light],#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
   await unpainted(p.locator('#ui-bar,#passages,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
 }
 

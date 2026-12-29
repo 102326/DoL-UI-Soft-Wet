@@ -1,8 +1,8 @@
-# Soft & Wet Next 3.0.0-alpha.14
+# Soft & Wet Next 3.0.0-alpha.15
 
 本地研发包，仅用于隔离验证。当前正式版为 2.2.0。
 
-[各版本下载与可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases) · [上一版 2.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0) · [English](#quick-start)
+[各版本下载与可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases) · [正式版 2.2.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [English](#quick-start)
 
 实载验证基线为中文 Thalia 0.5.13.8（20261211）。通过结构检查的同系 0.5.13.x 补丁可以挂载。0.5.12.x 请继续使用一代 5.0.0。升级前请备份存档，保留旧版安装包，建议先在隔离副本中试用。
 
@@ -10,7 +10,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.14.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.15.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -86,7 +86,9 @@
 
 **天气氛围**　打开「界面设置」→「界面外观」，在「Acrylic 玻璃」下方选择关闭、静态或轻动态，调节边缘强度并保存。首次使用默认关闭。曾用独立天气包的玩家可沿用本机有效设置。关掉玻璃会暂停天气，保留档位和强度。系统开启减少动态时只显示静态。
 
-在轻动态下，可以另开「雨滴汇流」观察大小雨滴在窗边并流和分开。汇流会增加图形负担，升级后仍默认关闭。绘制失败时回到静态雨滴，关闭再开启汇流可以重试。雪分远近飘落，雾在窗沿流动。效果跟随游戏当前天气，同一季节里也会变化。
+在轻动态下，可以另开「雨滴汇流」观察大小雨滴在窗边并流和分开。汇流会增加图形负担，升级后仍默认关闭。绘制失败时回到静态雨滴，关闭再开启汇流可以重试。雪分远近飘落，雾在窗沿流动。效果跟随游戏当前天气，同一季节里也会变化。游戏时钟可读时，顶边随清晨、白天、黄昏、夜间换色，室内更淡。晴天只保留窗顶的一道光。
+
+**表冠动效**　在「界面外观」里单独开启，点侧边工具柄时会有短暂的展开高光。首次使用默认关闭。「一键关闭特效」会关掉玻璃、天气、汇流、表冠动效和阅读提示，确认后点「保存」生效。只关玻璃会保留其他开关。
 
 雨、雪和雾只沿设置、日志、属性、社交、存档等玻璃窗和快捷面板的内侧显示。角色侧栏只显示游戏原有天空，正文和回看不叠加天气。标题、开局、商店、衣柜、战斗和沉浸阅读时隐藏。关掉最后一个窗口、天气晴朗或关闭效果时会移除窗缘样式和动画。
 
@@ -94,7 +96,7 @@
 
 先保存游戏，备份配置和上一版的包。在本次验证的 ModLoader 2.102.0 中，用原生管理器导入同名新版即可原位更新。确认每个名称只有一份，再重载并核对顺序、字号和工具柄位置。无需移除 ModHub 或清空站点数据。此路径适用于二代单包，不会导入一代偏好。
 
-从 2.1.0 或 2.0.0 升级只需替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 也无需重装。重载后在「界面设置 → 版本与兼容」核对版本。需要回退时，换回升级前保留的主包并重载。
+从 2.2.0、2.1.0 或 2.0.0 升级时，在隔离副本替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 也无需重装。重载后在「界面设置 → 版本与兼容」核对版本。需要回退时，换回升级前保留的主包并重载。
 
 从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.1。这些版本号指兼容包。保留原先的目标 Mod 和存档。
 
@@ -130,13 +132,13 @@
 
 ## Quick start
 
-If you already use 2.1.0 or 2.0.0, update only the main ZIP. Keep your existing compatibility packages. To roll back, restore the previous main ZIP and reload.
+Use an isolated copy for this development build. When upgrading from 2.2.0, 2.1.0 or 2.0.0, replace only the main ZIP. Keep your existing compatibility packages. To roll back, restore the previous main ZIP and reload.
 
 In the clothing shop, 比一比 compares items on the current page. 定位商品 only focuses the original item. Open 版本与兼容 in 界面设置 to preview a local report before copying it. Loaded adapters may still fall back to the original page. Use the magnifier in 界面设置 to find a control without changing your draft. In Reading history, choose 查找 to search retained text. Clear the query to return to your previous position.
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.14.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.15.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 

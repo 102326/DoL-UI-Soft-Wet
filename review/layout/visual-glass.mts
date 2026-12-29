@@ -69,7 +69,7 @@ export async function measure(p:Page,target:'settings'|'meters'|'tools'|'fields'
 
 // The travelling highlight crosses different lines of text. Freeze a
 // few points of the real motion, including the fork and the loop edge.
-async function movingRain(p:Page,theme:string,record:(s:string)=>void){
+export async function movingRain(p:Page,theme:string,record:(s:string)=>void){
   const dialog=p.locator('dialog.settings[open]')
   const group=dialog.getByRole('radiogroup',{name:'天气氛围'})
   const still=group.getByRole('radio',{name:'静态',exact:true})

@@ -261,8 +261,100 @@ export async function prepareTabbed(p:Page){
   })
 }
 
+// Original 0.5.13.8 button labels and result keys differ for STATS.
+// Traditional labels here are script variants in a neutral fixture.
+export async function checkOverlayIdentity(p:Page){
+  const results=await p.evaluate(async()=>{
+    const rail=document.querySelector<HTMLElement>('#overlayButtons')!
+    const shell=document.querySelector<HTMLElement>('#customOverlayContainer')!
+    const panel=shell.querySelector<HTMLElement>('#customOverlay')!
+    const title=panel.firstElementChild!,area=panel.lastElementChild!
+    const buttons=[...rail.childNodes]
+    const entry=document.createElement('button')
+    entry.className='link-internal macro-button'
+    rail.replaceChildren(entry)
+    const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+    const seen:Record<string,string>={}
+    async function read(name:string){
+      await frame()
+      seen[name]=document.querySelector<HTMLElement>('#passages')!.dataset.swnWindow??''
+    }
+    function show(kind:string){
+      if(panel.dataset.overlay!==kind)panel.dataset.overlay=kind
+      title.innerHTML='<div id="overlayTabs" class="tab"><button class="link-internal macro-button">港口</button></div><div class="customOverlayClose"></div>'
+      area.innerHTML=kind==='traits'?'<input id="traitListsSearch"><div id="traitLists"></div>':'观潮'
+      shell.classList.remove('hidden')
+      panel.classList.remove('hidden')
+    }
+    async function close(){
+      panel.classList.add('hidden')
+      shell.classList.add('hidden')
+      await frame()
+    }
+    function open(label:string,kind:string){
+      entry.textContent=label
+      entry.onclick=()=>show(kind)
+      entry.click()
+    }
+    try{
+      for(const [label,kind] of [['特质','traits'],['TRAITS','traits'],['特質','traits'],['STATS','statistics'],
+        ['統計','statistics'],['OPTIONS','options'],['選項','options'],['CHEATS','cheats'],['作弊','cheats']] as const){
+        open(label,kind)
+        await read(label)
+        if(label==='特质'){
+          area.firstElementChild!.remove()
+          await read('missing search')
+        }
+        await close()
+      }
+      open('STATS','cheats')
+      await read('wrong kind')
+      await close()
+      const twin=entry.cloneNode() as HTMLButtonElement
+      twin.textContent='统计'
+      rail.append(twin)
+      open('STATS','statistics')
+      await read('ambiguous')
+      await close()
+      twin.remove()
+      entry.onclick=null
+      entry.click()
+      await frame()
+      show('statistics')
+      await read('unrelated after ignored click')
+      await close()
+      open('STATS','statistics')
+      await read('before switch')
+      const next=entry.cloneNode() as HTMLButtonElement
+      next.textContent='选项'
+      next.onclick=()=>show('options')
+      rail.append(next)
+      next.click()
+      await read('same panel new button')
+      panel.dataset.overlay='statistics'
+      await read('switch without click')
+      await close()
+      next.remove()
+      open('选项','options')
+      title.firstElementChild!.setAttribute('data-sf-owner','peer')
+      await read('foreign tabs')
+      return seen
+    }finally{
+      await close()
+      rail.replaceChildren(...buttons)
+    }
+  })
+  assert.deepEqual(results,{
+    '特质':'traits','missing search':'',TRAITS:'traits','特質':'traits',STATS:'statistics','統計':'statistics',
+    OPTIONS:'options','選項':'options',CHEATS:'cheats','作弊':'cheats','wrong kind':'',ambiguous:'',
+    'unrelated after ignored click':'','before switch':'statistics','same panel new button':'options',
+    'switch without click':'','foreign tabs':''
+  })
+}
+
 export async function checkTabbedOverlay(p:Page){
   await prepareTabbed(p)
+  await checkOverlayIdentity(p)
   const active=p.locator('#passages[data-swn-window]')
   const grip=p.locator('.grip')
   const close=p.locator('#customOverlayContainer .customOverlayClose')

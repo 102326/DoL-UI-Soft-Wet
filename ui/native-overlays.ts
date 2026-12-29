@@ -9,12 +9,12 @@ import {noticeRoom} from './notice-room'
 const actions={
   character:{labels:['CHARACTERISTICS','属性','屬性'],kind:'characteristics'},
   social:{labels:['SOCIAL','社交'],kind:'social'},
-  traits:{labels:['特质'],kind:'traits'},
+  traits:{labels:['TRAITS','特质','特質'],kind:'traits'},
   journal:{labels:['JOURNAL','日志','日誌'],kind:'journal'},
   feats:{labels:['FEATS','成就'],kind:'feats'},
-  options:{labels:['选项'],kind:'options'},
-  cheat:{labels:['作弊'],kind:'cheats'},
-  statistics:{labels:['统计'],kind:'statistics'},
+  options:{labels:['OPTIONS','选项','選項'],kind:'options'},
+  cheat:{labels:['CHEATS','作弊'],kind:'cheats'},
+  statistics:{labels:['STATS','统计','統計'],kind:'statistics'},
   saves:{labels:['SAVES','存档','存檔'],kind:'saves'}
 }
 type Action=keyof typeof actions
@@ -255,6 +255,9 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     const title=panel.firstElementChild
     if(records.some(r=>r.target===panel || (r.target===shell && r.type==='childList') || r.target===close ||
       ((source.action==='options'||source.action==='cheat'||source.action==='statistics') && title?.contains(r.target) && r.type!=='characterData') ||
+      (source.action==='traits' && (r.target===panel.lastElementChild ||
+        (r.attributeName==='id' && r.target.parentNode===panel.lastElementChild))) ||
+      (r.type==='attributes' && (r.target===title || r.target===title?.firstElementChild || r.target===panel.lastElementChild)) ||
       (r.type==='attributes' && r.target!==shell && r.target.contains(shell)) ||
       source.button.contains(r.target) || r.target.contains(source.button) ||
       r.attributeName==='data-sf-owner' || r.attributeName==='data-sw-owner' ||
