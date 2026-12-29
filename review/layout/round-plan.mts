@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkTone} from './tone.mts'
 
 const plan='[data-swn-round-plan]'
 export async function checkRoundPlan(p:Page,report:(s:string)=>void){
@@ -99,6 +100,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
       return {hit,top:Math.round(el.getBoundingClientRect().top),height:Math.round(el.getBoundingClientRect().height)}
     })
     assert.ok(heights.hit && Math.abs(heights.top)<2 && heights.height<240,JSON.stringify(heights))
+    await checkTone(bar.getByText('提交本轮'),'bevel')
     await bar.getByText('聚焦编辑').tap()
     await right.tap()
     await page.locator('label:has(> #radiobutton-rightaction-0)').tap()

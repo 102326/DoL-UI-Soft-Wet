@@ -33,6 +33,7 @@ import wardrobeCss from './wardrobe.css?inline'
 import shelfCss from './wardrobe-shelf.css?inline'
 import wardrobeActionsCss from './wardrobe-actions.css?inline'
 import roundCss from './round.css?inline'
+import toneCss from './round-tone.css?inline'
 import savesCss from './save-cards.css?inline'
 import overlayCss from './native-overlays.css?inline'
 import nativeControls from './native-controls.css?inline'
@@ -217,7 +218,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     }
     enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,root,store))
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
-    enable('roundEnabled',roundCss,()=>roundView(nodes,store,layoutChanged))
+    enable('roundEnabled',roundCss+toneCss,()=>roundView(nodes,store,layoutChanged))
     enable('choicesEnabled',commandCss,()=>commands(passages))
     const sheet=rules('sheet',sheetCss)
     undo.push(store.subscribe(['shopEnabled','wardrobeEnabled'],p=>sheet(p.shopEnabled || p.wardrobeEnabled)))

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settings,settle} from './desk-settings.mts'
+import {checkTone} from './tone.mts'
 
 export function shortcutControls(p:Page){
   const grip=p.locator('.grip'),bar=p.locator('.dock'),menu=p.locator('#shortcuts')
@@ -90,6 +91,7 @@ export async function checkShortcuts(p:Page,url:string){
   await p.keyboard.press('Enter')
   await menu.waitFor()
   assert.equal(await focus(),'日志')
+  await checkTone(action('日志'),'squircle')
   assert.equal(await action('角色信息').count(),0)
   await p.keyboard.press('Escape')
   assert.equal(await focus(),'更多')

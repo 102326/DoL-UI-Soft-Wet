@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {checkLayoutProbe} from './diagnostics.mts'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
+import {checkTone} from './tone.mts'
 
 export async function checkPlanEdges(p:Page,url:string){
   await p.goto(url+'?round')
@@ -88,6 +89,9 @@ export async function checkPlanEdges(p:Page,url:string){
     await bar.locator('[data-part=leftaction]').click()
     await p.locator('#radiobutton-leftaction-1').click()
     assert.equal(await bar.locator('[data-changed]').count(),1)
+    await send.scrollIntoViewIfNeeded()
+    await settle(p)
+    await checkTone(send,'bevel')
     await send.evaluate((b,r)=>{
       const input=r.list.querySelector<HTMLInputElement>('#radiobutton-rightaction-1')!
       input.replaceWith(input.cloneNode(true))

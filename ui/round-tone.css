@@ -1,0 +1,28 @@
+/* Hierarchy only. Keep native choices, the control border boxes and the
+   keyboard outline untouched. The cut corner belongs to the ink inside. */
+#passages[data-sw-next] [data-swn-round-plan] {
+  & > div > button, & > header > button:last-child {
+    position:relative;isolation:isolate;
+  }
+  & > div > button:not([aria-current=true],[data-changed],:hover,:active,:focus-visible) {
+    --swn-control:var(--swn-fill-subtle);--swn-stroke:var(--swn-border-subtle);
+  }
+  & > div > button:is([data-changed],[aria-current=true]), & > header > button:last-child:not(:disabled) {
+    --swn-control:var(--swn-current);--swn-stroke:transparent;
+  }
+  & > div > button:is([data-changed],[aria-current=true])::before,
+  & > header > button:last-child:not(:disabled)::before {
+    content:"";position:absolute;inset:0;border-radius:9px;z-index:-1;
+    pointer-events:none;border:1px solid color-mix(in srgb,var(--swn-accent) 46%,transparent);
+    @supports (corner-shape:bevel) {corner-shape:bevel}
+  }
+  & > div > button[data-changed]::before {
+    border-inline-start:3px solid var(--swn-accent);
+    background:linear-gradient(100deg,color-mix(in srgb,var(--swn-accent) 9%,transparent),transparent 70%);
+  }
+  & > header > button:last-child:not(:disabled)::before {
+    border-color:color-mix(in srgb,var(--swn-accent) 62%,transparent);
+    background:linear-gradient(165deg,color-mix(in srgb,var(--swn-accent) 10%,transparent),transparent);
+  }
+  & button:focus-visible::before {opacity:0}
+}

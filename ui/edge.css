@@ -39,6 +39,16 @@
   }
   .tools header{font-size:13px;letter-spacing:.08em;padding:6px 12px 9px;color:var(--swn-muted)}
   .tools .sw-action {width:100%;min-height:46px;justify-content:start;gap:12px;padding-inline:12px;line-height:1.3}
+  .tools .sw-action:not(.hide) {
+    position:relative;isolation:isolate;
+    &::before {
+      content:"";position:absolute;pointer-events:none;z-index:-1;
+      inset-inline-start:6px;inset-block:0;margin-block:auto;
+      width:31px;height:31px;border-radius:11px;
+      background:color-mix(in srgb,var(--swn-accent) 8%,transparent);
+      @supports (corner-shape:squircle) {corner-shape:squircle}
+    }
+  }
   .tools svg{color:var(--swn-accent)}
   .tools .sw-action:focus-visible{background:var(--swn-tint);outline-offset:-2px}
   .tools .hide{margin-top:6px;border-radius:0 0 12px 12px;border-top:1px solid var(--swn-rule);color:var(--swn-muted);font-size:14px}
