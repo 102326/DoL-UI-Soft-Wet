@@ -139,7 +139,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const pages=new Set<PageAdapter>()
     const view=overview(host,nodes,layoutChanged,()=>[...pages].some(page=>page.engaged()))
     undo.push(view.leave)
-    const climate=weatherPanel(nodes,store,root,view.watchSky)
+    const climate=weatherPanel(host,nodes,store,root,view.watchSky)
     undo.push(climate.dispose)
     const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,
       report:()=>feedback(passages,store.read(),__NEXT_BUILD__,host.version,climate.preview.legacy),
@@ -239,7 +239,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }
     }))
     undo.push(()=>passages.removeAttribute('data-swn-native-only'))
-    undo.push(store.subscribe(['glass','weatherMode','weatherStrength'],()=>{if(ready)climate.refresh()}))
+    undo.push(store.subscribe(['glass','weatherMode','weatherStrength','rainFlow'],()=>{if(ready)climate.refresh()}))
     undo.push(store.subscribe(['compactStats'],p=>rail.toggleAttribute('data-swn-compact',p.compactStats)))
     undo.push(()=>rail.removeAttribute('data-swn-compact'))
     return {dispose:release,leave(){

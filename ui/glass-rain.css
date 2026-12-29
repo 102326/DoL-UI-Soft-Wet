@@ -1,0 +1,39 @@
+/* Each strip is bounded by a verified, non-scrolling pane. The centre
+   and controls belong to the original surface. */
+[data-swn-flow] {
+  display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;
+  pointer-events:none;user-select:none;border-radius:inherit;
+  & * {pointer-events:none}
+  & > span {
+    position:absolute;display:block;top:0;bottom:0;left:0;width:min(17%,56px);overflow:hidden;
+    mask-image:linear-gradient(90deg,#000 0 11px,#000c 20px,#0004 37px,transparent),
+      linear-gradient(transparent 3px,#000 42px,#000 calc(100% - 36px),transparent);
+    mask-composite:intersect;
+    background:
+      radial-gradient(ellipse 26px 50% at 0 37%,#85bded31,transparent),
+      linear-gradient(90deg,#c8ebff48,transparent 2px,#89c3f20e 4px,transparent 46px);
+    &::before {
+      content:"";position:absolute;inset:0;
+      background:
+        radial-gradient(ellipse 1.25px 1.65px at 5px 17px,#e7f6ff88,#92cdff47 64%,transparent),
+        radial-gradient(ellipse 1.5px 2.5px at 14px 55px,#daefffa1,#34537b66 61%,transparent),
+        radial-gradient(ellipse 2px 2.75px at 27px 64px,#ddf5ffd4,#a3dbf949 46%,transparent),
+        radial-gradient(ellipse 1.35px 1.7px at 11px 4px,#cfe4ff77,transparent);
+      background-size:41px 79px,36px 127px,57px 183px,49px 61px;
+    }
+    & + span {
+      left:auto;right:0;transform:scaleX(-1);
+      &::before {background-position-y:83px}
+    }
+    & > i {
+      display:block;position:absolute;left:0;top:0;width:56px;height:100%;
+      /* Stone Free caps the buffer at 2x. Keep the same 1.5x sample
+         density as the tablet trial, restoring the full size in CSS. */
+      @media(min-resolution:2dppx){
+        width:42px;height:75%;transform:scale(calc(4 / 3));transform-origin:top left;
+      }
+      & > canvas {max-width:none;max-height:none}
+    }
+  }
+}
+@media(prefers-reduced-motion:reduce){[data-swn-flow]{display:none}}

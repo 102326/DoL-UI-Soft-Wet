@@ -12,6 +12,7 @@ import {settle} from '../review/layout/desk-settings.mts'
 
 import {edges,unpainted,checkGlass,weatherCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
+import {flowTest} from './flow-test.mts'
 
 // Inspect the actual image declaration, including when the only open
 // surface is in the shadow tree. It must be the same object in both roots.
@@ -131,7 +132,7 @@ const assets=Object.fromEntries(boot.additionFile.slice(2).map((name:string)=>{
   return [name,bytes.toString('base64')]
 }))
 const modules=JSON.parse(readFileSync(resolve(dir,product+'.modules.json'),'utf8')) as string[]
-assert.deepEqual(modules.filter(m=>m.startsWith('weather/')),['weather/conditions.ts','weather/effect.ts','weather/preferences.ts','weather/ribbons.css'])
+assert.deepEqual(modules.filter(m=>m.startsWith('weather/')),['weather/conditions.ts','weather/effect.ts','weather/flow.frag','weather/preferences.ts','weather/ribbons.css'])
 for(const module of modules.filter(m=>m.startsWith('weather/'))){
   const source=readFileSync(resolve(import.meta.dirname,'..',module),'utf8')
   assert.doesNotMatch(source,/from ['"]\.\.|setInterval|setTimeout|requestAnimationFrame|getContext\(|\.setTemperature|\.Engine\.|\.variables\s*=|new MutationObserver|\.sww\b/)
@@ -599,4 +600,6 @@ try{
   await off(count+2,count)
   assert.deepEqual(errors,[])
   console.log('PASS weather: off during decompression and bitmap decode, missing and corrupt WebP, retry, full storage still releases effect')
+  await flowTest(p,inject,signal)
+  assert.deepEqual(errors,[])
 }finally{await browser.close()}

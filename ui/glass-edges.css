@@ -63,6 +63,9 @@
           &::after {animation-delay:calc(-.39 * var(--swn-panel-period))}
         }
       }
+      /* A failed second pane can need the static WebP while a healthy
+         one continues to use its two live strips. */
+      &:has([data-swn-flow]) {&::before,&::after {content:none;animation:none}}
     }
   }
 }

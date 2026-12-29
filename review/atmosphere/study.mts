@@ -209,7 +209,8 @@ export async function attachStudy(node:Element,settings:{
   function tick(){
     if(!bands || !glass() || done)return release()
     try{bands.draw(performance.now()-start);calls++;frame=requestAnimationFrame(tick)}
-    catch{fallback('draw')}
+    // A draw can see isContextLost() before the queued DOM event.
+    catch(error){fallback(error instanceof Error && error.message==='context lost'?'context lost':'draw')}
   }
   function play(t:number){
     if(done || failure || !glass())return

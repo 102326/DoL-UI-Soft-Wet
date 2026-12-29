@@ -76,13 +76,21 @@ export function mountGraphic(slot: HTMLElement, brush: Brush, clock: () => numbe
   try { painter = brush(canvas) }
   catch (error) { console.warn('Stone Free surface unavailable',error) }
   if (!painter) {release(); return null}
-  slot.append(canvas)
-  canvas.addEventListener('webglcontextlost',release)
-  canvas.addEventListener('contextlost',release)
-  doc.addEventListener('visibilitychange',invalidate)
-  reduced.addEventListener('change',invalidate)
-  size.observe(slot)
-  visibility.observe(slot)
+  try {
+    slot.append(canvas)
+    canvas.addEventListener('webglcontextlost',release)
+    canvas.addEventListener('contextlost',release)
+    doc.addEventListener('visibilitychange',invalidate)
+    reduced.addEventListener('change',invalidate)
+    size.observe(slot)
+    visibility.observe(slot)
+  } catch (error) {
+    // No handle has reached the caller. Roll back the painter as well as
+    // the listeners already attached, even if the final observer failed.
+    try { release() }
+    catch (cleanup) { throw new AggregateError([error,cleanup],'Surface mount and rollback failed') }
+    throw error
+  }
   return {
     invalidate, release,
     pause(value: boolean) { if (value !== paused) {paused = value; invalidate()} },

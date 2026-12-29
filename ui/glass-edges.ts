@@ -22,9 +22,16 @@ export function attachTexture(root:ShadowRoot,url:string){
   const image='url("'+url+'")'
   rule.backgroundImage=[image,image,image].join(',')
   if(rule.backgroundImage==='none')throw Error('Cannot bind glass texture')
+  const remove=adoptGlassStyle(root,sheet)
+  return ()=>{
+    rule.removeProperty('background-image')
+    remove()
+  }
+}
+
+export function adoptGlassStyle(root:ShadowRoot,sheet:CSSStyleSheet){
   const owners=[document,root]
   function release(){
-    rule!.removeProperty('background-image')
     for(const owner of owners){
       const sheets=owner.adoptedStyleSheets
       const index=sheets.indexOf(sheet)

@@ -222,3 +222,28 @@ export async function savedGlass(p:Page,strength:number){
     await original.waitFor({state:'detached'})
   }
 }
+
+export async function checkRainEdges(pane:Locator){
+  const layer=pane.locator('[data-swn-flow]')
+  await layer.waitFor()
+  await settle(layer.page())
+  await layer.page().waitForFunction(()=>{
+    const root=document.querySelector('[data-sw-next-tools] > div')?.shadowRoot
+    return [document,root].every(scope=>scope &&
+      [...scope.querySelectorAll<HTMLCanvasElement>('[data-swn-flow] canvas')].every(c=>c.width>0&&c.width<=112))
+  })
+  const ok=await layer.evaluate(n=>{
+    const box=n.getBoundingClientRect(),outer=(n as HTMLElement).offsetParent!.getBoundingClientRect()
+    const sides=n.querySelectorAll('canvas')
+    return box.height>40 && box.width>80 && Math.abs(outer.width-box.width)<=4 && Math.abs(outer.height-box.height)<=4 &&
+      Math.abs(outer.x-box.x)<=2 && Math.abs(outer.y-box.y)<=2 && sides.length===2 &&
+      [...sides].every((c,i)=>{
+        const strip=c.parentElement!.parentElement!.getBoundingClientRect()
+        return getComputedStyle(c).pointerEvents==='none' && getComputedStyle(n).pointerEvents==='none' &&
+          strip.width<=56 && Math.abs(strip.height-box.height)<1 &&
+          Math.abs(i?strip.right-box.right:strip.left-box.left)<1 && c.width<=112 && c.height>0 &&
+          !n.contains(document.elementFromPoint(strip.x+3,strip.y+strip.height/2))
+      })
+  })
+  assert.ok(ok)
+}

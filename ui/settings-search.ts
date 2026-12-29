@@ -40,7 +40,8 @@ export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'availab
   ]
   if(weather!=='absent')appearance.push(
     ['天气氛围','[name=weather]:checked','雨 雪 雾 流水 动效',sky],
-    ['边缘强度',range('weatherStrength'),'天气强度 雨量',sky??(draft.weatherMode==='off'?'先开启天气':undefined)]
+    ['边缘强度',range('weatherStrength'),'天气强度 雨量',sky??(draft.weatherMode==='off'?'先开启天气':undefined)],
+    ['雨滴汇流','[data-setting=flow] input','雨天 流水 雨丝 天气 动态',sky??(draft.weatherMode!=='light'?'先选择轻动态':undefined)]
   )
   const tools:Row[]=[
     ['入口布局','[name=shortcut-layout]:checked','快捷面板 悬浮球 侧边工具柄 底栏'],

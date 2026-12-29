@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
-import {edges,material,checkGlass,weatherCycle,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
+import {edges,material,checkRainEdges,checkGlass,weatherCycle,unpainted,opaquePreview,savedGlass} from './glass-edges.mts'
 import {shortcutControls} from './shortcuts.mts'
 import {enterReader} from './immersion.mts'
 import {exerciseOverlay} from './overlay-path.mts'
@@ -83,7 +83,7 @@ export async function weatherState(p:Page){
 
 export async function assertWeatherOff(p:Page){
   assert.deepEqual(await weatherState(p),{subscriptions:[],rules:0,effect:'',mode:'',opacity:'',animations:0})
-  assert.equal(await p.locator('#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
+  assert.equal(await p.locator('[data-swn-flow],#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
   await unpainted(p.locator('#ui-bar,#passages,.sheet,.tool-frame,#customOverlayContainer,#customOverlay'))
 }
 
@@ -261,8 +261,27 @@ export async function checkWeather(p:Page,report:(line:string)=>void){
   const again=await simulateWeather(p,'heavyPrecipitation',mildBase,0)
   assert.ok(again[0]==='rain' && again[2]!<8,JSON.stringify(again))
   await wait('rain')
+  const rainPanel=p.locator('dialog.settings[open]')
+  const flow=rainPanel.getByRole('switch',{name:'雨滴汇流'})
+  assert.equal(await flow.isChecked(),false)
+  await flow.check()
+  await checkRainEdges(rainPanel)
+  await light.waitFor({state:'detached'})
   await finishWeather(p,'保存')
   await excluded()
+  await exerciseOverlay(p,'journal','rail',async()=>{
+    await checkRainEdges(p.locator('#customOverlayContainer'))
+    assert.equal(await light.count(),0)
+  },close=>close.tap())
+  await excluded()
+  await openWeather(p)
+  assert.ok(await flow.isChecked())
+  await checkRainEdges(rainPanel)
+  await flow.uncheck()
+  await wait('rain')
+  await finishWeather(p,'保存')
+  await excluded()
+  report('Rain flow opt-in, both rendered edges in settings and journal, lossless return to WebP')
   await exerciseOverlay(p,'journal','rail',async()=>{
     await material(p,'rain')
     await checkGlass(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'),1,true)

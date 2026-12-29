@@ -173,10 +173,10 @@ onMounted(()=>{
   }
 })
 watch(()=>[draft.glass,draft.clarity],()=>light?.update(draft))
-watch(()=>[draft.glass,draft.weatherMode,draft.weatherStrength],()=>{
-  const {glass,weatherMode,weatherStrength}=draft
-  props.weather?.change({glass,weatherMode,weatherStrength})
-})
+watch(()=>[draft.glass,draft.weatherMode,draft.weatherStrength,draft.rainFlow],()=>{
+  const {glass,weatherMode,weatherStrength,rainFlow}=draft
+  props.weather?.change({glass,weatherMode,weatherStrength,rainFlow})
+},{flush:'post'}) // Recheck the glass after Vue applies the material to the sheet.
 onBeforeUnmount(()=>{
   unmark?.()
   props.weather?.change()
@@ -244,8 +244,8 @@ function resetSection() {
     const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled}=defaults
     Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled})
   } else {
-    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, readingCue} = defaults
-    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, readingCue})
+    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue} = defaults
+    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, rainFlow, readingCue})
   }
 }
 </script>
@@ -386,10 +386,13 @@ function resetSection() {
             </div>
             <Scale field="weatherStrength" label="边缘强度" unit="%" v-model="draft.weatherStrength"
               :disabled="!draft.glass || draft.weatherMode==='off' || weather.legacy"/>
+            <Switch data-setting="flow" v-model="draft.rainFlow"
+              :disabled="!draft.glass || draft.weatherMode!=='light' || weather.legacy">雨滴汇流</Switch>
             <p class="hint weather-hint" aria-live="polite">
               <template v-if="weather.legacy">请停用旧版独立天气包并重载。天气已随主包提供。</template>
               <template v-else-if="!draft.glass">开启 Acrylic 玻璃后可见天气效果。已保留档位和强度。</template>
-              <template v-else-if="draft.weatherMode==='off'">雨、雪和雾只出现在玻璃弹窗与快捷面板边缘。</template>
+              <template v-else-if="draft.weatherMode==='off'">雨、雪和雾只出现在玻璃弹窗与快捷面板边缘。选择轻动态可开启汇流。</template>
+              <template v-else-if="draft.weatherMode==='light' && !draft.rainFlow">{{weather.message.value || '当前场景没有可见天气'}}。汇流会用更多图形资源绘制雨滴。</template>
               <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
             </p>
           </template>

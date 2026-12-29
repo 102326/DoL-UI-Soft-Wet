@@ -6,8 +6,8 @@ import { relative, isAbsolute, resolve } from 'node:path'
 
 const framework='StoneFreeNext'
 const product='SoftWetNext'
-const hostVersion='0.1.8'
-const uiVersion='3.0.0-alpha.8'
+const hostVersion='0.1.9'
+const uiVersion='3.0.0-alpha.9'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
@@ -22,7 +22,7 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
           const vueModule = side === 'ui' && /^node_modules\/(@vue\/|vue\/)/.test(file)
           const sdk = (side === 'ui' || side === 'examples') && file==='sdk/connect.ts'
-          const weather = side==='ui' && /^weather\/(?:conditions\.ts|preferences\.ts|effect\.ts|ribbons\.css)$/.test(file)
+          const weather = side==='ui' && /^weather\/(?:conditions\.ts|preferences\.ts|effect\.ts|ribbons\.css|flow\.frag)$/.test(file)
           if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule && !sdk && !weather))
             this.error('Unexpected dependency in '+side+': '+file)
           modules.add(file)

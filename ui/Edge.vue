@@ -17,7 +17,12 @@ const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
 const open = ref(false)
-watch(open,()=>tools.windowChanged?.(),{flush:'post'})
+// v-show applies its display update in the post-flush queue as well.
+// Report an opening only once the tool frame has real bounds.
+watch(open,show=>{
+  if(show)nextTick(()=>{if(open.value)tools.windowChanged?.()})
+  else tools.windowChanged?.()
+},{flush:'post'})
 const visible = ref(false)
 function slide(show:boolean) {
   const node=panel.value?.parentElement
