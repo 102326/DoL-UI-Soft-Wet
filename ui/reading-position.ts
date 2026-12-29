@@ -1,10 +1,11 @@
 import {firstLine,passageBody} from './reading'
 import {currentPassage} from './passage'
+import type {ReadingCue} from './reading-cue'
 import {watchSession,type StoryWindow} from './session'
 
 type Row=Text|HTMLParagraphElement|HTMLAnchorElement
 type Spot={key:string;y:number;offset:number}
-type Bookmark={page:string;points:Spot[];focus?:string}
+type Bookmark={page:string;points:Spot[];focus?:string;exact:boolean}
 const owned='[hidden],.hidden,[aria-hidden=true],[inert],[data-sf-owner],[data-sw-owner]'
 function key(node:Row){
   const text=node.textContent
@@ -46,6 +47,7 @@ function capture(page:HTMLElement,body:HTMLElement,previous?:Spot):Bookmark|unde
     offset=prefix.toString().length
   }
   const points:Spot[]=[]
+  let exact=false
   for(const i of [at,at+1,at-1]){
     const item=list[i]
     if(!item)continue
@@ -54,6 +56,7 @@ function capture(page:HTMLElement,body:HTMLElement,previous?:Spot):Bookmark|unde
     const start=i===at?offset:item instanceof Text?0:-1
     const y=lineTop(item,start)
     if(y===undefined)continue
+    if(i===at)exact=true
     // The first character of a wrapped line changes with its width. Keep
     // the original character on that line until the reader moves away.
     if(i===at && previous?.key===k && previous.offset>=0 &&
@@ -67,13 +70,13 @@ function capture(page:HTMLElement,body:HTMLElement,previous?:Spot):Bookmark|unde
   // A duplicate disappearing must not grant focus to the surviving copy.
   if(points.length){
     const focus=active && key(active)
-    return {page:page.id,points,focus:focus && !list.some(n=>n!==active && key(n)===focus)?focus:undefined}
+    return {page:page.id,points,exact,focus:focus && !list.some(n=>n!==active && key(n)===focus)?focus:undefined}
   }
 }
 
 // This bookmark belongs to one rendering of one passage. Never jump back
 // when revisiting a location later, or keep a node from an old save alive.
-export function readingPosition(passages:HTMLElement,reset?:()=>void){
+export function readingPosition(passages:HTMLElement,reset?:()=>void,cue?:ReadingCue){
   let page:HTMLElement|undefined,body:HTMLElement|undefined
   let bookmark:Bookmark|undefined,frame=0,readFrame=0
   let controller:AbortController|undefined
@@ -82,7 +85,7 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
     frame=0
     bookmark=undefined
   }
-  const stop=watchSession(window as StoryWindow,()=>{cancel();reset?.()})
+  const stop=watchSession(window as StoryWindow,()=>{cancel();cue?.reset();reset?.()})
   function usable(){
     return page?.isConnected && body?.isConnected && !page.hasAttribute('data-swn-trial') &&
       !passages.matches('[data-swn-window],:has(:modal)') && !body.closest(owned)
@@ -102,17 +105,22 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
       const matched=candidates.filter(n=>key(n)===k)
       if(matched.length===1)return matched[0]
     }
+    let exact=false
     for(const {key:k,offset,y} of bookmark.points){
       const target=one(k)
       if(!target)continue
       const top=lineTop(target,offset)
       if(top===undefined)continue
+      exact=bookmark.exact && bookmark.points[0]?.key===k
       if(Math.abs(top-y)>.5)window.scrollBy({top:top-y,behavior:'instant'})
       break
     }
     if(bookmark.focus && document.activeElement===document.body){
       const link=one(bookmark.focus)
-      if(link instanceof HTMLAnchorElement && link.getClientRects().length)link.focus({preventScroll:true})
+      if(link instanceof HTMLAnchorElement && link.getClientRects().length){
+        link.focus({preventScroll:true})
+        if(exact)cue?.focused(link)
+      }
     }
   }
   function redraw(){
@@ -133,7 +141,9 @@ export function readingPosition(passages:HTMLElement,reset?:()=>void){
   // without replacing a direct child. Share the existing cancellable frame.
   const reflow=new ResizeObserver(redraw)
   function leave(){
+    cue?.reset()
     if(page && body && !frame && usable())remember()
+    if(bookmark)bookmark.exact=false
     redraws.disconnect()
     reflow.disconnect()
     controller?.abort()

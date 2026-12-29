@@ -1,3 +1,9 @@
+/* An optional, short return cue. Foreground and selection remain native. */
+#passages[data-sw-next] > .passage[data-swn-reading][data-swn-cue]::highlight(swn-read-return) {
+  background-color:color-mix(in srgb,var(--swn-accent) 20%,transparent);
+  text-decoration:underline;
+  text-decoration-color:var(--swn-accent);
+}
 /* The original rail remains mounted and keeps its own stowed flag. */
 #ui-bar[data-sw-next][data-swn-quiet] {
   &, & :not([data-swn-peek],[data-swn-peek] *) {visibility:hidden !important;pointer-events:none !important}

@@ -26,7 +26,7 @@ const fonts=group('reading',[
 
 export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'available',draft:{
   glass:boolean;weatherMode:string;shortcutLayout:string;edgeEnabled:boolean;shopEnabled:boolean;customColor:string
-}){
+},canCue:boolean){
   const edge=draft.shortcutLayout==='edge'
   const enable=draft.edgeEnabled?undefined:'先显示工具柄'
   const glass=draft.glass?undefined:'先开启玻璃'
@@ -60,7 +60,9 @@ export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'availab
     ['战斗','[data-setting=round] input','回合 页面布局'],
     ['原生弹窗','[data-setting=overlays] input','窗口 日志 社交 存档 页面布局']
   )
-  return [...reading,...(hasFonts?fonts:[]),...group('appearance',appearance),...group('tools',tools)]
+  if(hasFonts && canCue)appearance.push(['返回正文时提示原处','[data-setting=reading-cue] input','阅读反馈 阅读续线 选中文字 焦点 高亮 返回原处'])
+  return [...reading,...(hasFonts?fonts:[]),
+    ...group('appearance',appearance),...group('tools',tools)]
 }
 
 export function findSettings(index:Setting[],text:string){

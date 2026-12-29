@@ -3,19 +3,20 @@ import type {PreferenceStore} from './preferences'
 import {defaults,limits} from './preferences'
 import {currentPassage} from './passage'
 import {firstLine} from './reading'
+import type {ReadingCue} from './reading-cue'
 import {material} from './material'
 import css from './reader-tools.css?inline'
 
 type Sheet=NonNullable<ReturnType<NonNullable<StoneFree['presentSheet']>>>
-type History={open:(button:HTMLButtonElement)=>void;available:()=>boolean}
+type History={open:(button:HTMLButtonElement,resume?:()=>void)=>void;available:()=>boolean}
 
 export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:PreferenceStore,
-  root:ShadowRoot,history:History,update:()=>void){
+  root:ShadowRoot,history:History,update:()=>void,cue:ReadingCue){
   const layer=host.createLayer(document,css,document.body,root)
   const tools=document.createElement('nav')
   tools.className='reader-tools sw-surface sw-glass'
   tools.setAttribute('aria-label','沉浸阅读')
-  function action(name:string,short:string,click:()=>void){
+  function action(name:string,short:string,click:(e:MouseEvent)=>void){
     const button=document.createElement('button')
     button.type='button'
     button.className='sw-action'
@@ -27,8 +28,9 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
     return button
   }
   const status=action('查看角色状态','状态',showStatus)
-  const book=action('阅读回看','回看',()=>history.open(book))
+  const book=action('阅读回看','回看',e=>history.open(book,cue.take(book,e)))
   const exit=action('退出沉浸','退出沉浸',()=>end(true))
+  const stopCue=store.subscribe(['readingCue'],p=>cue.bind(p.readingCue,[status,book]))
   let active=false,blocked=false
   let origin:HTMLButtonElement|undefined
   let sheet:Sheet|undefined
@@ -49,10 +51,11 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
     sheet.dispose()
     return true
   }
-  function showStatus(){
+  function showStatus(event:MouseEvent){
     if(!active || blocked || sheet || covered())return
     const node=meters()
     if(!node)return
+    const resume=cue.take(status,event)
     const button=document.createElement('button')
     button.type='button'
     button.textContent='返回正文'
@@ -67,7 +70,10 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
       sheet=undefined
       // presentSheet restores the sibling inert flags after abort delivery.
       queueMicrotask(()=>{
-        if(active && !blocked && !covered() && !sheet)status.focus({preventScroll:true})
+        if(active && !blocked && !covered() && !sheet){
+          status.focus({preventScroll:true})
+          resume?.()
+        }
       })
     }
     sheet=host.presentSheet?.(node,button,'角色状态',closeStatus)
@@ -127,6 +133,7 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
   }
   function end(restore=false){
     if(!active)return
+    cue.reset()
     active=false
     closeStatus()
     document.removeEventListener('keydown',key)
@@ -161,6 +168,6 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
         book.hidden=!history.available()
       }
     },
-    dispose(){end();layer.dispose()}
+    dispose(){end();stopCue();cue.bind(false,[status,book]);layer.dispose()}
   }
 }

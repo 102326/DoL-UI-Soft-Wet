@@ -5,6 +5,7 @@ import {immersion} from './immersion'
 import readingCss from './immersion.css?inline'
 import {readingDrawer} from './reading-drawer'
 import {readingPosition} from './reading-position'
+import {readingCue} from './reading-cue'
 import {connect} from '../sdk/connect'
 import type {StoneFree,Region,Palette} from '../sdk/connect'
 import { palettes, preferences, type PreferenceStore } from './preferences'
@@ -108,7 +109,8 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const history=readingDrawer(host,store,passages,root)
     undo.push(history.dispose)
     let reader:ReturnType<typeof immersion>|undefined
-    const position=readingPosition(passages,()=>{history.reset();reader?.end()})
+    const cue=readingCue(passages,root)
+    const position=readingPosition(passages,()=>{history.reset();reader?.end()},cue)
     undo.push(position.dispose)
     const fonts=localFonts(document,store,family=>{faceRule.textContent=readingFont(family)})
     undo.push(fonts.dispose)
@@ -187,7 +189,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }
     })
     undo.push(edge)
-    reader=immersion(host,nodes,store,root,history,updateTools)
+    reader=immersion(host,nodes,store,root,history,updateTools,cue)
     undo.push(reader.dispose)
     // A setting owns the adapter and its CSS. A passage change leaves the
     // current page, while disabling also drops the adapter itself.

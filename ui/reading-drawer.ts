@@ -74,7 +74,8 @@ export function readingDrawer(host:StoneFree,store:PreferenceStore,passages:HTML
       (!!book.length || page.hasAttribute('data-swn-reading')) && !passages.hasAttribute('data-swn-window') &&
       !document.querySelector(':modal,:popover-open,#ui-overlay.open') && !root.querySelector(':modal')
   }
-  function open(origin:HTMLButtonElement){
+  let afterClose:(()=>void)|undefined
+  function open(origin:HTMLButtonElement,resume?:()=>void){
     if(!origin.isConnected || !available() || panel.open || surface.closing)return
     const p=store.read()
     for(const [key,value] of Object.entries(material(p)))wrapper.style.setProperty(key,value)
@@ -90,11 +91,15 @@ export function readingDrawer(host:StoneFree,store:PreferenceStore,passages:HTML
     panel.append(wrapper)
     try{
       surface.show(origin)
+      afterClose=resume
       passages.dataset.swnHistory=''
       stream.scrollTop=0
     }catch{closed()}
   }
   function closed(){
+    const resume=afterClose
+    afterClose=undefined
+    if(resume)queueMicrotask(resume)
     delete passages.dataset.swnHistory
     wrapper.remove()
     resetSearch()

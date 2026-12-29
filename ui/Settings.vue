@@ -2,6 +2,7 @@
 import type { DressSheet } from './studio'
 import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import SettingsSearch from './SettingsSearch.vue'
+import {canCue} from './reading-cue'
 import Feedback from './Feedback.vue'
 import type {Report} from './feedback'
 import {sections,settingIndex,type Setting} from './settings-search'
@@ -102,7 +103,7 @@ async function showReport(){
   await nextTick()
   sheet.value?.querySelector<HTMLButtonElement>('.report-head button')?.focus({preventScroll:true})
 }
-const index=computed(()=>settingIndex(!!props.fonts,!props.weather?'absent':props.weather.legacy?'legacy':'available',draft))
+const index=computed(()=>settingIndex(!!props.fonts,!props.weather?'absent':props.weather.legacy?'legacy':'available',draft,canCue))
 let unmark:(()=>void)|undefined
 let previous=0
 function find(){
@@ -243,8 +244,8 @@ function resetSection() {
     const {shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled}=defaults
     Object.assign(draft,{shopEnabled,shopType,wardrobeEnabled,roundEnabled,overlaysEnabled,compactStats,choicesEnabled})
   } else {
-    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength} = defaults
-    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength})
+    const {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, readingCue} = defaults
+    Object.assign(draft, {palette, accent, customColor, glass, clarity, weatherMode, weatherStrength, readingCue})
   }
 }
 </script>
@@ -392,6 +393,11 @@ function resetSection() {
               <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
             </p>
           </template>
+          <fieldset v-if="fonts && canCue">
+            <legend>阅读反馈</legend>
+            <Switch data-setting="reading-cue" v-model="draft.readingCue">返回正文时提示原处</Switch>
+            <p class="hint">沉浸阅读时，选中文字再查看状态或回看。返回时会短暂标出原文。</p>
+          </fieldset>
         </template>
       </section>
       <aside v-if="!live" aria-label="阅读预览">

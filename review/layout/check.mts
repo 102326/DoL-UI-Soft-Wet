@@ -6,6 +6,7 @@ import {checkShelfEdges} from './shelf-edges.mts'
 import {appearanceNext} from './appearance-next.mts'
 import {checkModules} from './modules.mts'
 import {checkPosition} from './position.mts'
+import {checkCue} from './reading-cue.mts'
 import {checkCommands} from './commands.mts'
 import {checkEdgeRelease} from './edge-release.mts'
 import assert from 'node:assert/strict'
@@ -90,6 +91,9 @@ try {
   await checkEdgeRelease(position,url)
   await checkPosition(position,url)
   await position.close()
+  const cue=await deskPage()
+  await checkCue(cue,url)
+  await cue.close()
   const commands=await deskPage()
   await checkCommands(commands,url)
   await commands.close()

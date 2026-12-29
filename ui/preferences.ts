@@ -33,7 +33,7 @@ const nextDefaults={
   shortcutOrder:defaultOrder,shortcutLayout:'edge' as 'edge'|'bottom',
   shopType:'game' as ShopType,weatherMode:'off' as Mode,weatherStrength:60,
   shopEnabled:true,wardrobeEnabled:true,roundEnabled:true,overlaysEnabled:true,choicesEnabled:true,
-  compactStats:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
+  compactStats:false,readingCue:false,column:54,choiceAlign:'left' as 'left'|'center',fontName:'',customColor:''
 }
 type NextPreferences=typeof nextDefaults
 export interface Preferences extends NextPreferences {
@@ -77,7 +77,7 @@ function decode(value: unknown): Preferences {
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max && (n-min)%step === 0)
       result[field] = n
   }
-  for (const field of ['glass','edgeEnabled','edgeSwipe','compactStats','shopEnabled','wardrobeEnabled','roundEnabled','overlaysEnabled','choicesEnabled'] as const) {
+  for (const field of ['glass','edgeEnabled','edgeSwipe','compactStats','readingCue','shopEnabled','wardrobeEnabled','roundEnabled','overlaysEnabled','choicesEnabled'] as const) {
     const flag: unknown = Reflect.get(value, field)
     if (typeof flag === 'boolean') result[field] = flag
   }
