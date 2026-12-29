@@ -144,6 +144,36 @@ async function checkLowReadings(p:Page){
   for(const r of rows.slice(2))assert.ok(contrastRatio(r.start,r.middle)>=3,JSON.stringify(rows))
 }
 
+// Read the game's colour decisions. A 125% first fill and its red overlay
+// remain two native layers. The second layer must not recolour the label.
+export async function checkMeterSignals(p:Page,expected:string[]){
+  const marked=await p.locator(root).evaluate(group=>{
+    const rows=[...group.children]
+    const marker=(n:Element)=>getComputedStyle(n).backgroundImage.startsWith('linear-gradient(')
+    const profile=()=>[...document.querySelectorAll('#ui-bar #img,#ui-bar canvas,#ui-bar-toggle'),
+      ...rows,...group.querySelectorAll('.meter,.rightMeter,.meter > div,.rightMeter > div')].map(n=>{
+        const r=n.getBoundingClientRect()
+        return [r.x,r.y,r.width,r.height]
+      })
+    const before=profile()
+    const active=rows.filter(marker).map(n=>{
+      const fill=n.lastElementChild!.firstElementChild!
+      const text=n.firstElementChild!.firstElementChild
+      const ink=getComputedStyle(fill).backgroundColor
+      return [n.id,getComputedStyle(n).boxShadow.includes(ink),
+        !text || getComputedStyle(text).getPropertyValue('--swn-meter-tone')===
+        getComputedStyle(fill).getPropertyValue('--swn-meter-tone')]
+    })
+    const style=document.createElement('style')
+    style.textContent='#ui-bar #statmeters > div{background-image:none!important;box-shadow:none!important}'
+    document.head.append(style)
+    try{
+      return {active,still:rows.some(marker),stable:JSON.stringify(before)===JSON.stringify(profile())}
+    }finally{style.remove()}
+  })
+  assert.deepEqual(marked,{active:expected.map(n=>[n+'caption',true,true]),still:false,stable:true})
+}
+
 // At the end of --appearance only, let the game draw both caption types
 // from disposable progress. These values are never saved.
 export async function checkMeterVariants(p:Page){
@@ -165,6 +195,7 @@ export async function checkMeterVariants(p:Page){
   }
   await render(true)
   await checkMeterPaint(p)
+  await checkMeterSignals(p,['pain','stress'])
   const layers=await group.locator('#paincaption > .meter').evaluate(track=>{
     const box=track.getBoundingClientRect()
     return [...track.children].map(n=>{
@@ -177,12 +208,14 @@ export async function checkMeterVariants(p:Page){
   assert.ok(Math.abs(layers[0]!.width-1)<.01&&Math.abs(layers[1]!.width-.25)<.01)
   assert.notEqual(layers[1]!.boundary,'none')
   await render(false)
+  await checkMeterSignals(p,['pain','stress'])
   const small=await paint(group.locator(':scope > div > .rightMeter'))
   assert.equal(small.length,10)
   assert.ok(small[1]!.x>small[0]!.x+small[0]!.width&&Math.abs(small[1]!.y-small[0]!.y)<1)
   assert.ok(small.every(n=>n.width>=36&&Math.abs(n.height-5)<.5))
   for(const descriptions of [true,false]){
     await render(descriptions,true)
+    await checkMeterSignals(p,[])
     await checkLowReadings(p)
   }
   console.log('PASS two native empty states, 1% and 3% fill lengths and pixels with and without descriptions')

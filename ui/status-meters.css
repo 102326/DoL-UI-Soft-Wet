@@ -6,13 +6,14 @@
     color:var(--swn-text);font-variant-numeric:tabular-nums;
   }
   & :is(#storyCaptionContent > #statmeters,#story-caption > #mobileStats) {
+    --swn-meter-pink:#fc86b6;--swn-meter-red:#ff8475;
     & :is(.green,.greenbar) {--swn-meter-tone:#67cc98}
     & :is(.teal,.tealbar) {--swn-meter-tone:#53caca}
     & :is(.lblue,.lbluebar) {--swn-meter-tone:#69c4ed}
     & :is(.blue,.bluebar) {--swn-meter-tone:#98b3ff}
     & :is(.purple,.purplebar) {--swn-meter-tone:#c898ef}
-    & :is(.pink,.pinkbar) {--swn-meter-tone:#fc86b6}
-    & :is(.red,.redbar) {--swn-meter-tone:#ff8475}
+    & :is(.pink,.pinkbar) {--swn-meter-tone:var(--swn-meter-pink)}
+    & :is(.red,.redbar) {--swn-meter-tone:var(--swn-meter-red)}
   }
   & #story-caption > #mobileStats > .stat:is(.time,:is(.green,.teal,.lblue,.blue,.purple,.pink,.red):has(> mouse.tooltip-centertop)):not(
     [data-sf-owner],[data-sw-owner],:has([data-sf-owner],[data-sw-owner],button,a,input,select,textarea)
@@ -42,6 +43,22 @@
       & > div:first-child {text-wrap:balance}
       & > div:first-child :is(.green,.teal,.lblue,.blue,.purple,.pink,.red) {
         color:color-mix(in srgb,var(--swn-meter-tone) 62%,var(--swn-text));
+      }
+      /* Echo only the game's own emphasis. In the text layout the first
+         fill has to agree with the caption. A second fill can overlap it. */
+      &:is(#paincaption,#stresscaption,#tirednesscaption,#traumacaption,#controlcaption):not(
+        [inert],[aria-hidden=true],:has(> div > :is([hidden],.hidden,[aria-hidden=true]))
+      ) {
+        &:has(> div:first-child > span.pink:only-child):has(> .meter > .pinkbar:first-child),
+        &:has(> .rightMeterText:first-child + .rightMeter > .pinkbar:first-child) {
+          box-shadow:inset 2px 0 var(--swn-meter-pink);
+          background-image:linear-gradient(90deg,color-mix(in srgb,var(--swn-meter-pink) 9%,transparent),transparent 76%);
+        }
+        &:has(> div:first-child > span.red:only-child):has(> .meter > .redbar:first-child),
+        &:has(> .rightMeterText:first-child + .rightMeter > .redbar:first-child) {
+          box-shadow:inset 2px 0 var(--swn-meter-red);
+          background-image:linear-gradient(90deg,color-mix(in srgb,var(--swn-meter-red) 14%,transparent),transparent 76%);
+        }
       }
       & > :is(.meter,.rightMeter) {
         --swn-track:color-mix(in srgb,var(--swn-secondary) 17%,var(--swn-raised));
