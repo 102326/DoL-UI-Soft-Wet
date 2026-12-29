@@ -1,0 +1,50 @@
+/* Applied inside the settings shadow tree only during an isolated trial. */
+[data-rim-study] {
+  position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:inherit;
+  pointer-events:none;user-select:none;
+  --cool:color-mix(in srgb,var(--swn-accent,#b7d8fa) 33%,#bedbff);
+  background:
+    radial-gradient(ellipse 32% 27px at 16% 0,color-mix(in srgb,var(--cool) 10%,transparent),transparent),
+    linear-gradient(90deg,transparent 45%,#ffffff26 81%,transparent 97%) top/100% 1px no-repeat;
+  box-shadow:inset 0 0 0 1px #d6eaff14;
+}
+[data-rim-study] > section {
+  position:absolute;top:0;bottom:0;width:56px;left:0;overflow:hidden;
+  mask-image:linear-gradient(90deg,#000 0 11px,#000c 20px,#0004 37px,transparent),
+             linear-gradient(transparent 3px,#000 42px,#000 calc(100% - 36px),transparent);
+  mask-composite:intersect;
+  background:
+    radial-gradient(ellipse 26px 50% at 0 37%,#85bded31,transparent),
+    linear-gradient(90deg,#c8ebff48,transparent 2px,#89c3f20e 4px,transparent 46px);
+}
+[data-rim-study] > section + section {left:auto;right:0;transform:scaleX(-1)}
+[data-rim-study] :is(canvas,i) {position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
+[data-rim-study] .dust {
+  background:
+    radial-gradient(ellipse 1.25px 1.65px at 5px 17px,#e7f6ff88,#92cdff47 64%,transparent),
+    radial-gradient(ellipse 1.5px 2.5px at 14px 55px,#daefffa1,#34537b66 61%,transparent),
+    radial-gradient(ellipse 2px 2.75px at 27px 64px,#ddf5ffd4,#a3dbf949 46%,transparent),
+    radial-gradient(ellipse 1.35px 1.7px at 11px 4px,#cfe4ff77,transparent);
+  background-size:41px 79px,36px 127px,57px 183px,49px 61px;
+}
+[data-rim-study] .slant {
+  transform-origin:0 50%;transform:skew(-1deg);
+  background:
+    linear-gradient(92deg,transparent 4px,#a1deffb0 5px,transparent 6px) 0 0/19px 124px,
+    linear-gradient(91deg,transparent 17px,#d6f4ffdb 18px,transparent 19px) 0 0/32px 189px;
+  mask:linear-gradient(transparent 6%,#0004 47%,#000 89%,transparent 95%) 0 0/100% 124px;
+}
+[data-rim-study] .fall {
+  background:
+    radial-gradient(ellipse 2.7px 5px at 9px 100px,#d7f4ffcc,#649fd537 77%,transparent),
+    radial-gradient(ellipse 1.2px 62px at 9px 44px,#bce4ffaa,transparent),
+    radial-gradient(ellipse 2.1px 3px at 21px 157px,#f0ffffaa,#8fcff833 69%,transparent),
+    radial-gradient(ellipse 1.2px 42px at 21px 134px,#b1deff98,transparent);
+  background-size:56px 192px;
+}
+[data-rim-study] .far {opacity:.60}
+[data-rim-study] .tile {opacity:.94}
+[data-rim-study] .glint {
+  background:radial-gradient(ellipse 18px 76px at 6px 92px,#bfdef52e,transparent);
+  background-size:56px 384px;
+}
