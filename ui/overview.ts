@@ -2,6 +2,7 @@ import type { CharacterArea, Region, StoneFree } from '../sdk/connect'
 import type { AvoidTargets } from './placement'
 import { resizeOnFrame } from './resize'
 import { meterTouch } from './status-meters'
+import { daylight } from '../weather/conditions'
 
 // Keep SugarCube's button and stowed flag as the only collapse operation.
 // In particular, no canvas moves and no second rendering of StoryCaption.
@@ -33,16 +34,20 @@ function bind(host:StoneFree,{rail,passages}:Region,area:CharacterArea,changed:(
 
   function time(){
     const value=stats.querySelector('.clockContainer')?.parentElement?.textContent?.trim()
-    if(value && /^\d{1,2}:\d{2}$/.test(value))toggle.dataset.swnTime=value
+    const next=value && /^\d{1,2}:\d{2}$/.test(value)?value:undefined
+    const last=toggle.dataset.swnTime
+    if(last===next)return false
+    if(next)toggle.dataset.swnTime=next
     else delete toggle.dataset.swnTime
+    return skyChanged && daylight(last)!==daylight(next)
   }
   // The native sky updates its tooltip on same-page weather changes.
   // Share the existing clock observer. Do not subscribe to jQuery or scan
   // the passage tree. Restore the original scope on disable.
   let skyChanged:(()=>void)|undefined
   const clock=new MutationObserver(records=>{
-    if(records.some(r=>r.type!=='attributes'))time()
-    if(records.some(r=>r.type==='attributes'))skyChanged?.()
+    const changed=records.some(r=>r.type!=='attributes') && time()
+    if(changed || records.some(r=>r.type==='attributes'))skyChanged?.()
   })
   function observe(){
     clock.disconnect()

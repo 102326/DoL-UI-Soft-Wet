@@ -1,4 +1,44 @@
 import css from './glass-edges.css?inline'
+import {daylight,type environment} from '../weather/conditions'
+
+const sun={
+  dawn:['清晨','255 200 153',20],
+  day:['白天','210 237 255',39],
+  dusk:['黄昏','255 164 105',77],
+  night:['夜间','131 165 244',65]
+} as const
+
+// A single static highlight for eligible glass frames. No computed data
+// from the game enters CSS. The four swatches and geometry are local.
+export function windowLight(){
+  let style:HTMLStyleElement|undefined
+  function clear(){
+    style?.remove()
+    style=undefined
+  }
+  function update(sky:ReturnType<typeof environment>,clock:string|undefined,strength:number){
+    const time=sky && daylight(clock)
+    if(!time || !sky){clear();return}
+    const [label,hue,x]=sun[time]
+    const amount=strength/100*(sky.outside?1:.65)*(sky.effect ? .8 : 1)
+    const key=time+'-'+amount
+    if(!style){
+      style=document.createElement('style')
+      style.textContent='body > [data-sw-next-tools],body > #story > #passages[data-sw-next][data-swn-window] #customOverlayContainer {}'
+      document.head.append(style)
+    }
+    if(style.dataset.swnLight!==key){
+      const rule=style.sheet?.cssRules[0]
+      if(!(rule instanceof CSSStyleRule)){clear();return}
+      style.dataset.swnLight=key
+      rule.style.setProperty('--swn-window-light',
+        'radial-gradient(ellipse 59% 25px at '+x+'% 0%,rgb('+hue+' / '+amount*.23+'),transparent) no-repeat,'+
+        'radial-gradient(ellipse 44% 2px at '+x+'% 0%,rgb('+hue+' / '+amount*.68+'),transparent) no-repeat')
+    }
+    return label
+  }
+  return {update,clear}
+}
 
 // The only background-image in our private stylesheet belongs to the two
 // rim pseudos. Never search or edit sheets supplied by the game or a mod.

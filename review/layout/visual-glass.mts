@@ -4,13 +4,14 @@ import {bedroom} from './native-clothes.mts'
 import {once} from './save-cycle.mts'
 import {rail,themes} from './visual-title.mts'
 import {appearance,simulateWeather,weatherSettings,assertWeatherOff} from './weather.mts'
-import {material} from './glass-edges.mts'
+import {checkRainEdges,material} from './glass-edges.mts'
 
 // A computed background colour alone misses the landscape, frosted layers
 // and weather behind a translucent window. Keep layout intact and sample
 // the composited background beneath each visible, enabled text fragment.
-async function measure(p:Page,meters=false){
-  const sheet=meters?'#ui-bar #storyCaptionContent > #statmeters':'dialog.settings[open] .sheet'
+export async function measure(p:Page,target:'settings'|'meters'|'tools'|'fields'='settings'){
+  const sheet=target==='meters'?'#ui-bar #storyCaptionContent > #statmeters':
+    target==='tools'?'.anchor:not([inert]) > .tool-frame':'dialog.settings[open] .sheet'
   const rows=await p.locator(sheet).evaluate(root=>{
     const text=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
     const marks=[]
@@ -36,7 +37,9 @@ async function measure(p:Page,meters=false){
     }
     return marks
   })
-  if(meters)assert.ok(rows.length>=4,'Missing status text in drawer')
+  if(target==='meters')assert.ok(rows.length>=4,'Missing status text in drawer')
+  else if(target==='tools')assert.ok(rows.length>=5 && rows.some(r=>r.label==='界面设置'),'Missing shortcut labels')
+  else if(target==='fields')assert.ok(rows.length>=15 && rows.some(r=>r.label==='界面外观'),'Missing settings tab')
   else assert.ok(rows.length>=15&&rows.some(r=>r.label.includes('Acrylic')),'Missing glass controls')
   const png=await p.screenshot({scale:'css',style:sheet+' *{-webkit-text-fill-color:transparent!important;text-shadow:none!important}'})
   return p.evaluate(async({png,rows})=>{
@@ -87,11 +90,36 @@ async function movingRain(p:Page,theme:string,record:(s:string)=>void){
     },index)
     assert.deepEqual(position,{count:2,offset:-224-index*24})
     const {count,at,ratio}=await measure(p)
-    const result=['Flow',theme,index,count,at,ratio.toFixed(3)].join(' · ')
+    const result=['WebP',theme,index,count,at,ratio.toFixed(3)].join(' · ')
     record(result)
     assert.ok(at&&ratio>=4.5,result)
   }
+  // The WebP film above is not the optional two-context renderer.
+  // Sample its live phases without treating CSS animation counts as GL proof.
+  const flow=dialog.getByRole('switch',{name:'雨滴汇流'})
+  await flow.tap()
+  await checkRainEdges(dialog)
+  await dialog.getByRole('button',{name:'界面外观',exact:true}).focus()
+  await dialog.locator('.body').evaluate(n=>n.scrollTo({top:0,behavior:'instant'}))
+  let previous:number[]=[]
+  for(let i=0;i<4;i++){
+    await p.waitForTimeout(i?235:470)
+    const phases=await dialog.locator('[data-swn-flow] canvas').evaluateAll(nodes=>nodes.map(n=>{
+      const gl=(n as HTMLCanvasElement).getContext('webgl2')!
+      const program=gl.getParameter(gl.CURRENT_PROGRAM)
+      if(!program || gl.isContextLost())throw Error('Rain program not active')
+      return Number(gl.getUniform(program,gl.getUniformLocation(program,'time')!))
+    }))
+    assert.ok(phases.length===2 && phases.every((v,j)=>Number.isFinite(v) && v!==previous[j]),JSON.stringify(phases))
+    previous=phases
+    const {count,at,ratio}=await measure(p)
+    const result=['B2',theme,phases.map(n=>n.toFixed(3)).join('/'),count,at,ratio.toFixed(3)].join(' · ')
+    record(result)
+    assert.ok(at&&ratio>=4.5,result)
+  }
+  await flow.tap()
   await still.tap()
+  await dialog.locator('.body').evaluate(n=>n.scrollTo({top:0,behavior:'instant'}))
   assert.ok(await still.isChecked())
 }
 
@@ -158,7 +186,7 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
         pane.scrollTop=n.offsetTop-(end?pane.clientHeight-n.offsetHeight-4:4)
       },end)
       await p.waitForTimeout(250)
-      const {count,at,ratio}=await measure(p,true)
+      const {count,at,ratio}=await measure(p,'meters')
       const result=['Status drawer',theme.name,end?'last':'first',count,ratio.toFixed(3)].join(' · ')
       record(result)
       assert.ok(at&&ratio>=4.5,result)

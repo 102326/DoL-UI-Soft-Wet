@@ -401,7 +401,7 @@ function disableEffects(){
             <p class="hint weather-hint" aria-live="polite">
               <template v-if="weather.legacy">请停用旧版独立天气包并重载。天气已随主包提供。</template>
               <template v-else-if="!draft.glass">开启 Acrylic 玻璃后可见天气效果。已保留档位和强度。</template>
-              <template v-else-if="draft.weatherMode==='off'">雨、雪和雾只出现在玻璃弹窗与快捷面板边缘。选择轻动态可开启汇流。</template>
+              <template v-else-if="draft.weatherMode==='off'">玻璃窗缘随时段和天气变化。选择轻动态可开启雨滴汇流。</template>
               <template v-else-if="draft.weatherMode==='light' && !draft.rainFlow">{{weather.message.value || '当前场景没有可见天气'}}。汇流会用更多图形资源绘制雨滴。</template>
               <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
             </p>

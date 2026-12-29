@@ -3,6 +3,14 @@ import { accents, palettes, type Preferences } from './preferences'
 
 export const materialFields=['palette','accent','customColor','glass','clarity'] as const
 
+// Only the frame uses these tints. Text, controls and the player's accent
+// keep their existing colour and contrast calculations.
+const frames={
+  ink:{edge:'#c4dcff',light:'ellipse 58% 46px at 28% 0%',inset:'0 1px 0',glow:'#d6e6ff18'},
+  pine:{edge:'#b8eadc',light:'ellipse 84% 86px at 42% 0%',inset:'0 2px 12px',glow:'#98dec716'},
+  dusk:{edge:'#ffe0c4',light:'ellipse 70% 58px at 64% 0%',inset:'0 2px 3px',glow:'#ffd0ab18'}
+} as const
+
 export function accentValue(p:Pick<Preferences,'palette'|'accent'|'customColor'>){
   const base=palettes[p.palette]
   return p.customColor?readableAccent(p.customColor,base.raised,base.ink):accents[p.accent][1]
@@ -11,6 +19,7 @@ export function accentValue(p:Pick<Preferences,'palette'|'accent'|'customColor'>
 // Both draft and saved views derive their material from the same input.
 export function material(p: Readonly<Pick<Preferences,typeof materialFields[number]>>) {
   const colors=palettes[p.palette]
+  const frame=frames[p.palette]
   return {
     '--swn-sheet':colors.sheet,
     '--swn-rail':colors.rail,
@@ -38,6 +47,9 @@ export function material(p: Readonly<Pick<Preferences,typeof materialFields[numb
     '--swn-primary-text':'#16181a',
     '--swn-density': String(p.glass ? .96 - p.clarity * .0065 : 1),
     '--swn-blur': p.glass ? 'blur(24px) saturate(1.28)' : 'none',
-    '--swn-rim-light':p.glass?'radial-gradient(ellipse 75% 72px at 32% 0%,#f6fbff0d,transparent)':'none'
+    '--swn-rim-light':p.glass?'radial-gradient(ellipse 75% 72px at 32% 0%,#f6fbff0d,transparent)':'none',
+    '--swn-frame-light':p.glass?'radial-gradient('+frame.light+','+frame.glow+',transparent)':'none',
+    '--swn-frame-line':'color-mix(in oklab,'+frame.edge+' 20%,transparent)',
+    '--swn-frame-inset':p.glass?'inset '+frame.inset+' '+frame.edge+'24':'inset 0 1px '+frame.edge+'0e'
   }
 }

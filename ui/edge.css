@@ -42,8 +42,15 @@
   [data-side=left] .anchor {left:46px;right:auto}
   .anchor::before {content:'';flex:0 1 max(0px,var(--center) - 173px)}
   .tool-frame {
+    /* This panel has no modal backdrop between it and the game. */
+    --swn-muted:color-mix(in srgb,var(--swn-secondary) 40%,var(--swn-text));
     display:flex;position:relative;flex:none;max-height:100%;min-height:0;
-    border-radius:20px;box-shadow:0 8px 30px #0004
+    border-radius:20px;border-color:var(--swn-frame-line);
+    box-shadow:var(--swn-frame-inset),0 8px 30px #0004;
+    @supports(backdrop-filter:blur(1px)){
+      background:var(--swn-window-light,none),var(--swn-frame-light),
+        rgb(var(--swn-rail) / calc(.68 + .32 * var(--swn-density)));
+    }
   }
   .tools {
     flex:1;min-width:0;pointer-events:auto;overflow:auto;scrollbar-width:thin;
@@ -62,7 +69,9 @@
     }
   }
   .tools svg{color:var(--swn-accent)}
-  .tools .sw-action:focus-visible{background:var(--swn-tint);outline-offset:-2px}
+  .tools .sw-action:focus-visible{background:var(--swn-current);outline-offset:-2px}
+  @media(hover:hover){.tools .sw-action:enabled:hover{background:var(--swn-hover)}}
+  .tools .sw-action:enabled:active{background:var(--swn-pressed)}
   .tools .hide{margin-top:6px;border-radius:0 0 12px 12px;border-top:1px solid var(--swn-rule);color:var(--swn-muted);font-size:14px}
   .hide svg{color:inherit}
   .dock {

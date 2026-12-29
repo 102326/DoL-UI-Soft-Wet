@@ -11,14 +11,15 @@ dialog.settings {
   & * {box-sizing:border-box}
   & .sheet {
     --swn-rule:var(--swn-border-subtle);
+    --swn-muted:color-mix(in srgb,var(--swn-secondary) min(100%,37% + 100% * var(--swn-density)),var(--swn-text));
     position:relative;isolation:isolate;overflow:hidden;
     display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto minmax(0,1fr) auto;
     height:636px;max-height:calc(100dvh - 36px);
-    border:1px solid #ffffff2b;border-radius:inherit;background:rgb(var(--swn-sheet));
-    box-shadow:inset 0 1px #fff2,0 25px 80px #0007;
+    border:1px solid var(--swn-frame-line);border-radius:inherit;background:rgb(var(--swn-sheet));
+    box-shadow:var(--swn-frame-inset),0 25px 80px #0007;
     @supports(backdrop-filter:blur(1px)) {
-      background:var(--swn-rim-light,none),linear-gradient(145deg,#ffffff06,transparent 55%),
-        rgb(var(--swn-sheet) / clamp(.42,calc(var(--swn-density) + .055),1));
+      background:var(--swn-window-light,none),var(--swn-frame-light),linear-gradient(145deg,#ffffff06,transparent 55%),
+        rgb(var(--swn-sheet) / max(var(--swn-density) + .055,.36 + .52 * var(--swn-density)));
     }
   }
   & .sw-action {border-radius:var(--swn-control-radius);font-family:var(--swn-control-font)}
@@ -79,7 +80,10 @@ dialog.settings {
   }
   & .reset {font-size:13px;color:var(--swn-muted);gap:4px;padding:0 2px 0 10px}
   & .reset svg:not(.coast) {width:16px}
-  & .font-edit {margin-inline-start:auto;color:var(--swn-accent);padding-inline:9px;font-size:14px}
+  & .font-edit {
+    margin-inline-start:auto;color:var(--swn-accent);padding-inline:9px;font-size:14px;
+    background:color-mix(in srgb,var(--swn-well) 32%,transparent)
+  }
   & .typeface {grid-column:1/-1}
   & .font-example {
     font:400 var(--sample-font)/var(--sample-line) var(--sample-face,system-ui,sans-serif);
@@ -131,7 +135,7 @@ dialog.settings {
       cursor:pointer;justify-content:center;flex-flow:column;gap:10px;font-size:14px;
       min-height:78px;border-bottom:2px solid #fff1;border-radius:2px;padding:9px 0 12px;
     }
-    & label:has(:checked) {color:var(--swn-accent);border-color:var(--swn-accent);background:linear-gradient(0deg,var(--swn-tint),transparent)}
+    & label:has(:checked) {color:var(--swn-accent);border-color:var(--swn-accent);background:linear-gradient(0deg,var(--swn-tint),transparent),var(--swn-raised)}
     & label:has(:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:1px}
     & input {cursor:inherit;width:17px;height:17px;appearance:none;transform:rotate(45deg);border-radius:2px;background:var(--swatch);margin:0}
     & input:checked {box-shadow:0 0 0 3px var(--swn-well),0 0 0 4px var(--swatch)}
@@ -143,7 +147,7 @@ dialog.settings {
       content:'';width:20px;height:20px;transform:rotate(45deg);border-radius:4px;
       background:conic-gradient(#e99b9b,#f3db95,#96d7a7,#87b9e7,#c094de,#e99b9b)
     }
-    & .custom.using {background:linear-gradient(0deg,var(--swn-tint),transparent);color:var(--swn-accent);border-color:currentColor}
+    & .custom.using {background:linear-gradient(0deg,var(--swn-tint),transparent),var(--swn-raised);color:var(--swn-accent);border-color:currentColor}
     & .custom.using::before {background:var(--swn-accent);box-shadow:0 0 0 3px var(--swn-well),0 0 0 4px currentColor}
     & input[type=color] {position:absolute;inset:0;width:100%;height:100%;transform:none;opacity:0}
   }

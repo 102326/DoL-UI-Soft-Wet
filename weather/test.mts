@@ -6,13 +6,14 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
-import {condition,labels} from './conditions.ts'
+import {condition,daylight,labels} from './conditions.ts'
 import {appearance,weatherSettings,weatherAnimations} from '../review/layout/weather.mts'
 import {settle} from '../review/layout/desk-settings.mts'
 
 import {edges,unpainted,checkGlass,weatherCycle,material,opaquePreview,savedGlass} from '../review/layout/glass-edges.mts'
 import {exerciseOverlay} from '../review/layout/overlay-path.mts'
 import {flowTest} from './flow-test.mts'
+import {contrastTest} from './contrast-test.mts'
 
 // Inspect the actual image declaration, including when the only open
 // surface is in the shadow tree. It must be the same object in both roots.
@@ -36,7 +37,7 @@ function texture(){
 // Compare the WebP with transparent paint on the same composited surfaces.
 // Checking full withdrawal is separate, as tearing layers down can also
 // change the browser's text antialiasing.
-async function comparePixels(p:import('playwright').Page,surfaces:import('playwright').Locator[]){
+async function comparePixels(p:import('playwright').Page,surfaces:import('playwright').Locator[],topLight=false){
   const rects=await Promise.all(surfaces.map(s=>s.evaluate(async n=>{
     await Promise.allSettled(n.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished))
     const b=n.getBoundingClientRect()
@@ -62,17 +63,26 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
   }
   await settle(p)
   const on=await capture()
-  const declaration=await p.evaluateHandle(texture)
-  const swap=await declaration.evaluateHandle(r=>{
+  const declaration=topLight?await p.evaluateHandle(()=>{
+    const rule=document.querySelector<HTMLStyleElement>('style[data-swn-light]')?.sheet?.cssRules[0]
+    if(!(rule instanceof CSSStyleRule))throw Error('Missing daylight rule')
+    return rule.style
+  }):await p.evaluateHandle(texture)
+  const swap=await declaration.evaluateHandle((r,topLight)=>{
+    if(topLight){
+      const key='--swn-window-light',color=r.getPropertyValue(key)
+      r.removeProperty(key)
+      return ()=>{r.setProperty(key,color)}
+    }
     const old=r.backgroundImage
     r.backgroundImage=Array(3).fill('linear-gradient(transparent,transparent)').join(',')
     return ()=>{r.backgroundImage=old}
-  })
+  },topLight)
   let off:string
   try{await settle(p);off=await capture()}
   finally{await swap.evaluate(restore=>restore());await swap.dispose();await declaration.dispose()}
   await settle(p)
-  const result=await p.evaluate(async({on,off,rects})=>{
+  const result=await p.evaluate(async({on,off,rects,topLight})=>{
     async function pixels(png:string){
       const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))],{type:'image/png'}))
       const ctx=document.createElement('canvas').getContext('2d')!
@@ -90,7 +100,7 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
       if(Math.abs(a.data[i]!-b.data[i]!)+Math.abs(a.data[i+1]!-b.data[i+1]!)+Math.abs(a.data[i+2]!-b.data[i+2]!)<6)continue
       const y=Math.floor(i/4/a.width),x=(i/4)%a.width
       const hit=rects.findIndex(r=>y>=r.top-1&&y<=r.bottom+1&&x>=r.left-1&&x<=r.right+1&&
-        Math.min(x-r.left,r.right-x)<=r.band+6)
+        (topLight ? y-r.top<=26 : Math.min(x-r.left,r.right-x)<=r.band+6))
       if(hit<0){
         extent[0]=Math.min(extent[0]!,x)
         extent[1]=Math.min(extent[1]!,y)
@@ -107,8 +117,13 @@ async function comparePixels(p:import('playwright').Page,surfaces:import('playwr
         lit[side]=lit[side]!+1
     }
     return {outside,changed,highlights,extent:outside?extent:undefined}
-  },{on,off,rects})
+  },{on,off,rects,topLight})
   assert.equal(result.outside,0,JSON.stringify({rects,result}))
+  if(topLight){
+    assert.ok(result.changed.at(-1)!.some(n=>n>1200),'Missing edge highlight '+JSON.stringify(result))
+    console.log('Daylight pixels',JSON.stringify(result))
+    return
+  }
   assert.ok(result.changed.at(-1)!.every(n=>n>8),JSON.stringify({rects,result}))
   // Check the frontmost surface only, since
   // opening a dialog dims everything behind it.
@@ -137,6 +152,9 @@ for(const module of modules.filter(m=>m.startsWith('weather/'))){
   const source=readFileSync(resolve(import.meta.dirname,'..',module),'utf8')
   assert.doesNotMatch(source,/from ['"]\.\.|setInterval|setTimeout|requestAnimationFrame|getContext\(|\.setTemperature|\.Engine\.|\.variables\s*=|new MutationObserver|\.sww\b/)
 }
+for(const invalid of [undefined,'','7:61','25:00','7:00 PM','钟 05:10','-1:30'])assert.equal(daylight(invalid),undefined)
+assert.deepEqual(['04:59','5:00','8:59','09:00','15:59','16:00','18:59','19:00'].map(daylight),
+  ['night','dawn','dawn','day','day','dusk','dusk','night'])
 const valid={combat:0,outside:1,precipitation:'rain',fog:.8,temperature:10,insideTemperature:18}
 assert.equal(condition(valid),'rain')
 assert.equal(condition({...valid,precipitation:'snow'}),'snow')
@@ -203,6 +221,7 @@ try{
     assert.equal(await p.locator('#sw-weather-settings').count(),0)
   }
   const layer=p.locator(edges)
+  const light=p.locator('head style[data-swn-light]')
   const bar=p.locator('#ui-bar'),grip=p.locator('.grip')
   const status=async()=>({
     ...await p.evaluate(()=>{
@@ -235,6 +254,7 @@ try{
   // the game's sky but never receives the material or a dedicated animation.
   await weatherSettings(p,'轻动态',70)
   await off(1)
+  assert.equal(await light.count(),0)
   await p.locator('#sw-next-settings').tap()
   await material(p,'rain')
   await checkGlass(pane,.70,true)
@@ -356,6 +376,7 @@ try{
     await tray.waitFor()
     await settle(p)
     await off(prior+4)
+    assert.equal(await light.count(),0,name)
     await p.keyboard.press('Escape')
     await tray.waitFor({state:'hidden'})
   }
@@ -419,10 +440,37 @@ try{
   const dry=(await status()).loads
   for(let i=0;i<12;i++)await signal(i%2,'none',0)
   await off(dry)
+  const clock=p.locator('#ui-bar .clockContainer + .hour')
+  const time=async(value:string)=>{
+    await clock.evaluate((n,v)=>{n.textContent=v},value)
+    await settle(p)
+  }
+  const original=await clock.textContent()
+  const colors=new Set<string>()
+  for(const [hour,label] of [['07:15','dawn'],['12:00','day'],['21:12','night'],['16:29','dusk']] as const){
+    await time(hour)
+    assert.equal((await light.getAttribute('data-swn-light'))?.split('-')[0],label)
+    const css=await pane.evaluate(n=>getComputedStyle(n).backgroundImage)
+    assert.ok(css.includes('25px'),css)
+    colors.add(css)
+  }
+  assert.equal(colors.size,4)
+  await comparePixels(p,[pane],true)
+  await signal(0,'none',0)
+  await settle(p)
+  assert.ok(!colors.has(await pane.evaluate(n=>getComputedStyle(n).backgroundImage)))
+  await time('25:99')
+  assert.equal(await light.count(),0)
+  await time(original!)
+  await signal(1,'unknown',0)
+  await settle(p)
+  assert.equal(await light.count(),0)
+  await off(dry)
   await signal(0,'rain',0)
   await material(p,'rain')
   await signal(0,'rain',0,1)
   await layer.waitFor({state:'detached'})
+  assert.equal(await light.count(),0)
   await signal(1,'rain',0)
   await layer.waitFor({state:'attached'})
   await p.evaluate(()=>document.getElementById('passages')!.removeAttribute('data-sw-next'))
@@ -601,5 +649,6 @@ try{
   assert.deepEqual(errors,[])
   console.log('PASS weather: off during decompression and bitmap decode, missing and corrupt WebP, retry, full storage still releases effect')
   await flowTest(p,inject,signal)
+  await contrastTest(p,inject)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
