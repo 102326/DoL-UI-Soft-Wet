@@ -1,7 +1,6 @@
 /* Optional decoration on a recognised, non-scrolling glass surface.
    No generated box without an image, or during an opaque draft. */
 @supports (backdrop-filter:blur(1px)) {
-  #ui-bar[data-sw-next]:not(.stowed,[data-swn-quiet],[hidden]),
   :is(
     #passages[data-sw-next][data-swn-window] > .passage:not(.passage-out),
     #passages[data-sw-next][data-swn-window] > .passage:not(.passage-out) > div[id^="passage-"]
@@ -89,8 +88,4 @@
   32% {background-position:var(--rim) 0,calc(var(--near) - 13px) -21px,calc(var(--far) - 11px) 19px}
   54% {background-position:var(--rim) 0,calc(var(--near) + 14px) -32px,calc(var(--far) + 2px) 3px}
   81% {background-position:var(--rim) 0,calc(var(--near) - 15px) -12px,calc(var(--far) + 14px) -21px}
-}
-@keyframes swn-glass-condensation {
-  0%,100% {background-position:var(--rim) 0,var(--near) 0,var(--far) 0}
-  57% {background-position:var(--rim) 0,var(--near) 1px,calc(var(--far) + 9px) -4px}
 }

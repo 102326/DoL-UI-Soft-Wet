@@ -1,24 +1,17 @@
-export const labels={rain:'雨',snow:'雪',fog:'雾',condensation:'窗上凝水'}
+export const labels={rain:'雨',snow:'雪',fog:'雾'}
 export type Effect=keyof typeof labels
 export interface Signals {
   outside?:unknown
   combat?:unknown
   precipitation?:unknown
   fog?:unknown
-  temperature?:unknown
-  insideTemperature?:unknown
 }
 
 export function condition(s:Signals):Effect|undefined {
   if(s.combat!==0 || (s.outside!==0 && s.outside!==1) ||
     (s.precipitation!=='rain' && s.precipitation!=='snow' && s.precipitation!=='none'))return
   const foggy=typeof s.fog==='number' && s.fog>=.3 && s.fog<=1
-  const sky=s.precipitation!=='none'?s.precipitation:foggy?'fog':undefined
-  if(!sky || s.outside===1)return sky
-  if(typeof s.temperature!=='number' || !Number.isFinite(s.temperature) ||
-    typeof s.insideTemperature!=='number' || !Number.isFinite(s.insideTemperature))return
-  // A cold window fogs up. Otherwise the glass still shows the weather outside.
-  return s.insideTemperature-s.temperature>=8?'condensation':sky
+  return s.precipitation!=='none'?s.precipitation:foggy?'fog':undefined
 }
 
 // Read the game's current precipitation. Its isSnow flag describes ground cover.
@@ -37,10 +30,6 @@ export function scene(passages:HTMLElement|undefined){
     const w=Reflect.get(window,'Weather')
     if(state?.passage!==page.dataset.passage || !game?.weatherObj || !w ||
       game.combat!==0 || (game.outside!==0 && game.outside!==1))return
-    return condition({
-      outside:game.outside,combat:game.combat,precipitation:w.precipitation,fog:w.fog,
-      temperature:game.outside===0?w.temperature:undefined,
-      insideTemperature:game.outside===0?w.insideTemperature:undefined
-    })
+    return condition({outside:game.outside,combat:game.combat,precipitation:w.precipitation,fog:w.fog})
   }catch{ return }
 }

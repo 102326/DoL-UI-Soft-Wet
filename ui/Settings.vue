@@ -388,7 +388,7 @@ function resetSection() {
             <p class="hint weather-hint" aria-live="polite">
               <template v-if="weather.legacy">请停用旧版独立天气包并重载。天气已随主包提供。</template>
               <template v-else-if="!draft.glass">开启 Acrylic 玻璃后可见天气效果。已保留档位和强度。</template>
-              <template v-else-if="draft.weatherMode==='off'">雨、雪、雾和凝水只出现在玻璃窗边缘，侧栏更淡。</template>
+              <template v-else-if="draft.weatherMode==='off'">雨、雪和雾只出现在玻璃弹窗与快捷面板边缘。</template>
               <template v-else>{{weather.message.value || '当前场景没有可见天气'}}。开启减少动态时保持静态。</template>
             </p>
           </template>

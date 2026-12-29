@@ -99,8 +99,8 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
   const dialog=p.locator('dialog.settings[open]')
   const glass=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
   const level=dialog.getByRole('slider',{name:'玻璃通透度'})
-  for(const backdrop of ['title','condensation','snow','fog','rain'] as const){
-    if(backdrop==='condensation')await bedroom(p)
+  for(const backdrop of ['title','indoor snow','snow','fog','rain'] as const){
+    if(backdrop==='indoor snow')await bedroom(p)
     if(backdrop==='snow'){
       await p.locator('#passage-bedroom a[data-passage="Domus Street"]').first().tap()
       await p.locator('#passages > .passage:not(.passage-out)[data-passage="Domus Street"]').waitFor()
@@ -113,10 +113,10 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
     if(backdrop!=='title'){
       if(backdrop==='fog')await simulateWeather(p,'clear',14,.65)
       else await simulateWeather(p,'heavyPrecipitation',backdrop==='rain'?22.5:-15,0)
-      if(backdrop==='condensation')await weatherSettings(p,'静态',100)
-      await material(p,backdrop)
+      if(backdrop==='indoor snow')await weatherSettings(p,'静态',100)
     }
     await appearance(p)
+    if(backdrop!=='title')await material(p,backdrop==='indoor snow'?'snow':backdrop)
     for(const theme of themes){
       await once(dialog.getByText(theme.name,{exact:true}))
       await once(dialog.getByText(theme.accent,{exact:true}))
@@ -149,7 +149,7 @@ export async function checkGlassContrast(p:Page,record:(s:string)=>void){
     await once(dialog.getByRole('button',{name:'保存',exact:true}))
     await dialog.waitFor({state:'hidden'})
     await rail(p,true,node=>node.tap())
-    await material(p,'rain')
+    await assertWeatherOff(p)
     assert.ok(await p.locator('#ui-bar').evaluate(n=>getComputedStyle(n).backdropFilter.includes('blur')))
     for(const end of [false,true]){
       await meters.evaluate((n,end)=>{

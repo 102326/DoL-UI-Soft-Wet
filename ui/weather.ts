@@ -13,11 +13,19 @@ function separatePackage(){
   catch{return false}
 }
 
-export function weatherPanel({rail,passages}:Region,store:PreferenceStore,
+export function weatherPanel({passages}:Region,store:PreferenceStore,root:ShadowRoot,
   watch:(notify?:()=>void)=>void){
   const legacy=separatePackage()
   const message=shallowRef('')
-  const effect=weather(passages,rail,()=>Reflect.get(window,'modUtils')?.getModZip?.('SoftWetNext'),state=>{
+  // Only surfaces owned by the existing window adapters qualify. A stowed
+  // or replaced sidebar is neither an owner nor permission to start work.
+  function eligible(){
+    return passages.isConnected && (passages.hasAttribute('data-swn-window') ||
+      (root.host.isConnected && !!root.querySelector(
+        'dialog.settings[open] > .sheet.sw-glass:not([inert]),.anchor:not([inert]) > .tool-frame.sw-glass')))
+  }
+  const effect=weather(passages,eligible,()=>Reflect.get(window,'modUtils')?.getModZip?.('SoftWetNext'),state=>{
+    if(state==='failed')watch()
     message.value=state==='failed'?'天气资源读取失败。关闭后重新开启可重试。':
       state?'玻璃边缘 · '+labels[state]:''
   })
@@ -25,10 +33,10 @@ export function weatherPanel({rail,passages}:Region,store:PreferenceStore,
   function refresh(){
     const p=draft??store.read()
     const enabled=!legacy && p.glass && p.weatherMode!=='off'
-    watch(enabled?effect.refresh:undefined)
     effect.update(enabled?{mode:p.weatherMode,strength:p.weatherStrength}:undefined)
+    watch(enabled && !effect.failed && eligible()?effect.refresh:undefined)
   }
-  const preview={message,legacy,change(value?:Selection){
+  const preview={message,legacy,refresh,change(value?:Selection){
     draft=value
     refresh()
   }}

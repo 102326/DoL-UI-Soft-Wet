@@ -18,6 +18,7 @@ export interface Tools {
   actions?:Partial<Record<ToolName,Activate>>
   offer?:(name:Shortcut)=>{target?:HTMLElement;run:Activate}|undefined
   onBack?:StoneFree['onBack']
+  windowChanged?:()=>void
   region?:Pick<Region,'rail'|'passages'>
   // Resolved again after layout changes. The owner supplies interactive targets first.
   avoid: () => AvoidTargets

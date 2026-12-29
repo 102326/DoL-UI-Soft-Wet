@@ -137,7 +137,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const pages=new Set<PageAdapter>()
     const view=overview(host,nodes,layoutChanged,()=>[...pages].some(page=>page.engaged()))
     undo.push(view.leave)
-    const climate=weatherPanel(nodes,store,view.watchSky)
+    const climate=weatherPanel(nodes,store,root,view.watchSky)
     undo.push(climate.dispose)
     const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,
       report:()=>feedback(passages,store.read(),__NEXT_BUILD__,host.version,climate.preview.legacy),
@@ -163,7 +163,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     }
     const edge=mountEdge(host.createLayer,store,{
       anchor:opener,parent:edgeSlot,root,returnTarget,
-      region:nodes,onBack:host.onBack,
+      region:nodes,onBack:host.onBack,windowChanged:climate.refresh,
       offer(key){
         if(key==='settings')return {run:settings.openFrom}
         if(!ready || covered || reader?.active || root.querySelector(':modal'))return
@@ -228,7 +228,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       overlays?.leave()
       overlays=undefined
       overlay(p.overlaysEnabled)
-      if(p.overlaysEnabled)overlays=nativeOverlays(nodes,cover)
+      if(p.overlaysEnabled)overlays=nativeOverlays(nodes,cover,climate.refresh)
       passages.toggleAttribute('data-swn-native-only',!overlays)
       if(ready){
         if(overlays)overlays.watch()

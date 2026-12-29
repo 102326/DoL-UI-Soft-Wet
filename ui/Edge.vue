@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, shallowRef, nextTick } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, nextTick, watch } from 'vue'
 import type { SurfaceMotion } from '../host/motion'
 import { material, materialFields } from './material'
 import type { Tools } from './edge'
@@ -17,6 +17,7 @@ const prefs = shallowRef<Pick<Preferences,typeof edgeFields[number]>>(store.read
 const handle = ref<HTMLButtonElement>()
 const panel = ref<HTMLElement>()
 const open = ref(false)
+watch(open,()=>tools.windowChanged?.(),{flush:'post'})
 const visible = ref(false)
 function slide(show:boolean) {
   const node=panel.value?.parentElement

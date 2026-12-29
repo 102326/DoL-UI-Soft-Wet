@@ -39,7 +39,7 @@ export function settingIndex(hasFonts:boolean,weather:'absent'|'legacy'|'availab
     ['玻璃通透度',range('clarity'),'毛玻璃 透明度',glass]
   ]
   if(weather!=='absent')appearance.push(
-    ['天气氛围','[name=weather]:checked','雨 雪 雾 流水 凝水 动效',sky],
+    ['天气氛围','[name=weather]:checked','雨 雪 雾 流水 动效',sky],
     ['边缘强度',range('weatherStrength'),'天气强度 雨量',sky??(draft.weatherMode==='off'?'先开启天气':undefined)]
   )
   const tools:Row[]=[

@@ -9,7 +9,7 @@ export async function material(p:Page,effect:string){
   await settle(p)
   // In particular, no art on the body, paper, passage or shortcut handle.
   assert.equal(await p.locator('#sw-weather-ribbons,[data-sf-owner="SoftWetWeather"]').count(),0)
-  const bare=p.locator('html,body,#story,#passages,#passages > .passage,#passage-content,.grip,.dock,.anchor')
+  const bare=p.locator('html,body,#ui-bar,#canvasSkybox,#story,#passages,#passages > .passage,#passage-content,.grip,.dock,.anchor')
   await unpainted(bare)
 }
 
@@ -66,7 +66,7 @@ export async function checkGlass(box:Locator,strength:number,moving:boolean){
 
 // Scrub both sides to identical local times, allowing for their different
 // start delays. Inspect actual CSS positions immediately before the seam.
-export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condensation'){
+export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'){
   const result=await box.evaluate((n,kind)=>{
     const animations=n.getAnimations({subtree:true}).filter(a=>a instanceof CSSAnimation && a.animationName==='swn-glass-'+kind)
     const durations=animations.map(a=>Number(a.effect!.getTiming().duration))
@@ -78,7 +78,7 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
       const phases={
         rain:Array.from({length:150},(_,k)=>(k+.5)/150),
         snow:[.09,.22,.32,.45,.53,.62,.7,.81,.93],
-        fog:[.14,.32,.54,.81],condensation:[.57]
+        fog:[.14,.32,.54,.81]
       }
       const samples=kind==='rain'?[0,...phases.rain,.99998,1]:
         [...new Set([0,.1,.16,.25,.4,.5,.75,.88,.99998,1,...phases[kind]])]
@@ -102,7 +102,7 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
       animations.forEach((a,i)=>{a.currentTime=times[i]!;a.play()})
     }
   },kind)
-  const duration={rain:5000,snow:41600,fog:27000,condensation:25000}[kind]
+  const duration={rain:5000,snow:41600,fog:27000}[kind]
   assert.equal(result.durations.length,2)
   assert.ok(result.durations.every(d=>Math.abs(d-duration)<1))
   assert.notEqual(result.delays[0],result.delays[1])
@@ -148,8 +148,7 @@ export async function weatherCycle(box:Locator,kind:'rain'|'snow'|'fog'|'condens
     if(kind==='rain'){
       assert.equal(new Set(rows.map(r=>r.x[1])).size,150)
     }else if(kind==='snow')assert.ok(wind>15)
-    else if(kind==='fog')assert.ok(wind>18 && spread(rows.map(r=>r.y[2]!))>30)
-    else assert.ok(spread(rows.map(r=>r.y[1]!))<=1 && spread(rows.map(r=>r.x[2]!))>7)
+    else assert.ok(wind>18 && spread(rows.map(r=>r.y[2]!))>30)
   }
   return {duration,delays:result.delays,phases:result.frames.length}
 }
@@ -159,6 +158,8 @@ export async function opaquePreview(p:Page,strength:number){
   const settings=p.locator('dialog.settings[open]')
   const sheet=settings.locator('.sheet')
   await entry.tap()
+  await p.locator(edges).waitFor({state:'attached'})
+  await settle(p)
   await checkGlass(sheet,strength,false)
   await settings.getByRole('button',{name:'界面外观',exact:true}).tap()
   const control=settings.getByRole('switch',{name:'Acrylic 玻璃'})
@@ -180,43 +181,44 @@ export async function opaquePreview(p:Page,strength:number){
   await settle(p)
 }
 
-// Each save affects the live rail, native windows and the shadow-root
-// shortcuts, while the independent weather preference stays unchanged.
+// Saving a glass preference must not activate weather on the bare rail.
+// Re-open the actual eligible surfaces after each save.
 export async function savedGlass(p:Page,strength:number){
   const original=p.locator(edges)
-  const handle=await original.elementHandle()
-  assert.ok(handle)
   const dialog=p.locator('dialog.settings[open]')
-  try{
-    for(const glass of [false,true]){
-      await p.locator('#sw-next-settings').tap()
-      await dialog.getByRole('button',{name:'界面外观',exact:true}).tap()
-      const control=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
-      assert.equal(await control.isChecked(),!glass)
-      await control.tap()
-      await dialog.getByRole('button',{name:'保存',exact:true}).tap()
-      await dialog.waitFor({state:'hidden'})
-      await settle(p)
-      await original.waitFor({state:glass?'attached':'detached'})
-      assert.equal(await original.count(),Number(glass))
-      const check=async(box:Locator,scale=1)=>{
-        await box.waitFor()
-        if(glass)await checkGlass(box,strength*scale,false)
-        else{
-          assert.equal(await box.evaluate(n=>getComputedStyle(n).backdropFilter),'none')
-          await unpainted(box)
-        }
+  for(const glass of [false,true]){
+    await p.locator('#sw-next-settings').tap()
+    await dialog.getByRole('button',{name:'界面外观',exact:true}).tap()
+    const control=dialog.getByRole('switch',{name:'Acrylic 玻璃'})
+    assert.equal(await control.isChecked(),!glass)
+    await control.tap()
+    await original.waitFor({state:glass?'attached':'detached'})
+    await dialog.getByRole('button',{name:'保存',exact:true}).tap()
+    await dialog.waitFor({state:'hidden'})
+    await original.waitFor({state:'detached'})
+    await unpainted(p.locator('#ui-bar'))
+    const check=async(box:Locator)=>{
+      await box.waitFor()
+      if(glass){
+        await original.waitFor({state:'attached'})
+        await settle(p)
+        await checkGlass(box,strength,false)
+      }else{
+        await settle(p)
+        assert.equal(await original.count(),0)
+        assert.equal(await box.evaluate(n=>getComputedStyle(n).backdropFilter),'none')
+        await unpainted(box)
       }
-      await check(p.locator('#ui-bar'),.32)
-      await p.locator('.grip').tap()
-      const tray=p.locator('.tool-frame')
-      await check(tray)
-      await p.keyboard.press('Escape')
-      await tray.waitFor({state:'hidden'})
-      await exerciseOverlay(p,'journal','rail',async()=>{
-        await check(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'))
-      },close=>close.tap())
-      assert.ok(await handle.evaluate(n=>!n.isConnected))
     }
-  }finally{await handle.dispose()}
+    await p.locator('.grip').tap()
+    const tray=p.locator('.tool-frame')
+    await check(tray)
+    await p.keyboard.press('Escape')
+    await tray.waitFor({state:'hidden'})
+    await original.waitFor({state:'detached'})
+    await exerciseOverlay(p,'journal','rail',async()=>{
+      await check(p.locator('dialog#customOverlayContainer:modal, div#customOverlayContainer:not(.hidden) > #customOverlay'))
+    },close=>close.tap())
+    await original.waitFor({state:'detached'})
+  }
 }

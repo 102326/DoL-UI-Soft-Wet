@@ -1,4 +1,4 @@
-# Soft & Wet Next 3.0.0-alpha.3
+# Soft & Wet Next 3.0.0-alpha.4
 
 本地研发包，仅用于隔离验证。当前正式版为 2.2.0。
 
@@ -10,7 +10,7 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.3.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.4.mod.zip`。已内置 Stone Free 0.1.7 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
@@ -84,9 +84,9 @@
 
 **天气氛围**　打开「界面设置」→「界面外观」，在「Acrylic 玻璃」下方选择关闭、静态或轻动态，调节边缘强度并保存。首次使用默认关闭。曾用独立天气包的玩家可沿用本机有效设置。关掉玻璃会暂停天气，保留档位和强度。系统开启减少动态时只显示静态。
 
-下雨时，水珠沿玻璃汇成细流，滑过后留下逐渐变淡的湿痕。雪分远近飘落，雾在窗沿流动，室内温差大时可见凝水。效果跟随游戏当前天气，同一季节里也会变化。
+下雨时，水珠沿玻璃汇成细流，滑过后留下逐渐变淡的湿痕。雪分远近飘落，雾在窗沿流动。效果跟随游戏当前天气，同一季节里也会变化。
 
-雨、雪、雾和室内凝水只沿设置、日志、属性、社交、存档等玻璃窗和快捷面板的内侧显示。展开的角色侧栏更淡。正文始终不叠加天气。标题、开局、商店、衣柜、战斗和沉浸阅读时隐藏。天气晴朗或关闭效果时会释放纹理和动画。
+雨、雪和雾只沿设置、日志、属性、社交、存档等玻璃窗和快捷面板的内侧显示。角色侧栏只显示游戏原有天空，正文和回看不叠加天气。标题、开局、商店、衣柜、战斗和沉浸阅读时隐藏。关掉最后一个窗口、天气晴朗或关闭效果时会移除窗缘样式和动画。
 
 ## 升级、回退和卸载
 
@@ -134,7 +134,7 @@ In the clothing shop, 比一比 compares items on the current page. 定位商品
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.3.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.4.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.7 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 
@@ -144,7 +144,7 @@ Wardrobe categories now run across the top. Swipe horizontally or use the arrow 
 
 Open 整理与扩展 for the game's own actions and extensions. Select 穿上 (Wear) again before using 返回换装 to return to your filtered list. 切换原版 restores the entire original wardrobe.
 
-For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. The effect follows the current weather. Rain trails, drifting snow, mist and condensation appear only on glass window edges and the expanded character sidebar. Text stays clear.
+For optional support, enable the target mod first. Install only the matching SoftWetCompat ZIP for ModHub, MapleBirch, NPCAvatars, CheatExtended or DeadwoodReblooms. It does not include the target mod. Weather is built in. Disable any previous SoftWetWeather ZIP before upgrading. In 界面设置 → 界面外观, enable Acrylic 玻璃 and choose a mode under 天气氛围. The effect follows the current weather. Rain, drifting snow and mist appear only on glass dialogs and the shortcuts panel. The sidebar keeps the game’s original sky.
 
 Keep your previous ZIP. Before rolling back to 1.0, disable all SoftWetCompat packages. Replace SoftWetNext, keep one copy enabled and reload. Keep ModHub installed. If a tool requires standalone StoneFreeNext, load it first and replace any earlier test build, including those labelled 0.1.7, with the matching ZIP. Removing an interface does not undo purchases or save writes. Cheat Extended rebuild.30 has seven known patch misses on this build, even without this interface. We also reproduced a `relation-box` error in Social after loading a test save with and without Next. Please include the location, game version and enabled mods when reporting it.
 

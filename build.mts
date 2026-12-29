@@ -7,7 +7,7 @@ import { relative, isAbsolute, resolve } from 'node:path'
 const framework='StoneFreeNext'
 const product='SoftWetNext'
 const hostVersion='0.1.7'
-const uiVersion='3.0.0-alpha.3'
+const uiVersion='3.0.0-alpha.4'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
@@ -90,7 +90,7 @@ if (!desk && !process.argv.includes('--mods')) {
       additionFile.push('Vue-LICENSE.txt')
       // Never list these under imgFileList. Only the active effect reads a tile.
       await mkdir(resolve(dir,'ribbons'),{recursive:true})
-      for(const kind of ['rain','snow','fog','condensation']){
+      for(const kind of ['rain','snow','fog']){
         const file='ribbons/'+kind+'.webp'
         additionFile.push(file)
         await writeFile(resolve(dir,file),await readFile(resolve(root,'weather',file)))

@@ -76,6 +76,7 @@ export function mountSettings(createSurface: typeof createDialog, trigger: HTMLB
         app.mount(surface.panel)
       }
       surface.show(origin)
+      weather?.refresh()
     } catch (error) {
       unmount()
       throw error

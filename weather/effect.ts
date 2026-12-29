@@ -36,7 +36,7 @@ async function ribbon(kind:Effect,signal:AbortSignal,reader:Pack|undefined){
 
 // The caller supplies the game lifecycle. A dry window needs no weather
 // handlers, observer, timer, bitmap or style. A wet window owns one request.
-export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|undefined,
+export function weather(passages:HTMLElement,eligible:()=>boolean,read:()=>Pack|undefined,
   report:(state:Effect|'failed'|undefined)=>void){
   let active:Effect|undefined,request:AbortController|undefined
   let style:HTMLStyleElement|undefined
@@ -76,7 +76,7 @@ export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|unde
     style.dataset.mode=p.mode
     rule.style.setProperty('--sww-strength',String(p.strength/100))
     if(p.mode==='light'){
-      const period={rain:5,snow:41.6,fog:27,condensation:25}
+      const period={rain:5,snow:41.6,fog:27}
       rule.style.setProperty('--swn-panel-period',period[active]+'s')
       rule.style.setProperty('--swn-panel-motion','swn-glass-'+active)
     }else{
@@ -86,7 +86,7 @@ export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|unde
   }
   let selected:Preference|undefined
   function current(){
-    return selected && rail.isConnected && rail.hasAttribute('data-sw-next')?scene(passages):undefined
+    return selected && eligible()?scene(passages):undefined
   }
   function refresh(){
     if(failure)return
@@ -113,7 +113,7 @@ export function weather(passages:HTMLElement,rail:HTMLElement,read:()=>Pack|unde
       report('failed')
     })
   }
-  return {refresh,update(p?:Preference){
+  return {refresh,get failed(){return failure},update(p?:Preference){
     selected=p?.mode==='off'?undefined:p
     if(!selected && failure){failure=false;report(undefined)}
     refresh()

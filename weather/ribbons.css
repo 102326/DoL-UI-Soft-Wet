@@ -1,10 +1,6 @@
 /* Only supply the glass material. The surface owns its bounds and
    stacking context, including in a shadow tree or a top-layer dialog. */
-body > #ui-bar[data-sw-next],
 body > #story > #passages[data-sw-next] #customOverlayContainer,
 body > [data-sw-next-tools] {
   --swn-panel-opacity:var(--sww-strength)
-}
-body > #ui-bar[data-sw-next] {
-  --swn-panel-opacity:calc(var(--sww-strength) * .32)
 }

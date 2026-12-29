@@ -48,7 +48,7 @@ def collect(compat, report=None):
                                  scripts=[dict(file=s, sha256=digest(z.read(s))) for s in scripts])
         files[folder + archive] = data
 
-    images = ['ribbons/' + kind + '.webp' for kind in ('rain', 'snow', 'fog', 'condensation')]
+    images = ['ribbons/' + kind + '.webp' for kind in ('rain', 'snow', 'fog')]
     include(dist / 'mods', 'SoftWetNext', ['soft-wet-next.host.js', 'soft-wet-next.js'], ['Vue-LICENSE.txt', *images])
     include(dist / 'mods', 'StoneFreeNext', ['stone-free-next.js'], folder='authors/')
     checked(records['SoftWetNext']['scripts'][0]['sha256'] == records['StoneFreeNext']['scripts'][0]['sha256'],

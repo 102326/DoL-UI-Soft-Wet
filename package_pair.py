@@ -15,7 +15,7 @@ def package(root: Path, name: str):
     if name == 'SoftWetNext':
         assert boot['scriptFileList'] == ['soft-wet-next.host.js', 'soft-wet-next.js']
         assert (folder / 'soft-wet-next.host.js').read_bytes() == (root / 'StoneFreeNext' / 'stone-free-next.js').read_bytes()
-        tiles = [f'ribbons/{kind}.webp' for kind in ('rain', 'snow', 'fog', 'condensation')]
+        tiles = [f'ribbons/{kind}.webp' for kind in ('rain', 'snow', 'fog')]
         assert boot['additionFile'] == ['README.md', 'Vue-LICENSE.txt', *tiles] and not boot['imgFileList']
         for file in tiles:
             assert (folder / file).read_bytes() == (Path(__file__).parent / 'weather' / file).read_bytes()

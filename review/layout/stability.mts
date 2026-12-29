@@ -8,7 +8,7 @@ import {exerciseRound} from './round-path.mts'
 import {exerciseOverlay} from './overlay-path.mts'
 import {enterReader} from './immersion.mts'
 import {material,checkGlass} from './glass-edges.mts'
-import {weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
+import {appearance,weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
 import {selectHint,interruptHint} from './shop-hints.mts'
 import {socialCheckpoint} from './social-health.mts'
 
@@ -105,12 +105,17 @@ async function climate(p:Page,i:number){
   assert.ok(kind==='snow' && delta>=8)
   const motion=i%2===0
   await weatherSettings(p,motion?'轻动态':'静态')
-  await material(p,'condensation')
+  await assertWeatherOff(p)
+  const panel=await appearance(p)
+  await material(p,'snow')
   const moving=motion && await p.evaluate(()=>!matchMedia('(prefers-reduced-motion:reduce)').matches)
-  await checkGlass(p.locator('#ui-bar'),.6*.32,moving)
+  await checkGlass(panel.locator('.sheet'),.6,moving)
   const state=await weatherState(p)
   assert.equal(state.subscriptions.length,0)
   assert.equal(state.animations,moving?2:0)
+  await once(panel.locator('button.close'))
+  await panel.waitFor({state:'hidden'})
+  await assertWeatherOff(p)
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
 }

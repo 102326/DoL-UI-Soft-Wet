@@ -53,7 +53,13 @@ function canLayout(shell:HTMLElement,panel:HTMLElement,close:Element){
 }
 
 // Observe the native result and leave the original action and tab order intact.
-export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void){
+export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boolean)=>void,windowChanged?:()=>void){
+  function mark(kind?:string){
+    if(passages.dataset.swnWindow===kind)return
+    if(kind)passages.dataset.swnWindow=kind
+    else delete passages.dataset.swnWindow
+    windowChanged?.()
+  }
   const doc=passages.ownerDocument
   function find(action:Action,masked?:Trigger){
     const page=currentPassage(passages)
@@ -168,7 +174,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     notices?.clear()
     notices=undefined
     current=undefined
-    delete passages.dataset.swnWindow
+    mark()
   }
   // SugarCube masks the story while a separate native dialog is open.
   // Retain the previous window underneath it, without unmasking controls.
@@ -202,7 +208,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     }
     current={source,panel,close,closing:false}
     if(canLayout(shell,panel,close)){
-      if(passages.dataset.swnWindow!==kind)passages.dataset.swnWindow=kind
+      mark(kind)
       slots(kind==='saves'?panel:undefined)
       jumps.bind(kind!=='saves' && panel.lastElementChild instanceof HTMLElement?panel.lastElementChild:undefined)
       animateTabs(panel.querySelector<HTMLElement>(':scope > #customOverlayTitle:has(> #overlayTabs > button)')??undefined)
@@ -210,7 +216,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
       jumps.bind()
       animateTabs()
       slots()
-      delete passages.dataset.swnWindow
+      mark()
     }
   }
 
@@ -288,7 +294,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     current.closing=true
     jumps.bind()
     content.disconnect()
-    delete passages.dataset.swnWindow
+    mark()
     // A mask can outlive dialog.close() until the native close event.
     if(blocked)return
     const {panel,source:{origin,button,action}}=current
