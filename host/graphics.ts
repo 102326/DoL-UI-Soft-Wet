@@ -106,36 +106,56 @@ void main() {
   gl_Position = vec4(corner * 2. - 1.,0.,1.);
 }`
 
-// Materials provide the fragment program. The consumer never owns a GL handle.
-export function fragment(source: string, tint: () => readonly [number, number, number]): Brush {
+// Only continuously painted layers may defer linking until a later draw.
+// A one-shot or paused painter still needs a result on the first call.
+export function fragment(source: string, tint: () => readonly [number, number, number],
+  options?: {deferLink?:boolean}): Brush {
   return canvas => {
     const gl = canvas.getContext('webgl2',{antialias:false, depth:false, stencil:false, premultipliedAlpha:false})
     if (!gl) return null
-    const program = gl.createProgram()!
+    const program = gl.createProgram()
+    if (!program) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      return null
+    }
     const release = () => {
       gl.useProgram(null)
       gl.deleteProgram(program)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
     }
     try {
+      const pending=options?.deferLink && gl.getExtension('KHR_parallel_shader_compile')
+      const shaders:WebGLShader[]=[]
       for (const [kind, code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source]] as const) {
         const shader = gl.createShader(kind)!
         gl.shaderSource(shader,code)
         gl.compileShader(shader)
         gl.attachShader(program,shader)
         gl.deleteShader(shader)
-        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader) ?? 'Compile failed')
+        shaders.push(shader)
       }
       gl.linkProgram(program)
-      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program) ?? 'Link failed')
-      gl.useProgram(program)
-      const time = gl.getUniformLocation(program,'time')
-      const color = gl.getUniformLocation(program,'tint')
+      const link=()=>{
+        if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
+          for(const shader of shaders)
+            if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader) || 'Compile failed')
+          throw Error(gl.getProgramInfoLog(program) || 'Link failed')
+        }
+        gl.useProgram(program)
+        return {time:gl.getUniformLocation(program,'time'),color:gl.getUniformLocation(program,'tint')}
+      }
+      let uniforms=pending?undefined:link()
       return {
         draw(width,height,seconds) {
+          // Poll only on a visible owner's existing frame. No background
+          // timer or listener can outlive a cancelled or replaced surface.
+          if(!uniforms){
+            if(pending && !gl.getProgramParameter(program,pending.COMPLETION_STATUS_KHR))return
+            uniforms=link()
+          }
           gl.viewport(0,0,width,height)
-          gl.uniform1f(time,seconds)
-          gl.uniform3f(color,...tint())
+          gl.uniform1f(uniforms.time,seconds)
+          gl.uniform3f(uniforms.color,...tint())
           gl.drawArrays(gl.TRIANGLES,0,3)
         }, release
       }

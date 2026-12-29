@@ -67,7 +67,7 @@ function place(host:StoneFree,pane:HTMLElement,parent:HTMLElement,refresh:()=>vo
     }
     for(const [i,slot] of slots.entries()){
       const size:[number,number,number]=[1,1,0]
-      const paint=host.fragment(source,()=>size)
+      const paint=host.fragment(source,()=>size,{deferLink:true})
       const surface=host.mountGraphic(slot,canvas=>{
         const brush=paint(canvas)
         if(!brush)return null

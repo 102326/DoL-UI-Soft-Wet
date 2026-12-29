@@ -47,7 +47,7 @@ async function observe(p:Page){
     const owners=[root,document]
     const initial=owners.map(n=>[...n.adoptedStyleSheets])
     const all:WebGL2RenderingContext[]=[]
-    let attempts=0,draws=0,fail=''
+    let attempts=0,draws=0,waits=0,links=0,fail=''
     HTMLCanvasElement.prototype.getContext=new Proxy(HTMLCanvasElement.prototype.getContext,{
       apply(fn,target,args){
         if(args[0]!=='webgl2')return Reflect.apply(fn,target,args)
@@ -66,6 +66,22 @@ async function observe(p:Page){
       }
     })
     const proto=WebGL2RenderingContext.prototype
+    proto.getExtension=new Proxy(proto.getExtension,{
+      apply(fn,target,args){
+        if(args[0]==='KHR_parallel_shader_compile'){
+          if(fail==='sync')return null
+          if(fail==='pending')return {COMPLETION_STATUS_KHR:0x91b1}
+        }
+        return Reflect.apply(fn,target,args)
+      }
+    })
+    proto.getProgramParameter=new Proxy(proto.getProgramParameter,{
+      apply(fn,target,args){
+        if(fail==='pending' && args[1]===0x91b1){waits++;return false}
+        if(args[1]===target.LINK_STATUS)links++
+        return Reflect.apply(fn,target,args)
+      }
+    })
     proto.drawArrays=new Proxy(proto.drawArrays,{
       apply(fn,target,args){
         if(fail==='draw')throw Error('Injected draw failure')
@@ -83,7 +99,7 @@ async function observe(p:Page){
       fault(value:string){fail=value},
       counters(){
         const f=Reflect.get(window,'fixture')
-        return {attempts,draws,reads:f.read.length as number,
+        return {attempts,draws,waits,links,reads:f.read.length as number,
           contexts:all.filter(gl=>!gl.isContextLost()).length,
           clean:owners.every((n,i)=>n.adoptedStyleSheets.length===initial[i]!.length &&
             initial[i]!.every((s,j)=>n.adoptedStyleSheets[j]===s)) && !f.hooks}
@@ -219,6 +235,26 @@ export async function flowTest(p:Page,inject:()=>Promise<void>,signal:(outside:n
     await toggle.check()
     await checkRainEdges(panel)
   }
+  await mode('关闭')
+  await gone()
+  await tracker.evaluate(t=>t.fault('pending'))
+  const start=await count()
+  await mode('轻动态')
+  await p.waitForFunction(t=>t.counters().waits>1,tracker)
+  assert.equal((await count()).links,start.links)
+  assert.equal((await count()).draws,start.draws)
+  await mode('关闭')
+  await gone()
+  const cancelled=await count()
+  await settle(p)
+  assert.equal((await count()).waits,cancelled.waits)
+  await tracker.evaluate(t=>t.fault('sync'))
+  await mode('轻动态')
+  await checkRainEdges(panel)
+  assert.equal((await count()).links,start.links+2)
+  await p.waitForFunction(({t,old})=>t.counters().draws>old,{t:tracker,old:start.draws})
+  await tracker.evaluate(t=>t.fault(''))
+
   // A late failure from the static fallback may not take down the new
   // active shader, even for the same rain in the same window.
   const baseline=(await count()).reads
