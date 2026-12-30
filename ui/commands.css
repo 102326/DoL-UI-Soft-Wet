@@ -1,4 +1,26 @@
 @import "./cabinet.css";
+/* Keep each drink, its radio and any known-preference hint on the
+   original label. The game places separators inside and outside labels. */
+#story > #passages[data-sw-next] :is(.passage[data-passage="Avery Cards Fetch"]:not(.passage-out),
+  .passage[data-passage="Avery Cards Fetch"]:not(.passage-out) > div)[data-swn-commands] {
+  & > label:has(
+    > img.icon:first-child + input.macro-radiobutton[type=radio][name^="radiobutton-avery-cardsdrink"],
+    > input.macro-checkbox[type=checkbox][name^="checkbox-avery-cardsdrink"][name$="-spit"]:first-child
+  ):not([hidden],.hidden,[inert],[aria-hidden=true],[data-sw-owner],[data-sf-owner],[for],[role],
+    :has([hidden],.hidden,[inert],[aria-hidden=true],[data-sw-owner],[data-sf-owner],[disabled],[aria-disabled],
+      input ~ input, :not(img.icon,input,span.sub,span.green))) {
+    display:inline-flex;align-items:center;box-sizing:border-box;vertical-align:middle;
+    min-height:44px;max-width:calc(100% - 4px);margin:2px 4px 2px 0;padding:5px 7px;gap:4px;
+    font-size:var(--swn-action);line-height:1.4;overflow-wrap:anywhere;cursor:pointer;
+    background:var(--swn-raised);border-radius:10px;
+    @media (max-width:359px) {margin-inline-end:2px;padding-inline:4px;gap:3px}
+    & > img.icon {width:20px;height:20px;object-fit:contain;flex:none;margin:0}
+    & > input {width:18px;height:18px;flex:none;accent-color:var(--swn-accent);margin:0}
+    & > span.sub {min-width:0;white-space:normal}
+    &:has(> input:checked) {background:var(--swn-current);box-shadow:inset 0 0 0 1px var(--swn-accent)}
+    &:has(> input:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-2px}
+  }
+}
 /* Consecutive native links draw one surface. No new parent, split text,
    overlay hit box, synthetic shortcut or duplicate link. */
 #story > #passages[data-sw-next] [data-swn-commands] {

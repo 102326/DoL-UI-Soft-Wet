@@ -273,7 +273,7 @@ export async function checkCommands(page:Page,url:string){
 // owner or a second possible body must leave the native link alone.
 async function checkVenues(page:Page){
   await page.setViewportSize({width:390,height:700})
-  for(const name of ['School Library Shop','School Pool Wardrobe','Museum Look around']){
+  for(const name of ['School Library Shop','School Pool Wardrobe','Museum Look around','Avery Cards Fetch']){
     for(const mode of ['bare','wrapped','owned','ambiguous']){
       const el=await page.evaluateHandle(({name,mode})=>{
         const page=document.querySelector<HTMLElement>('.passage:not(.passage-out)')!
@@ -288,6 +288,9 @@ async function checkVenues(page:Page){
         if(name==='School Library Shop'){
           body.insertAdjacentHTML('beforeend','<div id="clothingShop-div" class="main-shop-div"><div id="tryonstats-div"></div>'+
             '<img class="icon"><a class="link-internal macro-link" role="link" tabindex="0">货架</a><br></div>')
+        }else if(name==='Avery Cards Fetch'){
+          body.insertAdjacentHTML('beforeend','<label><img class="icon">茶<input type="radio" class="macro-radiobutton" '+
+            'name="radiobutton-avery-cardsdrinkavery"><span class="sub">偏好</span></label>')
         }else if(name==='School Pool Wardrobe'){
           body.insertAdjacentHTML('beforeend','<div id="wardrobeExits"></div><div id="wardrobeLinks"><a id="dynamic-1">柜台</a></div><div id="wardrobeList"></div>')
           body.querySelector('a')!.setAttribute('onclick','/* $lastWardrobeSlot */')
@@ -301,10 +304,26 @@ async function checkVenues(page:Page){
           page.append(copy)
         }
         document.dispatchEvent(new Event(':passageend'))
-        return body.querySelector<HTMLElement>('a,summary')!
+        return body.querySelector<HTMLElement>('a,summary,label')!
       },{name,mode})
       await settle(page)
       assert.equal(await el.evaluate(n=>getComputedStyle(n).minHeight==='44px'),mode==='wrapped'||mode==='bare',name+' '+mode)
+      if(name==='Avery Cards Fetch'&&mode==='wrapped'){
+        const fallback=await el.evaluate(n=>{
+          const input=n.querySelector('input')!
+          const active=()=>getComputedStyle(n).minHeight==='44px'
+          input.disabled=true
+          const disabled=active()
+          input.disabled=false
+          input.dataset.sfOwner='other'
+          const owned=active()
+          delete input.dataset.sfOwner
+          const restored=active()
+          n.append(document.createElement('button'))
+          return {disabled,owned,restored,extra:active()}
+        })
+        assert.deepEqual(fallback,{disabled:false,owned:false,restored:true,extra:false})
+      }
       await el.dispose()
     }
   }

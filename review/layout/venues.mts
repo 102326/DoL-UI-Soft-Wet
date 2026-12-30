@@ -76,9 +76,9 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   await bedroom(p)
   await p.waitForTimeout(450)
   const seed=await p.evaluateHandle(()=>(window as unknown as Game).SugarCube.State.marshalForSave())
-  async function go(name:string){
+  async function go(name:string,knownDrinks=false){
     assert.equal(await p.locator('#ui-overlay.open,dialog[open]').count(),0)
-    await p.evaluate(({seed,name})=>{
+    await p.evaluate(({seed,name,knownDrinks})=>{
       const {SugarCube:{Engine,State},Time,$,setup,clone,fishingMinigameStart}=window as unknown as Game
       State.unmarshalForSave(JSON.parse(JSON.stringify(seed)))
       Time.pass(0)
@@ -89,6 +89,10 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       // a random encounter can replace every destination, including the library.
       if(name==='Hallways')v.eventskip=1
       if(name==='Museum Hopeless Cycle Story')v.hcEndings=['S']
+      if(name==='Avery Cards Fetch'){
+        $.wiki('<<avery_cards_init>>')
+        v.avery_cards_drinks_known=knownDrinks?['avery','bailey','leighton','quinn']:[]
+      }
       if(name==='Estate Cards Enter'){
         v.farm_stage=5
         $.wiki('<<estate_init "gate">><<initEstatePersistent>>')
@@ -127,7 +131,7 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       }
       if(name==='Arcade')v.arcadeteenspresent=1
       Engine.play(name)
-    },{seed,name})
+    },{seed,name,knownDrinks})
     await settle(name)
   }
   async function view(width:number){
@@ -367,6 +371,45 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   assert.equal((await game()).money,cash.money)
   await press(to('Hairdressers'),'Hairdressers')
   log('Salon: both canvas layers fit, change and preview cost without paying, exit')
+
+  // A radio may be hittable while its caption straddles two lines.
+  // Check the whole label, including unlocked hints, before tapping.
+  for(const known of [false,true]){
+    await go('Avery Cards Fetch',known)
+    const labels=root.locator(':scope > label:has(input)')
+    assert.equal(await labels.count(),20)
+    assert.equal(await labels.locator('span.sub').count(),known?4:0)
+    for(const w of [320,360,1280]){
+      await view(w)
+      const faults=await labels.evaluateAll(rows=>rows.filter(n=>{
+        const r=n.getBoundingClientRect()
+        return n.getClientRects().length!==1||r.height<44||r.left<0||r.right>innerWidth+1||n.scrollWidth>n.clientWidth+1
+      }).length)
+      assert.equal(faults,0,'split drink labels at '+w)
+      for(const n of await labels.all())await aim(n)
+    }
+    await view(360)
+    const first=labels.first(),second=labels.nth(1)
+    const opening=await game()
+    if(!known)await capture?.('drinks',first)
+    // The browser forwards a label tap to its own input. Count the
+    // input's change, not both of the bubbling click events.
+    const changes=await second.evaluateHandle(el=>{
+      let count=0
+      const onChange=()=>count++
+      el.addEventListener('change',onChange)
+      return ()=>{el.removeEventListener('change',onChange);return count}
+    })
+    assert.ok(await first.locator('input').isChecked())
+    await second.tap()
+    assert.ok(await second.locator('input').isChecked())
+    assert.equal(await changes.evaluate(stop=>stop()),1)
+    await changes.dispose()
+    await first.tap()
+    assert.ok(await first.locator('input').isChecked())
+    assert.deepEqual(await game(),opening)
+  }
+  log('Cards: 20 labels at three widths, four unlocked hints, single radio change and restore without submitting')
 
   const panel=root.locator('#blackjackChoicesDiv')
   const choices=panel.locator(':scope > a')
