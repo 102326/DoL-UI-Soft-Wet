@@ -123,6 +123,7 @@ async function climate(p:Page,i:number){
   await assertWeatherOff(p)
   await weatherSettings(p,'关闭')
   await assertWeatherOff(p)
+  return motion ? (moving?'light':'reduced') : 'static'
 }
 
 async function locks(p:Page){
@@ -270,7 +271,7 @@ export async function metrics(raw:Page){
       // One jQuery dispatch listener can retain many callbacks. Count the
       // delegated entries and the Loader's log separately from CDP totals.
       const events=Reflect.get(window,'jQuery')?._data?.(document,'events')
-      const wardrobeHandlers=events?.mousedown?.filter((v:{selector?:string})=>v.selector==='.wardrobe-action a').length??0
+      const wardrobeHandlers=events ? events.mousedown?.filter((v:{selector?:string})=>v.selector==='.wardrobe-action a').length??0 : null
       const logs=Reflect.get(window,'modModLoadController')?.logRecordBeforeAnyLogHookRegister
       return {live:all.length,images:count('img'),canvases:count('canvas'),styles:count('style'),dialogs:count('dialog'),
         wardrobeHandlers,logEntries:Array.isArray(logs)?logs.length:null}
@@ -305,19 +306,22 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
         const row=await probe.sample()
         report('Snapshot '+JSON.stringify({i,...row}))
         if(i)samples.push(row)
+        return row
       }
       const times:Record<string,number[]>={}
-      async function phase(key:string,fn:()=>Promise<void>){
+      const weatherModes:Awaited<ReturnType<typeof climate>>[]=[]
+      async function phase<T>(key:string,fn:()=>Promise<T>){
         const start=performance.now()
-        await fn()
+        const result=await fn()
         const values=times[key]??=[]
         values.push(Math.round(performance.now()-start))
+        return result
       }
       const phases=['save','shop','wardrobe','social','journal','settings','history','weather','modules','fight','load']
       const counts=await cycle.stats()
       let socialErrors=0
       await clean()
-      await checkpoint(0)
+      const baseline=await checkpoint(0)
       for(let i=1;i<=rounds;i++){
         const start=await cycle.stats()
         const ms=performance.now()
@@ -347,7 +351,8 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
           assert.ok(await entry.evaluate(n=>n.matches(':focus')))
         })
         await phase('history',()=>readingCycle(p))
-        await phase('weather',()=>climate(p,i))
+        const weatherMode=await phase('weather',()=>climate(p,i))
+        weatherModes.push(weatherMode)
         await phase('modules',()=>moduleCycle(p))
         await phase('fight',()=>fight(p))
         await phase('load',()=>cycle.load('direct'))
@@ -357,11 +362,24 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
         const displays=end.displays-start.displays
         assert.deepEqual([end.saves-counts.saves,end.details-counts.details,displays],[i,i,9])
         const durations=Object.fromEntries(phases.map(k=>[k,times[k]!.at(-1)]))
-        report('Iteration '+JSON.stringify({i,elapsed,displays,...durations}))
+        report('Iteration '+JSON.stringify({i,elapsed,displays,weatherMode,...durations}))
         if(i===1||i%5===0||i===rounds)await checkpoint(i)
       }
-      const comparison=Object.fromEntries(phases.map(k=>[k,[median(times[k]!.slice(0,5)),median(times[k]!.slice(-5))]]))
+      // An odd five-round window starts with three static visits and ends
+      // with three moving visits. Compare only like-for-like work.
+      const comparison:Record<string,number[]>={}
+      function compare(key:string,values:number[]){
+        if(values.length>=10)comparison[key]=[median(values.slice(0,5)),median(values.slice(-5))]
+        else report('Samples (ms) '+key+' '+JSON.stringify(values))
+      }
+      for(const key of phases)if(key!=='weather')compare(key,times[key]!)
+      for(const mode of new Set(weatherModes)){
+        compare('weather.'+mode,times.weather!.filter((_,i)=>weatherModes[i]===mode))
+      }
       report('First/last medians (ms) '+JSON.stringify(comparison))
+      const handlers=[baseline,...samples].map(row=>row.wardrobeHandlers)
+      if(handlers.some(n=>n===null))report('UNKNOWN: jQuery event data unavailable for wardrobe')
+      else if(handlers.at(-1)!>handlers[0]!)report('OPEN: delegated wardrobe mousedown callbacks '+handlers.join(' → '))
       if(socialErrors)report('OPEN: Social / relation-box · setup.loveAlias[T.npcData.nam] is not a function in '+socialErrors+'/'+rounds+' cycles')
       // A small fluctuation in a shared WebView is possible. Continuous
       // growth at every post-load checkpoint was the retained-widget bug.

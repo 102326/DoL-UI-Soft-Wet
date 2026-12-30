@@ -333,6 +333,11 @@ export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
       await p.locator('#passage-start2').waitFor()
       await p.locator('#overlayButtons .modhub-sidebar-entry > button').waitFor()
     }
+    // A narrow reload can leave the rail closed even after widening the viewport.
+    if(await p.locator('#ui-bar.stowed').count()){
+      await p.locator('#ui-bar-toggle').tap()
+      await p.locator('#ui-bar:not(.stowed)').waitFor()
+    }
     await entry.click()
     await shell.locator('#modHubManagerControls').waitFor()
     await p.setViewportSize({width,height:700})
