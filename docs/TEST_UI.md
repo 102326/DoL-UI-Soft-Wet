@@ -1,4 +1,4 @@
-# Soft & Wet Next 3.0.0-alpha.15
+# Soft & Wet Next 3.0.0-alpha.16
 
 本地研发包，仅用于隔离验证。当前正式版为 2.2.0。
 
@@ -10,10 +10,10 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.15.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.16.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
-4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览，关闭设置后回到原来的入口。
+4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览。试调后放弃更改，会按已保存的字体和列宽回到原来的阅读位置。
    「快捷工具」里的「正文指令区」将相邻的独行选项排成一组。原来的热键和操作方式照常使用。关闭后恢复分散的链接。段落里的行内链接和无法确认归属的控件保持原样。
 5. 在服装店点「查看头饰」，搜索「羽毛」。宽屏可在货架旁选颜色、试穿，窄屏点商品后从下方打开详情。点「羽毛帽」再返回，搜索词和浏览位置会保留。点「返回到商店」回到原分类入口。若键盘挡住内容，可先收起键盘。
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
@@ -66,7 +66,7 @@
 
 在「界面设置 → 快捷工具」打开「侧栏紧凑状态条」，数值条会移到文字右侧。若在游戏里关掉状态说明，紧凑模式改用双列。侧栏收起后，点按或悬停在左侧图标上可查看提示。小窗中可以沿图标列上下滑动。工具柄停靠在左侧时，图标列会在下方为它留出位置。
 
-**分页面开关**　「快捷工具」下方可单独关闭商店、衣柜、战斗和原生弹窗的布局增强。关闭弹窗增强时仍可从原生侧栏打开各窗口。「界面外观」中的自选色使用系统取色器，过暗时界面会标出用于显示的提亮色。
+**分页面开关**　「快捷工具」下方可单独关闭正文指令区、商店、衣柜、战斗和原生弹窗的布局增强。关闭弹窗增强时仍可从原生侧栏打开各窗口。「界面外观」中的自选色使用系统取色器，过暗时界面会标出用于显示的提亮色。
 
 **已有独立框架或工具**　老扩展若声明依赖 StoneFreeNext，请保留独立框架，放在 SoftWetNext 和扩展之前。主界面会沿用先加载的框架。已发布的独立 0.1.7 仍可用。要测试本轮绘制调度和异常清理，请换用配套的 `StoneFreeNext-0.1.11.mod.zip`。使用旅行笔记 0.0.3 时，只需将它放在提供框架的包之后。
 
@@ -138,7 +138,7 @@ In the clothing shop, 比一比 compares items on the current page. 定位商品
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.15.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.16.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 

@@ -3,9 +3,13 @@ import {defaults,limits,type Preferences} from './preferences'
 type Reading = Pick<Preferences,'font'|'line'|'gap'|'controls'|'choiceAlign'|'column'>
 export type ReadingPreview = (values?: Reading, family?:string)=>boolean
 
+const readingProperties = (p:Reading) => ({
+  '--swn-font':p.font+'%', '--swn-gap':p.gap+'px', '--swn-line':String(p.line/100),
+  '--swn-action':p.controls/100+'rem', '--swn-choice-offset':p.choiceAlign==='center'?'50%':'0%',
+  '--swn-choice-align':p.choiceAlign
+})
 export const readingTokens = (p:Reading) =>
-  `--swn-font:${p.font}%;--swn-gap:${p.gap}px;--swn-line:${p.line/100};--swn-action:${p.controls/100}rem;`+
-  `--swn-choice-offset:${p.choiceAlign==='center'?'50%':'0%'};--swn-choice-align:${p.choiceAlign}`
+  Object.entries(readingProperties(p)).map(([key,value])=>key+':'+value).join(';')
 
 export function columnRule(p:Reading,trial=false){
   if(p.column===defaults.column)return ''
@@ -104,6 +108,21 @@ export function firstLine(passage:HTMLElement) {
 // rule on the parent remains authoritative while this override is visible.
 export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):ReadingPreview {
   const style=passage.ownerDocument.createElement('style')
+  const selector='#passages[data-sw-next] > .passage[data-swn-trial]'
+  let extraRules:string|undefined
+  function preview(values:Reading,family:string){
+    // Only replace the sheet when a font or column rule changes or disappears.
+    const extra=readingFont(family,true)+columnRule(values,true)
+    const rule=style.sheet?.cssRules[0]
+    if(extra!==extraRules || !(rule instanceof CSSStyleRule) || rule.selectorText!==selector){
+      style.textContent=selector+'{'+readingTokens(values)+'}'+extra
+      extraRules=extra
+      return
+    }
+    for(const [key,value] of Object.entries(readingProperties(values))){
+      if(rule.style.getPropertyValue(key)!==value)rule.style.setProperty(key,value)
+    }
+  }
   let line:Range|undefined
   let y=0
   let observer:ResizeObserver|undefined
@@ -125,8 +144,10 @@ export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):Read
         observer=undefined
         window.removeEventListener('resize',fit)
         style.remove()
-        align(y)
+        extraRules=undefined
+        // The saved column and font both exclude the trial passage.
         passage.removeAttribute('data-swn-trial')
+        align(y)
       }
       return false
     }
@@ -144,7 +165,7 @@ export function readingPreview(passage:HTMLElement,panel:HTMLDialogElement):Read
       observer.observe(panel)
       window.addEventListener('resize',fit)
     }
-    style.textContent=`#passages[data-sw-next] > .passage[data-swn-trial]{${readingTokens(values)}}`+readingFont(family,true)+columnRule(values,true)
+    preview(values,family)
     fit()
     return true
   }

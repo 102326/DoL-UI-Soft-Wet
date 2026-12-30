@@ -77,9 +77,18 @@ export async function checkReading(page:Page, out:string) {
     const before=await geometry()
     await read()
     const trial=await geometry()
+    const rule=await page.evaluateHandle(()=>{
+      for(const node of document.head.querySelectorAll('style')){
+        const first=node.sheet?.cssRules[0]
+        if(first instanceof CSSStyleRule && first.selectorText==='#passages[data-sw-next] > .passage[data-swn-trial]')return first
+      }
+      throw Error('Missing reading preview rule')
+    })
     for (const value of [50,75,100,120,150]){
       await font.fill(String(value))
       await frames()
+      assert.ok(await rule.evaluate((r,size)=>r.parentStyleSheet?.cssRules[0]===r &&
+        r.style.getPropertyValue('--swn-font')===size+'%',value),'slider replaced its trial rule')
       const actual=await geometry()
       assert.ok(Math.abs(actual.size-base*value/100)<.01)
       assert.ok(Math.abs(actual.y-trial.y)<1.1,'the same line should stay in place')
@@ -115,6 +124,7 @@ export async function checkReading(page:Page, out:string) {
     assert.ok(await dialog.isVisible())
     await action('快捷工具').click()
     await clear()
+    await rule.dispose()
     assert.equal((await geometry()).size,before.size)
     await action('阅读排版').click()
     await view(844,390)
@@ -141,7 +151,7 @@ export async function checkReading(page:Page, out:string) {
 
   // Use the first character of a visible line, not a font-specific column.
   // Query the browser's line boxes independently of the product's search.
-  const line=await page.locator('.intro').evaluateHandle(p=>{
+  const anchor=()=>page.locator('.intro').evaluateHandle(p=>{
     p.textContent=p.textContent!.repeat(32)
     const r=document.createRange()
     const mark=(offset:number)=>{
@@ -155,6 +165,7 @@ export async function checkReading(page:Page, out:string) {
     scrollBy(0,Math.floor(top)+1)
     return r
   })
+  const line=await anchor()
   const cursor=()=>line.evaluate(r=>r.getBoundingClientRect().y)
   const y=await cursor()
   await read()
@@ -167,6 +178,50 @@ export async function checkReading(page:Page, out:string) {
   await close()
   assert.ok(Math.abs(await cursor()-y)<1.1)
   await line.dispose()
+
+  // A saved narrow column is inactive while the trial rule owns the page.
+  // On dismissal the bookmark must be measured with that column back in force.
+  await view(680,720)
+  const narrow=JSON.stringify({next2:{column:24}})
+  await page.evaluate(({key,narrow})=>localStorage.setItem(key,narrow),{key,narrow})
+  try{
+    await page.reload()
+    await grip.waitFor()
+    await page.evaluate(()=>scrollTo(0,0))
+    const held=await anchor()
+    const top=()=>held.evaluate(r=>r.getBoundingClientRect().top)
+    const width=()=>page.locator('#passages').evaluate(n=>n.clientWidth)
+    const start=await top(),savedWidth=await width()
+    await read()
+    await font.fill('125')
+    await frames()
+    assert.ok(Math.abs(await top()-start)<1.1)
+    await action('字体与列宽').click()
+    await slider('正文宽度').fill('54')
+    await frames()
+    assert.ok(await width()>savedWidth,'default width retained a draft column rule')
+    await action('快捷工具').click()
+    await frames()
+    await clear()
+    assert.equal(await width(),savedWidth)
+    assert.ok(Math.abs(await top()-start)<1.1,'tab switch lost the saved column anchor')
+    await action('阅读排版').click()
+    await frames()
+    assert.ok(await width()>savedWidth)
+    await action('放弃更改').click()
+    await close()
+    await clear()
+    assert.equal(await width(),savedWidth)
+    assert.ok(Math.abs(await top()-start)<1.1,'cancel lost the saved column anchor')
+    assert.equal(await stored(),narrow)
+    await held.dispose()
+  }finally{
+    await page.evaluate(({key,original})=>{
+      if(original===null)localStorage.removeItem(key)
+      else localStorage.setItem(key,original)
+    },{key,original})
+    await view(390,700)
+  }
 
   await page.reload()
   await read()
