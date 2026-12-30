@@ -222,6 +222,11 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss+toneCss,()=>roundView(nodes,store,layoutChanged))
     enable('choicesEnabled',commandCss,()=>commands(passages))
+    // Optional packages style their own actions. Expose only the saved switch.
+    undo.push(()=>passages.removeAttribute('data-sw-next-commands'))
+    undo.push(store.subscribe(['choicesEnabled'],p=>{
+      passages.toggleAttribute('data-sw-next-commands',p.choicesEnabled)
+    }))
     const sheet=rules('sheet',sheetCss)
     undo.push(store.subscribe(['shopEnabled','wardrobeEnabled'],p=>sheet(p.shopEnabled || p.wardrobeEnabled)))
     const overlay=rules('overlaysEnabled',overlayCss+savesCss)

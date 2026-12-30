@@ -1,4 +1,6 @@
-# Soft & Wet Next 2.0 扩展契约
+# Soft & Wet Next 扩展契约
+
+**正文指令区（3.0 可选）**　仅在 `#passages[data-sw-next][data-sw-next-commands]` 上允许适配包按自身结构识别独行指令。标记只表示开关已开启。由适配包验证归属、保留原操作、避开行内链接。缺标记或关闭时撤下增强。旧版主包不受影响。
 
 目标是让每个兼容包都能单独安装、更新和撤回。运行时只需要自己的代码。主包自带 Stone Free，无需 Compat Core。
 

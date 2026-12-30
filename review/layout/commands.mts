@@ -146,8 +146,10 @@ export async function checkCommands(page:Page,url:string){
       assert.equal(await marked.count(),count,'Opening and closing a native sheet must leave commands available')
       await edit(false)
       assert.equal(await marked.count(),count)
+      assert.equal(await page.locator('#passages[data-sw-next-commands]').count(),1)
       await edit(true)
       assert.equal(await marked.count(),0)
+      assert.equal(await page.locator('#passages[data-sw-next-commands]').count(),0)
       assert.equal(await page.locator('[data-swn-choice-icon]').count(),0)
       assert.equal(await page.locator('[data-swn-commands],style[data-swn-module=choicesEnabled]').count(),0)
       // Without the observer the simple 2.2 CSS target must still work
@@ -166,6 +168,7 @@ export async function checkCommands(page:Page,url:string){
       assert.equal(plain.disabled,'inline')
       await edit(true)
       assert.equal(await marked.count(),count)
+      assert.equal(await page.locator('#passages[data-sw-next-commands]').count(),1)
     }
     await sample.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
     await settle(page)

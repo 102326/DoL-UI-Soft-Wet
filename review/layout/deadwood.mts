@@ -144,17 +144,52 @@ export async function checkDeadwood(page:Page,next:boolean,check:Check){
   await close(desktopGuide)
   await rail(false)
   const link=(name:string)=>page.locator(current+' a[data-passage="'+name+'"]')
-  await link('Deadwood Reblooms Phone Shop').click()
+  async function command(control:Locator,kind:string){
+    await control.waitFor()
+    if(!next){
+      assert.equal(await control.getAttribute('data-swc-dw-row'),null)
+      return
+    }
+    await control.scrollIntoViewIfNeeded()
+    assert.equal(await control.getAttribute('data-swc-dw-row'),kind)
+    const row=await control.evaluate(a=>{
+      const r=a.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+      return {size:r.width>=44&&r.height>=44,inside:r.x>=0&&r.right<=innerWidth+1,hit:a.contains(hit)}
+    })
+    assert.deepEqual(row,{size:true,inside:true,hit:true})
+  }
+  const shop=link('Deadwood Reblooms Phone Shop')
+  await command(shop,'single')
+  await shop.click()
   const buy=page.locator(current+' a').filter({hasText:'买部手机'})
   await buy.waitFor()
   const initial=await facts(page)
   assert.equal(initial.money,120000)
   assert.equal(initial.phone,false)
   assert.equal(initial.name,'Deadwood Reblooms Phone Shop')
+  if(next)await page.setViewportSize(mobile)
+  await command(buy,'purchase')
+  await command(link('Shopping Centre Top'),'single')
+  if(next){
+    const price=page.locator(current+' [data-swc-dw-row=price]')
+    assert.equal(await price.count(),1)
+    const a=await buy.boundingBox(),b=await price.boundingBox()
+    assert.ok(a&&b&&a.x+a.width<=b.x+1&&b.x+b.width<=mobile.width+1&&
+      b.y+b.height/2>=a.y&&b.y+b.height/2<=a.y+a.height,'Price outside the row or inside the purchase target')
+  }
+  const clicks=await buy.evaluateHandle(node=>{
+    const state={hits:0}
+    node.addEventListener('click',()=>state.hits++,{capture:true})
+    return state
+  })
   await buy.click()
   // The shop also has a return link while the original goto is queued.
   await page.locator('#passages > .passage:not(.passage-out)[data-passage="Deadwood Reblooms Phone Bought"]').waitFor()
   await link('Shopping Centre Top').waitFor()
+  assert.equal(await clicks.evaluate(state=>state.hits),1)
+  await clicks.dispose()
+  await command(link('Shopping Centre Top'),'single')
+  check('Phone shop entry, purchase and both return links: '+(next?'command rows, separate price, one click':'native fallback, one click'))
   assert.deepEqual(await facts(page),{...initial,name:'Deadwood Reblooms Phone Bought',money:20000,phone:true,ready:true})
   await link('Shopping Centre Top').click()
   await link('Deadwood Reblooms Phone Shop').waitFor()
@@ -163,6 +198,7 @@ export async function checkDeadwood(page:Page,next:boolean,check:Check){
   await rail(false)
   const apply=page.locator('#deadwood-reblooms-transport-school a').filter({hasText:'申领临时驾照'})
   const school=page.locator('#deadwood-reblooms-transport-school')
+  await command(apply,'single')
   if(next){
     await page.waitForFunction(sel=>Math.abs(parseFloat(getComputedStyle(document.querySelector(sel)!).fontSize)-19.2)<.01,current)
     await fits(school)
