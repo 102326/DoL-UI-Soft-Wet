@@ -97,7 +97,17 @@ export async function venues(p:Page,log:Log,capture?:Capture){
         v.school_shop_intro=1;v.sydneySeen=['library']
         $.wiki('<<npc "Sydney">><<person1>>')
       }
-      if(name==='History Lesson')$.wiki('<<npc "Winter">><<person1>>')
+      // classgrades reads the clock and school period, even on a direct
+      // passage entry. Keep the teacher and the period in sync.
+      const periods:Record<string,[number,string]>={
+        'Science Lesson':[9,'Sirris'],'Maths Lesson':[10,'River'],
+        'English Lesson':[11,'Doren'],'History Lesson':[13,'Winter']
+      }
+      const period=periods[name]
+      if(period){
+        Time.pass(((1440+(period[0]-Time.hour)*60-Time.minute)%1440)*60)
+        $.wiki('<<npc "'+period[1]+'">><<person1>>')
+      }
       if(name==='PillCollection'){
         const stock=(v.sexStats as {pills:{boughtOnce:boolean;pills:Record<string,{owned:number}>}}).pills
         stock.boughtOnce=true
@@ -182,11 +192,25 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   assert.equal((await game()).minutes-before.minutes,20)
   log('School: hall to library, four grade rows at 320/360/1280, one study advances 20 min')
   await view(360)
-  await go('History Lesson')
+  for(const [subject,grade] of [['Science','科学'],['Maths','数学'],['English','语文'],['History','历史']] as const){
+    await go(subject+' Lesson')
+    assert.ok((await root.innerText()).includes(grade+'成绩'),'wrong school period for '+subject)
+    assert.ok(await root.locator('[data-swn-choice-note=stack]').count()>=4,subject)
+  }
   const lessons=root.locator('a[data-passage^="History Lesson "]')
   assert.ok(await lessons.count()>=3)
   for(const a of await lessons.all())await aim(a)
-  assert.ok(await root.locator('[data-swn-choice-note=stack]').count()>=4)
+  const notes=await root.locator('[data-swn-choice-note]').count()
+  for(const open of [true,false]){
+    await p.locator('#ui-bar-toggle').tap()
+    await p.waitForFunction(({open,notes})=>{
+      const b=document.querySelector('#passages > .passage:not(.passage-out) > #passage-content')
+      return !!b && !!b.closest('[inert]')===open && b.hasAttribute('data-swn-commands')===!open &&
+        b.querySelectorAll('[data-swn-choice-note]').length===(open?0:notes)
+    },{open,notes},{timeout:5000})
+  }
+  await aim(lessons.first())
+  log('School: four subjects at their scheduled hours, history drawer restores '+notes+' effects')
   await capture?.('lesson',lessons.first())
   await go('Ocean Breeze')
   const bun=to('Cafe Cream Bun')
