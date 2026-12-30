@@ -10,7 +10,7 @@ import {enterReader} from './immersion.mts'
 import {material,checkGlass} from './glass-edges.mts'
 import {appearance,weatherSettings,simulateWeather,weatherState,assertWeatherOff} from './weather.mts'
 import {selectHint,interruptHint} from './shop-hints.mts'
-import {socialCheckpoint} from './social-health.mts'
+import {socialCheckpoint,type SocialProfile} from './social-health.mts'
 
 type Cycle=Awaited<ReturnType<typeof saveCycle>>
 type Report=(s:string)=>void
@@ -289,7 +289,7 @@ const median=(values:number[])=>{
 
 // Both drivers use the same 20 iterations at 1280 × 800. Elapsed times
 // include the input driver, native transitions and actionability waits.
-export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,start:'empty'|'cards'='empty'){
+export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,start:'empty'|'cards'='empty',profile:SocialProfile='mixed'){
   assert.ok(Number.isInteger(rounds)&&rounds>0&&rounds<=20)
   assert.deepEqual(await p.evaluate(()=>[innerWidth,innerHeight]),[1280,800])
   if(start==='cards')return checkSaveCards(p,report,run)
@@ -336,7 +336,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
           await wardrobe(p)
           await leaveWardrobe(p)
         })
-        const inspect=await socialCheckpoint(p)
+        const inspect=await socialCheckpoint(p,profile)
         await phase('social',()=>exerciseOverlay(p,'social','rail',async()=>{
           socialErrors+=(await inspect()).errors
         },once))
@@ -381,6 +381,7 @@ export async function checkStability(p:Page,raw:Page,report:Report,rounds=20,sta
       if(handlers.some(n=>n===null))report('UNKNOWN: jQuery event data unavailable for wardrobe')
       else if(handlers.at(-1)!>handlers[0]!)report('OPEN: delegated wardrobe mousedown callbacks '+handlers.join(' → '))
       if(socialErrors)report('OPEN: Social / relation-box · setup.loveAlias[T.npcData.nam] is not a function in '+socialErrors+'/'+rounds+' cycles')
+      if(profile==='patched')report('Checked social fix in '+rounds+' cycles: named relations visible, alias functions present, no widget errors or added logs')
       // A small fluctuation in a shared WebView is possible. Continuous
       // growth at every post-load checkpoint was the retained-widget bug.
       if(rounds===20){

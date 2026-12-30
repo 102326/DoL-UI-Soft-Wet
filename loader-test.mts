@@ -43,6 +43,7 @@ import { checkGlassContrast,movingRain } from './review/layout/visual-glass.mts'
 import { checkPartnerAppearance } from './review/layout/visual-partners.mts'
 import { checkStartupLog } from './review/layout/visual-management.mts'
 import { checkRetention } from './review/layout/retention.mts'
+import { checkSocialFix,socialFix } from './review/layout/social-health.mts'
 import { checkMapleBirch, checkModHub, checkModHubSwipe, checkTitleFooter, exerciseOverlay, surveyOverlays, switchTabbedOverlay } from './review/layout/overlay-path.mts'
 
 const hash=(data:Uint8Array)=>createHash('sha256').update(data).digest('hex')
@@ -62,7 +63,8 @@ const scenarios=['--layout','--extensions','--reading','--clothes','--round','--
   '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
   '--retention-stock','--retention-solo',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--host-order','--native-partners','--upgrade','--rollback']
-const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
+const withSocialFix=process.argv.includes('--with-social-fix')
+const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test'&&a!=='--with-social-fix')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -87,6 +89,9 @@ const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
 const bundledRetention=scenario==='retention-stock'||scenario==='retention-solo'
 const retentionTest=scenario==='retention'||scenario==='retention-control'
+assert.ok(!withSocialFix||bundledRetention||retentionTest||stabilityTest,'Use --with-social-fix only with a retention or stability scenario')
+const patchIds=withSocialFix?[socialFix.name]:[]
+const profile=withSocialFix?'patched':bundledRetention?'bundled':'mixed'
 const playAppearance=scenario==='visual-play'
 const roomAppearance=scenario==='visual-rooms'
 const glassAppearance=scenario==='visual-glass'
@@ -145,6 +150,10 @@ const compat=requested.map(id=>{
 })
 const hub='ModHub',npc='NPC Avatars Mod',ce='cheat extended'
 const partners=new Map([
+  // Preload-only ZIP. The normal script list is empty. checkSocialFix
+  // verifies its additional entry and order against the running Loader.
+  [socialFix.name,{file:process.env.DOL_NEXT_SOCIAL_FIX,version:socialFix.version,
+    zip:socialFix.zip,scripts:hash(Buffer.alloc(0))}],
   [hub,{file:process.env.DOL_NEXT_MODHUB,version:'2.0.4',
     zip:'870c802e637252522c0d0f4498176eb521765bacbb60ca4d78f9229e5e3e7689',
     scripts:'f6769fe3b543fb80fdda3c388db2ae4728ea04995ffd9ca4e69c8fde45ff4f54'}],
@@ -156,9 +165,9 @@ const partners=new Map([
     scripts:'5424a27c61677faee30e2ac8b761fb13e864d35b59b00254e8e0fd28a3a1b501'}]
 ])
 const partnerInputs=[]
-for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest||mixedTest?[npc]:[]),...(cheatTest||mixedTest?[ce]:[])]){
+for(const name of [...patchIds,...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest||mixedTest?[npc]:[]),...(cheatTest||mixedTest?[ce]:[])]){
   const {file,...pin}=partners.get(name)!
-  assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the official '+name+' '+pin.version)
+  assert.ok(file && hash(readFileSync(file))===pin.zip,'Expected the pinned '+name+' '+pin.version)
   files.set(name,realpathSync(file))
   partnerInputs.push({name,...pin})
 }
@@ -181,6 +190,8 @@ const failures:string[]=[]
 let inactive=0, deps=0, ceCompatible=0
 context.on('weberror',e=>failures.push(e.error().message.slice(0,80)))
 context.on('console',m=>{
+  if(withSocialFix && m.text().includes('SocialAlias05138: migration signature mismatch'))
+    failures.push('SocialAlias05138 skipped migration')
   if(m.text().includes('[Stone Free] Inactive:'))inactive++
   if(m.text().startsWith('[Stone Free]'))console.log(m.text().slice(0,130))
   if(m.text()==='DependenceChecker.checkGameVersion() satisfies [cheat extended, >=0.5.12.13, 0.5.13.8]')ceCompatible++
@@ -233,7 +244,7 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     await p.locator('#ui-dialog button').filter({hasText:/^我已知晓$/}).click()
   }
   await p.locator('#ui-overlay.open').waitFor({state:'hidden'})
-  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce,...compat])
+  const result=await p.evaluate(readInstalled,[framework,ui,notes,reader,hub,npc,ce,...compat,...patchIds])
   assert.equal(result.game,'0.5.13.8')
   assert.equal(result.loader,'2.102.0')
   assert.ok(result.native.includes('maplebirch@5.6.7'))
@@ -242,6 +253,10 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   bundled??=result.native
   assert.deepEqual(result.native,bundled,'Original Thalia mod versions or order changed')
   assert.deepEqual(result.order,ids)
+  if(ids.includes(socialFix.name)){
+    await checkSocialFix(p)
+    check('Social fix preload after ModI18N 1.0.0 · '+socialFix.preload)
+  }
   const owned=ids.filter(id=>!partners.has(id))
   assert.deepEqual(result.entries.filter(m=>!partners.has(m.name)),owned.map(id=>id===ui?product:expected.find(m=>m.name===id)))
   for(const mod of result.entries){
@@ -250,7 +265,8 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
     assert.equal(mod.version,pin.version)
     assert.equal(mod.zip,pin.zip)
     assert.equal(hash(Buffer.from(mod.scripts.map(m=>m.sha256+'  '+m.file+'\n').join(''))),pin.scripts)
-    check(mod.name+' '+mod.version+' · '+mod.zip+' · '+mod.scripts.length+' runtime scripts')
+    const scripts=mod.name===socialFix.name?'1 verified preload':mod.scripts.length+' runtime scripts'
+    check(mod.name+' '+mod.version+' · '+mod.zip+' · '+scripts)
   }
   const provider=ids.includes(framework)||ids.includes(ui)
   const noHost=owned.some(name=>!compat.includes(name)) && !provider
@@ -1030,24 +1046,25 @@ try{
   }
   else if(bundledRetention){
     const active=scenario==='retention-solo'
-    if(active){
-      await install([ui])
-      await start([ui])
+    const all=active?[...patchIds,ui]:patchIds
+    if(all.length){
+      await install(all)
+      await start(all)
     }
-    await checkRetention(p,active,check,'bundled')
+    await checkRetention(p,active,check,profile)
   }
   else if(retentionTest){
     const active=scenario==='retention'
-    const all=active?[hub,npc,ce,ui,...compat]:[hub,npc,ce]
+    const all=[...patchIds,hub,npc,ce,...(active?[ui,...compat]:[])]
     await install(all)
     await start(all)
-    await checkRetention(p,active,check)
+    await checkRetention(p,active,check,profile)
   }
   else if(stabilityTest||mixedVisual){
-    const all=[hub,npc,ce,ui,...compat]
+    const all=[...patchIds,hub,npc,ce,ui,...compat]
     await install(all)
     await start(all)
-    if(stabilityTest)await checkStability(p,p,check)
+    if(stabilityTest)await checkStability(p,p,check,20,'empty',profile)
     else if(scenario==='visual-progress')await checkProgress(p,check)
     else if(scenario==='visual-journey'){
       await bedroom(p)
@@ -1190,7 +1207,8 @@ try{
   assert.deepEqual(failures,[])
   const report={source,bootHash,bundled,chrome:browser.version(),expected,partnerInputs,events}
   console.log('Verified bundled modules:',bundled?.length,'Chrome',report.chrome)
-  writeFileSync(resolve(folder,'../loader-'+expected[1]!.version+'-'+scenario+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
+  const variant=withSocialFix?'-with-social-fix':''
+  writeFileSync(resolve(folder,'../loader-'+expected[1]!.version+'-'+scenario+variant+'-'+source.slice(0,8)+'.json'),JSON.stringify(report,null,2))
 } finally {
   await browser.close()
 }

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
 import {metrics} from './stability.mts'
-import {socialCheckpoint} from './social-health.mts'
+import {socialCheckpoint,type SocialProfile} from './social-health.mts'
 
-export async function checkRetention(p:Page,active:boolean,report:(s:string)=>void,profile:'bundled'|'mixed'='mixed'){
+export async function checkRetention(p:Page,active:boolean,report:(s:string)=>void,profile:SocialProfile='mixed'){
   assert.equal(await p.locator('#passages[data-sw-next]').count(),Number(active))
   const owner=await makeInventory(p)
   const panel=p.locator('#customOverlayContainer:not(.hidden) #customOverlay')

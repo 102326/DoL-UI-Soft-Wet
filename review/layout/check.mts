@@ -33,6 +33,7 @@ import {checkPlanEdges} from './plan-edges.mts'
 import {checkFormEdges} from './form-edges.mts'
 import {checkRound} from './round-check.mts'
 import {checkOverlays} from './overlay-check.mts'
+import {checkSocialProbe} from './social-check.mts'
 import {checkRail,checkSample,withinFrame,checkHiddenStart} from './rail.mts'
 
 const out=resolve(import.meta.dirname,'../../dist')
@@ -51,6 +52,10 @@ try {
     })
     return page
   }
+  const social=await deskPage()
+  await checkSocialProbe(social)
+  await social.close()
+  console.log('PASS social probe: hidden names and errors without Loader logs')
   // Keep the original tap coordinates independent of other tests' stored
   // preferences and the hidden-rail init script.
   const shelf=await deskPage()
