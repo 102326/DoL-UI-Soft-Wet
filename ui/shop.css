@@ -1,5 +1,6 @@
 @import "./furnishings.css";
 @import "./stock.css";
+@import "./counters.css";
 /* Resolve the rail before measuring any shop view. An animated margin
    briefly squeezes the controls to one character when the rail folds. */
 #story:has(> #passages[data-sw-next] :is(#clothes-list[data-swn-shop],#clothingShop-div[data-swn-store])) {

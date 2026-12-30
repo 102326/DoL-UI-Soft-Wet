@@ -12,6 +12,7 @@ import assert from 'node:assert/strict'
 import { followPassage, checkSettingsReturn, checkLiveReading, railHit } from './review/layout/survey.mts'
 import { aperture, checkRail, withinFrame } from './review/layout/rail.mts'
 import { bedroom, checkWardrobe, checkStore, enterStore } from './review/layout/native-clothes.mts'
+import { venues } from './review/layout/venues.mts'
 import { appearance,simulateWeather,checkWeatherOpening,checkWeather,weatherSettings,assertWeatherOff } from './review/layout/weather.mts'
 import { checkLiveShortcuts } from './review/layout/shortcuts.mts'
 import { checkLayers } from './review/layout/layers.mts'
@@ -61,7 +62,7 @@ assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
-  '--retention-stock','--retention-solo',
+  '--retention-stock','--retention-solo','--venues',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--host-order','--native-partners','--upgrade','--rollback']
 const withSocialFix=process.argv.includes('--with-social-fix')
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test'&&a!=='--with-social-fix')
@@ -81,7 +82,7 @@ const importTest=scenario==='modhub-import'
 const mapleTest=scenario==='maple'
 const avatarTest=scenario==='avatars'
 const cheatTest=scenario==='cheats'
-const deadwoodTest=scenario==='deadwood'
+const deadwoodTest=scenario==='deadwood'||scenario==='venues'
 const matrixTest=scenario==='compat-matrix'
 const firstTest=scenario==='compat-first'
 const nativePartners=scenario==='native-partners'
@@ -1091,6 +1092,13 @@ try{
   else if(nativePartners)await partnersAlone()
   else if(matrixTest)await compatibilityMatrix()
   else if(ecologyTest)await ecology()
+  else if(scenario==='venues'){
+    const ids=[hub,ui,...compat]
+    await install(ids)
+    await start(ids)
+    await largeText()
+    await venues(p,check)
+  }
   else if(deadwoodTest)await deadwood()
   else if(cheatTest)await cheats()
   else if(avatarTest)await avatars()

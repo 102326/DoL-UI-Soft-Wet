@@ -170,10 +170,143 @@ export async function checkCommands(page:Page,url:string){
       assert.equal(await marked.count(),count)
       assert.equal(await page.locator('#passages[data-sw-next-commands]').count(),1)
     }
+    if(width===360){
+      const state=await sample.evaluate(async({body,links,passage,hits})=>{
+        const frame=()=>new Promise<void>(ok=>requestAnimationFrame(()=>ok()))
+        const first=links[0]!
+        const grade=document.createElement('span')
+        grade.className='green'
+        grade.textContent='+ 测量'
+        first.after(' | ',grade)
+        const tail=document.createElement('div')
+        tail.id='append'
+        const hidden=document.createElement('div')
+        hidden.id='afterLinkZone'
+        hidden.style.display='none'
+        const last=links.at(-1)!
+        last.nextSibling!.remove()
+        last.after(tail,hidden)
+        const note=()=>grade.hasAttribute('data-swn-choice-note')
+        const good=()=>last.hasAttribute('data-swn-choice')
+        await frame()
+        const present=note()&&good()
+        const clicks=hits.length
+        grade.click()
+        grade.dataset.swOwner='agent'
+        tail.textContent='临时提示'
+        await frame()
+        const released=!note()&&!good()&&hits.length===clicks
+        tail.textContent=''
+        delete grade.dataset.swOwner
+        await frame()
+        const restored=note()&&good()
+        const old=first.dataset.passage!
+        first.dataset.passage='History Lesson Focus'
+        const second=document.createElement('span')
+        second.className='red'
+        second.textContent='+ 难度'
+        const pipe=document.createTextNode(' | ')
+        grade.after(pipe,second)
+        await frame()
+        const both=grade.dataset.swnChoiceNote==='stack'&&second.dataset.swnChoiceNote==='stack'&&
+          grade.getBoundingClientRect().top>=first.getBoundingClientRect().bottom-1
+        pipe.data=' 与 '
+        await frame()
+        const prose=!note()&&!first.hasAttribute('data-swn-choice')&&!second.hasAttribute('data-swn-choice-note')
+        pipe.remove()
+        second.remove()
+        first.dataset.passage=old
+        grade.textContent='- - 难度'
+        await frame()
+        const double=grade.dataset.swnChoiceNote==='long'&&first.hasAttribute('data-swn-choice')
+        passage.dataset.passage='Estate Blackjack'
+        const row=body.appendChild(document.createElement('div'))
+        row.className='left'
+        row.innerHTML='<div class="card"><span class="suit"></span></div>'
+        const box=body.appendChild(document.createElement('div'))
+        box.id='blackjackChoicesDiv'
+        const actions=Array.from({length:4},(_,i)=>{
+          const a=document.createElement('a')
+          a.className='macro-link link-internal'
+          a.tabIndex=0
+          a.setAttribute('role','link')
+          a.textContent='核对项目 '+i
+          if(i<2)a.dataset.passage='Estate Blackjack'
+          if(i)box.append(' | ')
+          box.append(a)
+          return a
+        })
+        const marked=()=>box.hasAttribute('data-swn-card-actions')
+        await frame()
+        const ready=marked()&&actions.every(n=>n.getClientRects().length===1&&n.getBoundingClientRect().height>=44)
+        actions[1]!.setAttribute('aria-disabled','true')
+        await frame()
+        const disabled=!marked()
+        actions[1]!.removeAttribute('aria-disabled')
+        const text=document.createTextNode('提示')
+        actions[2]!.after(text)
+        await frame()
+        const fallback=!marked()
+        text.remove()
+        await frame()
+        const live=marked()&&actions.every((n,i)=>box.children[i]===n)
+        return {present,released,restored,both,prose,double,ready,disabled,fallback,live}
+      })
+      assert.deepEqual(state,{present:true,released:true,restored:true,both:true,prose:true,double:true,
+        ready:true,disabled:true,fallback:true,live:true})
+      await edit(true)
+      assert.equal(await page.locator('[data-swn-choice-note],[data-swn-card-actions]').count(),0)
+      await edit(true)
+      assert.equal(await page.locator('[data-swn-choice-note],[data-swn-card-actions]').count(),2)
+      await sample.evaluate(({passage})=>delete passage.dataset.passage)
+    }
     await sample.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
     await settle(page)
     assert.equal(await page.locator('[data-swn-choice],[data-swn-commands],[data-swn-choice-icon],style[data-swn-command-insets]').count(),0)
     await sample.dispose()
   }
   console.log('PASS original command nodes, inline exclusions, live boundaries, pointer, keyboard and withdrawal')
+  await checkVenues(page)
+}
+
+// Neither a particular wrapper name nor a mod is required. A competing
+// owner or a second possible body must leave the native link alone.
+async function checkVenues(page:Page){
+  await page.setViewportSize({width:390,height:700})
+  for(const name of ['School Library Shop','School Pool Wardrobe','Museum Look around']){
+    for(const mode of ['bare','wrapped','owned','ambiguous']){
+      const el=await page.evaluateHandle(({name,mode})=>{
+        const page=document.querySelector<HTMLElement>('.passage:not(.passage-out)')!
+        document.dispatchEvent(new Event(':passageinit'))
+        page.dataset.passage=name
+        page.id='passage-'+name.toLowerCase().replaceAll(' ','-')
+        page.replaceChildren()
+        const body=mode==='bare'?page:page.appendChild(document.createElement('div'))
+        if(body!==page)body.id='passage-test-body'
+        if(mode==='owned')body.dataset.swOwner='example'
+        body.append(document.createElement('br'))
+        if(name==='School Library Shop'){
+          body.insertAdjacentHTML('beforeend','<div id="clothingShop-div" class="main-shop-div"><div id="tryonstats-div"></div>'+
+            '<img class="icon"><a class="link-internal macro-link" role="link" tabindex="0">货架</a><br></div>')
+        }else if(name==='School Pool Wardrobe'){
+          body.insertAdjacentHTML('beforeend','<div id="wardrobeExits"></div><div id="wardrobeLinks"><a id="dynamic-1">柜台</a></div><div id="wardrobeList"></div>')
+          body.querySelector('a')!.setAttribute('onclick','/* $lastWardrobeSlot */')
+        }else{
+          body.insertAdjacentHTML('beforeend','<details class="journal"><summary class="journal">馆藏</summary>'+
+            '<div class="itemCollectible"><div class="item"><img class="icon"></div></div></details>')
+        }
+        if(mode==='ambiguous'){
+          const copy=body.cloneNode(true) as HTMLElement
+          copy.id='passage-other-body'
+          page.append(copy)
+        }
+        document.dispatchEvent(new Event(':passageend'))
+        return body.querySelector<HTMLElement>('a,summary')!
+      },{name,mode})
+      await settle(page)
+      assert.equal(await el.evaluate(n=>getComputedStyle(n).minHeight==='44px'),mode==='wrapped'||mode==='bare',name+' '+mode)
+      await el.dispose()
+    }
+  }
+  console.log('PASS venue targets on plain and wrapped pages, owner and ambiguous fallback')
 }

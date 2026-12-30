@@ -1,6 +1,6 @@
-# Soft & Wet Next 3.0.0-alpha.17
+# Soft & Wet Next 3.0.0-rc.1
 
-本地研发包，仅用于隔离验证。当前正式版为 2.2.0。
+本地候选，仅用于隔离验证。当前正式版为 2.2.0。
 
 [各版本下载与可选兼容包](https://github.com/102326/DoL-UI-Soft-Wet/releases) · [正式版 2.2.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [English](#quick-start)
 
@@ -10,11 +10,12 @@
 
 先备份配置和存档。建议在独立配置里试用。
 
-1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-alpha.17.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
+1. 在游戏的 Mod 管理器中只导入 `SoftWetNext-3.0.0-rc.1.mod.zip`。已内置 Stone Free 0.1.11 和天气资源，无需另装框架或天气包。旧测试版用户先停用单独的 SoftWetWeather。每个技术名只启用一份，先停用旧版 StoneFreeHost、DoLGameUI。Vue 许可见包内 Vue-LICENSE.txt。
 2. 重新载入。多套主界面并存时从「选择主界面」选 Soft & Wet，保留进度后重载。从侧栏或贴边工具柄打开「界面设置」→「界面外观」，试试墨线、松影和暮砂。强调色与玻璃可以单独调。窗内先看效果，保存后侧栏、工具柄和支持配色的工具一起换色。正文底色、字号和工具柄位置保持原样。
 3. 第三方界面增强由独立兼容包提供。仅导入主包即可使用基础界面，未适配的扩展沿用它们自己的操作。
 4. 进入游戏后用工具柄试试「日志」。阅读排版可单独调字号和按钮大小。窄屏时直接在正文预览。试调后放弃更改，会按已保存的字体和列宽回到原来的阅读位置。
-   「快捷工具」里的「正文指令区」将相邻的独行选项排成一组。原来的热键和操作方式照常使用。关闭后恢复分散的链接。段落里的行内链接和无法确认归属的控件保持原样。搭配枯木兼容包 0.1.2 后，购物中心的手机店入口、店内购买和离店指令也跟随这个开关。
+   「快捷工具」里的「正文指令区」将相邻的独行选项排成一组。原来的热键和操作方式照常使用。关闭后恢复分散的链接。段落里的行内链接和无法确认归属的控件保持原样。
+   庄园的二十一点有四个独立点击区。博物馆藏品和挑战、课堂反馈、图书馆、咖啡馆、钓鱼和卧室药柜也跟随这个开关。选装枯木兼容包 0.1.3 后，手机店、游戏厅、学校公告板与学生会、警局和医院的部分扩展入口也会跟随。
 5. 在服装店点「查看头饰」，搜索「羽毛」。宽屏可在货架旁选颜色、试穿，窄屏点商品后从下方打开详情。点「羽毛帽」再返回，搜索词和浏览位置会保留。点「返回到商店」回到原分类入口。若键盘挡住内容，可先收起键盘。
    在「快捷工具」→「页面布局」里可选进店默认服装类型。首次进入分类时尝试一次，之后可手动更改。默认沿用游戏。「本页筛选」只对本页能识别的价格和属性生效，保留不能判断的条目。点「原始布局」恢复游戏列表。
 6. 打开衣柜，在顶部选「上装」「鞋子」等部位。屏幕较窄时可以横滑，也可以点右侧箭头翻组。翻组时清单保持原样，点选部位才会切换。键盘用左右方向键、Home 和 End 移动焦点，用回车或空格选中。
@@ -23,6 +24,8 @@
 服装店在同一分类里连续选款时，货架保留在原位。末页不足一页时，页码紧跟在商品下方。鼠标移到商品上可先看图标、价格、耐久、暴露和保暖。选择商品不会自动试穿或扣款。从「查看全部」进入具体分类、改筛选条件、使用交易功能或遇到其他模组改过的操作时，游戏仍可能重绘整张清单。
 
 在厨房打开食材或菜肴，宽屏可在右侧查看配方和所需材料。窄屏下详情会盖在清单上方，先点关闭再继续搜索。新开局还没学会配方时，可先展开游戏提供的食材。
+
+在理发店先看预览和报价，再决定是否付款。染发剂和隐形眼镜用色点标出颜色，点名称即可选择。自定义镜片的取色板保留原尺寸，窄屏可在下方的「↔」区域左右滑动，移到要选的位置后再点颜色。学校制服柜台、钓具店和理发店等随「商店」开关恢复原布局。校泳池等更衣室随「衣柜」开关恢复，只优化部位与衣物的排布，仍使用当前地点的库存。
 
 家具和墙饰目录可以直接点分类。超市、农产品出售和摊位管理保留原来的搜索、数量和勾选操作。超市的空白分组只有在组内商品能确认同一类别时才补上名称。点「食谱」查看该食材可用的食谱，不会加购。小屏可在超市顶部点「购物篮」查看已选商品。想恢复游戏排版，可在「快捷工具」的「页面布局」中关闭「商店」。
 
@@ -98,7 +101,7 @@
 
 从 2.2.0、2.1.0 或 2.0.0 升级时，在隔离副本替换 SoftWetNext 主包。已安装的五个兼容包可以继续用，独立 Stone Free 0.1.7 也无需重装。重载后在「界面设置 → 版本与兼容」核对版本。需要回退时，换回升级前保留的主包并重载。
 
-从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.2。这些版本号指兼容包。保留原先的目标 Mod 和存档。
+从 1.0 或早期测试版升级时，要保留第三方界面增强，请按需安装相应的独立兼容包。本轮搭配 ModHub 0.1.4、MapleBirch 0.1.2、NPCAvatars 0.1.0、CheatExtended 0.1.1 和 DeadwoodReblooms 0.1.3。这些版本号指兼容包。保留原先的目标 Mod 和存档。
 
 要回到 1.0，先停用所有 SoftWetCompat 独立兼容包，再换回保留的 1.0 单包并重载。1.0 已经内置五项适配。要恢复原版，可以从「选择主界面」切换并重载，或移除 SoftWetNext 后重载。如果仍要使用依赖框架的工具，请保留或先安装独立 StoneFreeNext。切换界面和移除模组都不会撤销游戏中已完成的交易。
 
@@ -138,7 +141,7 @@ In the clothing shop, 比一比 compares items on the current page. 定位商品
 
 Tested on the Chinese build of Thalia 0.5.13.8. Third-party UI enhancements are optional, separate packages.
 
-Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-alpha.17.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
+Back up your saves and disable the old StoneFreeHost and DoLGameUI first. Import only `SoftWetNext-3.0.0-rc.1.mod.zip` in the original Mod manager, then reload. Stone Free 0.1.11 is included. Open 界面设置 from the sidebar or edge handle. If more than one interface is installed, select Soft & Wet in 选择主界面 and reload.
 
 In the Clothing Shop, choose a category and select a card. On wide screens the item opens beside the list. On a phone, use 返回列表 to close the detail sheet. The game can still rebuild the list on a category change, a purchase or an unfamiliar modded action. 原始布局 restores the native view.
 

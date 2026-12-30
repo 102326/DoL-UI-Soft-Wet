@@ -1,0 +1,123 @@
+/* Secondary counters use the game's own links and controls. These pages
+   share neither the main shop's search model nor its checkout flow. */
+#story > #passages[data-sw-next] :is(.passage,.passage > div[data-swn-prose]):not(
+  .passage-out,.passage-out *,[data-sw-owner],[data-sf-owner],[data-sw-owner] *,[data-sf-owner] *) {
+  &:is([data-passage="School Library Shop"],[data-passage="School Library Shop"] > [data-swn-prose],
+      [data-passage="Bait Shop"],[data-passage="Bait Shop"] > [data-swn-prose],
+      [data-passage="Forest Shop"],[data-passage="Forest Shop"] > [data-swn-prose],
+      [data-passage="Balloon Stand"],[data-passage="Balloon Stand"] > [data-swn-prose],
+      [data-passage="Adult Shop Store"],[data-passage="Adult Shop Store"] > [data-swn-prose])
+    > #clothingShop-div.main-shop-div:has(> #tryonstats-div):not([data-sw-owner],[data-sf-owner]) {
+    & > img.icon:not([data-sw-owner],[data-sf-owner]) + a.link-internal.macro-link[role=link][tabindex="0"]:not(
+      [hidden],.hidden,[inert],[disabled],[aria-disabled],[data-sw-owner],[data-sf-owner],:has(*)):is(:has(+ br),:last-child) {
+      display:inline-flex;align-items:center;box-sizing:border-box;width:calc(100% - 46px);
+      vertical-align:middle;min-height:44px;padding:8px 12px;line-height:1.45;
+      margin:2px 0;font-size:var(--swn-action);overflow-wrap:anywhere;
+      background:var(--swn-raised);border-radius:10px;color:var(--swn-accent);text-decoration:none;
+      @media (hover:hover) {&:hover {background:var(--swn-hover)}}
+      &:active {background:var(--swn-pressed)}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    }
+  }
+  /* Keep the colour sample and its radio button on one tappable label.
+     The purchase link is independent and retains the native price check. */
+  &:is([data-passage="Cosmetics Dyes"],[data-passage="Cosmetics Dyes"] > [data-swn-prose],[data-passage="Pharmacy Lenses"],[data-passage="Pharmacy Lenses"] > [data-swn-prose])
+    > label:has(> :is(span.grey-shadow,span[class^="eye-"]) + input.macro-radiobutton[type=radio]:is(
+    [name="radiobutton-cosmeticschoice"],[name="radiobutton--lenschoice"])):not(
+      [data-sw-owner],[data-sf-owner],[hidden],.hidden,:has([data-sw-owner],[data-sf-owner],[hidden],.hidden)) {
+    display:inline-flex;align-items:center;justify-content:space-between;box-sizing:border-box;
+    min-height:44px;width:clamp(6.25rem,50% - 1rem,8.75rem);max-width:100%;padding:6px 8px;margin-block:2px;gap:6px;
+    vertical-align:middle;line-height:1.4;font-size:var(--swn-action);
+    background:var(--swn-raised);border-radius:10px;border:1px solid var(--swn-border-subtle);cursor:pointer;
+    &:has(> input:checked) {background:var(--swn-current);border-color:var(--swn-accent)}
+    &:has(> input:focus-visible) {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    & > input {flex:none;width:18px;height:18px;accent-color:var(--swn-accent);margin:0}
+    & > .grey-shadow {filter:none}
+    /* The parent applies a hue/brightness filter to a base pigment.
+       Pass that filter through boxless spans so only the swatch is
+       painted through it. A black dye must never darken the name. */
+    & :is(.colour-hair,span[class^="eye-"]):has(> span[style]:only-child) {
+      display:contents;
+      & > span[style] {
+        display:contents;filter:inherit;-webkit-text-fill-color:var(--swn-text);text-shadow:none;
+        &::before {
+          content:"";display:inline-block;flex:none;width:.8em;height:.8em;margin-right:4px;
+          border-radius:50%;background:currentColor;filter:inherit
+        }
+      }
+    }
+  }
+  /* The native wheel reads unscaled touch coordinates. Contain its
+     original plane and leave a pan strip outside the two sliders. */
+  &:is([data-passage="Pharmacy Select Custom Lenses"],[data-passage="Pharmacy Select Custom Lenses"] > [data-swn-prose]) >
+  #picker:has(> .IroColorPicker:only-child > .IroBox + .IroSlider):not(
+      [hidden],[inert],[data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner])) {
+    container:lens-picker / inline-size;overflow-x:auto;overscroll-behavior-x:contain;
+    scrollbar-color:var(--swn-accent) var(--swn-well);padding-block:4px;
+    & > .IroColorPicker {width:300px;margin-inline:auto}
+    @container lens-picker (width < 300px) {
+      &::after {
+        content:"↔";display:block;position:sticky;left:0;
+        margin-top:8px;padding-block:6px;text-align:center;line-height:1.5;
+        border-radius:10px;color:var(--swn-accent);background:var(--swn-raised)
+      }
+    }
+  }
+  /* At the salon a fixed-width preview used to lose the right half of
+     the face. Both native canvas layers must share the same rectangle. */
+  &:is([data-passage="Hairdressers Seat"],[data-passage="Hairdressers Seat"] > [data-swn-prose]) > #hairDressers:has(
+    > #hairDresserDiv > #mannequin + div > #listbox-hairoption):not(
+    [hidden],[inert],[data-sw-owner],[data-sf-owner],:has([data-sw-owner],[data-sf-owner])) {
+    container:salon / inline-size;
+    & > img.icon + a.link-internal.macro-link[role=link][tabindex="0"]:is(
+        [data-passage="Hairdressers Session"],[data-passage="Hairdressers"]):not(
+        [hidden],.hidden,[inert],[disabled],[aria-disabled],:has(*)) {
+      display:inline-flex;align-items:center;vertical-align:middle;box-sizing:border-box;
+      width:calc(100% - 46px);min-height:44px;padding:8px 12px;line-height:1.45;font-size:var(--swn-action);
+      border-radius:12px;color:var(--swn-accent);background:var(--swn-raised);
+      &[data-passage="Hairdressers Session"] {background:var(--swn-current);font-weight:600}
+      &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+    }
+    & > #hairDresserDiv:has(> #mannequin > .mannequin-inner > canvas.canvas-mannequin) {
+      display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;
+      @container salon (min-width: 540px) {grid-template-columns:258px minmax(0,1fr);gap:20px}
+      & > #mannequin {
+        display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;
+        box-sizing:border-box;width:100%;min-height:0;margin:0;border:1px solid var(--swn-border-subtle);
+        border-radius:16px;background:var(--swn-rim-light),var(--swn-surface);overflow:hidden;
+        & > .mannequin-inner {
+          position:relative;width:min(100%,256px);height:auto;aspect-ratio:1;
+          margin:0;transform:none;
+          & > canvas:is(.lighting,.canvas-mannequin) {
+            position:absolute;inset:0;width:100%;height:100%;margin:0;transform:none
+          }
+        }
+        & > #currentCost {padding:6px 0;font-size:1rem;line-height:1.5;font-variant-numeric:tabular-nums}
+      }
+      & > #mannequin + div {
+        min-width:0;margin:0;line-height:1.45;overflow-wrap:anywhere;
+        & > select.macro-listbox:not([multiple],[size],[hidden],.hidden) {
+          display:block;width:100%;box-sizing:border-box;min-height:44px;padding:6px 10px;
+          border:1px solid var(--swn-stroke);border-radius:10px;
+          font:inherit;font-size:var(--swn-action);color:var(--swn-text);background:var(--swn-well);color-scheme:dark;
+          &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:1px}
+          & + br {display:none}
+        }
+        & > label:has(> input:is([name=radiobutton-dyedhairpart],#checkbox-twotonehairdye)):not([hidden],.hidden) {
+          display:inline-flex;box-sizing:border-box;gap:5px;align-items:center;
+          min-height:44px;vertical-align:middle;font-size:var(--swn-action);cursor:pointer;
+          & > input {width:18px;height:18px;margin:0;accent-color:var(--swn-accent)}
+        }
+      }
+    }
+  }
+  &:is([data-passage="Pharmacy"],[data-passage="Pharmacy"] > [data-swn-prose]) > img.icon + a.link-internal.macro-link[data-passage="Pharmacy Sale"]:not(
+    [data-sw-owner],[data-sf-owner],[hidden],[aria-disabled],:has(*)):has(+ span.gold) {
+    display:inline-flex;box-sizing:border-box;align-items:center;vertical-align:middle;
+    min-height:44px;width:calc(100% - 46px);padding:8px 10px;
+    line-height:1.5;font-size:var(--swn-action);white-space:normal;overflow-wrap:anywhere;
+    margin-block:2px;border-radius:10px;background:var(--swn-raised);color:var(--swn-accent);
+    &:active {background:var(--swn-pressed)}
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-2px}
+  }
+}

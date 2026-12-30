@@ -19,7 +19,7 @@ assert.equal(ui.code[0],host.code[0])
 // Enforce the release boundary on the actual build graph and emitted
 // entries. Integration fixtures intentionally keep the upstream names.
 const graph=JSON.parse(readFileSync(resolve(folder,'SoftWetNext.modules.json'),'utf8')) as string[]
-const partner=/modhub|maplebirch|deadwood|cheat_extended|cheat extended|CEcheatMenu|CE[-_](?:sideBar|tab-|settingsDiv)|NPC Avatars|CombatBody|avatar_radio_|beforeLinkZone|link-zone-position|#passage-(?:header|content|footer)\b|SoftWetCompat-/i
+const partner=/modhub|maplebirch|deadwood|cheat_extended|cheat extended|CEcheatMenu|CE[-_](?:sideBar|tab-|settingsDiv)|NPC Avatars|CombatBody|avatar_radio_|(?:before|after)LinkZone|link-zone-position|#passage-(?:header|content|footer)\b|SoftWetCompat-/i
 for(const item of graph)assert.doesNotMatch(item,/^ui\/(?:cheat|social|modhub|partner-controls|maplebirch|deadwood|optional-mod)\./)
 for(const entry of ui.code)assert.ok(!partner.test(entry),'partner-specific code in main runtime: '+entry.match(partner)?.[0])
 console.log('PASS standalone runtime graph and bundled CSS/JS: no known partner-specific entries')
