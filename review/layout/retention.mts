@@ -1,12 +1,12 @@
-// Run once per fresh Chrome context with and without Next. The two routes
-// use exactly the same native targets except for the first empty save slot.
+// Use a fresh Chrome context per arm. Keep the same native targets except
+// for the first empty save slot. Compare within the same upstream mix.
 import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {makeInventory,once} from './save-cycle.mts'
 import {metrics} from './stability.mts'
 import {socialCheckpoint} from './social-health.mts'
 
-export async function checkRetention(p:Page,active:boolean,report:(s:string)=>void){
+export async function checkRetention(p:Page,active:boolean,report:(s:string)=>void,profile:'bundled'|'mixed'='mixed'){
   assert.equal(await p.locator('#passages[data-sw-next]').count(),Number(active))
   const owner=await makeInventory(p)
   const panel=p.locator('#customOverlayContainer:not(.hidden) #customOverlay')
@@ -41,7 +41,7 @@ export async function checkRetention(p:Page,active:boolean,report:(s:string)=>vo
     return sample
   }
   const social=async()=>{
-    const inspect=await socialCheckpoint(p)
+    const inspect=await socialCheckpoint(p,profile)
     await once(rail.filter({hasText:/^社交$/}))
     const sample=await inspect()
     await once(panel.locator('.customOverlayClose'))

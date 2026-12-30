@@ -60,6 +60,7 @@ assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f
 const folder=resolve(import.meta.dirname,'dist/mods')
 const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
+  '--retention-stock','--retention-solo',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--host-order','--native-partners','--upgrade','--rollback']
 const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
@@ -84,6 +85,7 @@ const firstTest=scenario==='compat-first'
 const nativePartners=scenario==='native-partners'
 const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
+const bundledRetention=scenario==='retention-stock'||scenario==='retention-solo'
 const retentionTest=scenario==='retention'||scenario==='retention-control'
 const playAppearance=scenario==='visual-play'
 const roomAppearance=scenario==='visual-rooms'
@@ -161,7 +163,7 @@ for(const name of [...(hubTest||visualTest?[hub]:[]),...(importTest||avatarTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:weatherTest||scenario==='host-order'||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:bundledRetention||weatherTest||scenario==='host-order'||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -1025,6 +1027,14 @@ try{
     await reboot([hub,ui,...compat,npc])
     await checkAvatars(p,true,true)
     check('Imported avatar script and images verified after cold start')
+  }
+  else if(bundledRetention){
+    const active=scenario==='retention-solo'
+    if(active){
+      await install([ui])
+      await start([ui])
+    }
+    await checkRetention(p,active,check,'bundled')
   }
   else if(retentionTest){
     const active=scenario==='retention'
