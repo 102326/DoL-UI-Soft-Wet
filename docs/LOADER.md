@@ -1,5 +1,25 @@
 # Thalia 中文版实载与复验
 
+3.0 本地候选见 [R5 双端记录](R5-3.0.md) 与[如何复验](#如何复验)。下文保留历次版本的输入和结果，复跑时以目标版本和 ZIP 摘要为准。
+
+## 社交补丁对照
+
+3.0 分支提供这组检查。仅在已授权的中文 Thalia 0.5.13.8（20261211）、ModLoader 2.102.0、ModI18N 1.0.0 隔离副本上执行。保留未修正组合的结果。先按[如何复验](#如何复验)构建并配置原包。未修正组和补丁组使用同一路线，各开一份空白环境。每次只用刚创建的测试进度。
+
+单独取得 `SocialAlias05138-1.0.2.mod.zip` 后，将 `DOL_NEXT_SOCIAL_FIX` 指向原文件。它是这份中文底包的独立修复，主包和五个兼容包都不携带它。只有显式加 `--with-social-fix` 才会导入。示例在已配置好游戏路径的 PowerShell 中运行。
+
+```powershell
+npm run test:loader -- --isolated-adult-test --retention-stock
+$env:DOL_NEXT_SOCIAL_FIX = (Resolve-Path './SocialAlias05138-1.0.2.mod.zip').Path
+npm run test:loader -- --isolated-adult-test --retention-stock --with-social-fix
+```
+
+同一追加参数也适用于 `--retention-solo`、`--retention-control`、`--retention` 和 `--stability`。后面三种组合需另备对应的外部 Mod。补丁放在预装汉化后、其他外加项前。进入标题后对照存储的 ZIP、实载顺序与 `migration.js` 预加载脚本，[固定摘要见检查代码](../review/layout/social-health.mts)。
+
+加补丁的报告名多出 `-with-social-fix`。每次打开社交都要求人物与索引数量一致、别名函数齐全、有带名字的可见关系卡，且错误和新增日志均为零。原来的未修正组仍保留 `OPEN`。不要把一份空列表、没有新增日志或只有成功退出码当作恢复。见[同起点数据](R5-3.0.md#社交窗口与汉化修复)。
+
+手动复验前先另存备份。若底包已经修正这处问题，请勿叠装。需要撤回时，在原生管理器中只移除 `SocialAlias05138`，保存配置并完全刷新游戏。原问题可能重现。撤回不会还原已写入的存档，勿覆盖已有进度。
+
 ## 2.2 衣柜和高频页面
 
 沿用下节的中文底包、环境变量和隔离要求。先用 `npm run build:examples` 构建主包。将 `DOL_NEXT_UPGRADE_FROM` 指向发布版 `SoftWetNext-2.1.0.mod.zip`，SHA-256 为 `d9fb8e22b17c5cd3d4a96ecdbab3749036959f3a56fd643ccebb83b891e27ea8`。加载器同时核对内置 Host 和界面脚本。回退到 2.1.0 后仍应有「查找设置」。回到 2.0.0 时该入口才会消失。
@@ -31,6 +51,8 @@ npm run test:loader -- --isolated-adult-test --visual-play
 npm run test:loader -- --isolated-adult-test --market
 npm run test:loader -- --isolated-adult-test --visual-journey
 npm run test:loader -- --isolated-adult-test --visual-partners
+npm run test:loader -- --isolated-adult-test --retention-stock
+npm run test:loader -- --isolated-adult-test --retention-solo
 npm run test:loader -- --isolated-adult-test --retention-control
 npm run test:loader -- --isolated-adult-test --retention
 npm run test:loader -- --isolated-adult-test --stability
@@ -50,8 +72,8 @@ npm run test:loader -- --isolated-adult-test --stability
 - `--visual-journey` 从空档进卧室。先定位购物中心，经原入口到服装店。进入「比一比」，检查对照穿戴、固定参照、关闭回焦和主动定位。核对原商品点击数、试穿、余额和分页。确认数字键仍能选款，再依次点图标、名称、按回车、点卡片，再连续选 12 次头饰。核对同一批商品节点、原点击及分页回调、位置、页码、试穿、余额和详情更新次数。记录点击到第二次动画帧回调的中位数，耗时只供同条件下比较。切换套装与单件后，收起桌面侧栏。将窗口从 864 缩到 390，再放回 864，最后缩到 320 像素宽。逐档检查卡片内容边界和相互遮挡，回到宽屏时另查是否遗留侧栏移动过程中的左缩进。之后再测长分页、外来控件和退出美化。Windows 另在临时环境中加一个点击处理函数，确认只执行一次，并从游戏选项开启始终返回商店，实点返回至分类入口。
 - 同一趟回到卧室进厨房。先检查未学烹饪时的入口，随后只给临时进度添加三项食谱知识，在 1280、601、390、320 像素宽下检查选项、详情与关闭，实际制作一次面包。最后经卧室、街道进入新手初战。在游戏菜单中切换四种操作方式，各检查一轮首屏定位、六组安排、改选、撤回和单次提交。测试战斗房间和这条教学路径分别验收。
 - `--visual-rooms` 检查游戏设置的技能检定提示和「启用状态隐藏」是否使用当前主题强调色。点按时核对帮助入口与原生标签的实际面积。`--jumps` 在 320 像素宽时检查日志前两项是否完整可见且能命中。先用 120% 字号，再把正文字号和按钮分别调到 150% 和 140%，点「收藏品」后回顶。其余长窗仍能横滑。
-- `--retention-control` 只加载整合包和三个外加目标，共 39 项。`--retention` 再加主包与五个适配，共 45 项。两组都先在购物中心上层打开社交，再到卧室做 20 轮社交、镜子和衣柜。新建本轮测试槽并读回一次，在卧室开关社交 10 次，最后回到购物中心重查。读档前不应有报错。
-- 社交窗关闭后，错误节点也会消失。用[窗口内检查](../review/layout/social-health.mts)在关窗前读取错误和本次新增日志。`--stability` 也逐轮检查。上述固定混装允许无错误，或仅出现一个 `social` / `relation-box` 错误且新增的 34 条日志都含同一个 `setup.loveAlias[T.npcData.nam] is not a function`。后者在报告标记 `OPEN`，只说明带已知问题完成采样。其他签名或增量会中止。这个计数不适用于只启用 36 个预装项的整合包。
+- 在 3.0 开发分支按对运行四组。第一对为 `--retention-stock`（36 个预装项）和 `--retention-solo`（只增主包，共 37 项），均无需另备五个适配包。第二对为 `--retention-control`（预装加三个外加目标，39 项）和 `--retention`（再加主包与五个适配，45 项）。每组独立启动，先在购物中心上层打开社交，再到卧室做 20 轮社交、镜子和衣柜。新建测试槽并读回一次，在卧室开关社交 10 次，最后回到购物中心重查。读档前不应有报错。
+- 关社交窗会移除错误节点。用[窗口内检查](../review/layout/social-health.mts)在关闭前同时查本次新增的日志。读档后，无错误且无新增日志才算干净。若恰有一个 `social` / `relation-box` 错误，按组核对 `setup.loveAlias[T.npcData.nam] is not a function`。第一对必须在窗口错误中看到该签名，且无新增日志。第二对与 `--stability` 仍要求本次新增恰好 34 条，全部包含该签名。匹配后继续采样并报告 `OPEN`。任何其他错误或增量都要停下来核对。
 - `--stability` 检查覆盖与中断恢复后，连续 20 轮核对原生读写次数、页面显示数、活动节点、CDP 监听、委托回调、加载器日志、回收后堆与各步耗时。对照同一版本的档案时先看 `expected` 内 ZIP 及脚本摘要。同版本重跑前另存对应的 `dist/loader-*.json`。
 
 **2.1 往返检查**　将 `DOL_NEXT_UPGRADE_FROM` 指向 SHA-256 为 `4c82c2aa73b5e33d8302401b3dcf85fb0b20391bd20e5aa7f7b52ca21d739e99` 的正式 2.0.0 主包。准备下文的 ModHub、头像、CE 和五个兼容包。`--upgrade` 只在空环境装主包，`--rollback` 在同一管理器中保留三项外加 Mod 和五个兼容包。两者均依次加载 2.0.0、2.1.0、2.0.0、2.1.0。核对 ZIP、脚本、查找入口、字号、工具柄、紧凑状态条、滑动开关和设置回焦。回到 2.0.0 时修改滑动开关，再升级核对。切换其他基线前请先留存报告。
@@ -64,7 +86,7 @@ npm run test:loader -- --isolated-adult-test --stability
 
 平板实测另用独立测试应用和受限的 [WebView 触摸驱动](../review/layout/webview.mts)。以上桌面命令不会操作设备。参见 [RC 2 双端记录](NEXT-2.md#当前候选)和 [alpha.22 历史对照](NEXT-2.md#视觉复查)。
 
-- `--shortcuts` 和两条 `--retention` 路径从镜子返回时，只点当前页中可见、通往卧室、文字为「离开」的链接。忽略游戏可选的编号。随机出现的「不去触碰倒影」也可能通往卧室，不能单凭目标页确定动作。
+- `--shortcuts` 和四条 `--retention*` 路径从镜子返回时，只点当前页中可见、通往卧室、文字为「离开」的链接。忽略游戏可选的编号。随机出现的「不去触碰倒影」也可能通往卧室，不能单凭目标页确定动作。
 - 在 Android WebView 模拟较窄的视口时，直接带裁切参数截屏可能重设视口。先确认测试应用仍在前台，再读取整个 WebView 的物理像素，按设备像素比对齐裁切范围。截取前后的视口与缩放必须一致。只在测量期间暂时隐藏待测文字或版本标签，采样后恢复。
 
 ## 核对 1.0.0 正式包
@@ -333,11 +355,14 @@ Gold Experience 8.2.0-alpha.1 开发版在 Windows 独立 Chrome 中实测 0.0.2
 
 复验[系统返回](#补丁版本与系统返回)时，可在家庭隔离环境将 `DOL_NEXT_THALIA_APK` 指向基线的原版 APK。先运行 `npm run build:examples`，再运行 `npm run test:versions`。未设置时仅跑中性样例，明确跳过原回调。公司设备只用中性样例。
 
+先运行 `npm run build:examples`。涉及兼容包的场景将 `DOL_NEXT_COMPAT_DIR` 指向独立 Compat 仓的构建目录。需要 ZIP、每包的 `.sha256`、解包后的 `boot.json` 和脚本，见[输入校验](../review/layout/compat-inputs.mts)。
+
 设置 `DOL_NEXT_MODHUB` 指向上游 `ModHub-v2.0.4.zip`。`--modhub`、`--modhub-after-ui`、`--maple`、`--deadwood` 和 `--visual` 需要此包。其余附加输入如下。
 
 - `--avatars`、`--modhub-import` 在 ModHub 外另需 `DOL_NEXT_NPC` 指向独立头像原包。`--cheats` 在 ModHub 外另需 `DOL_NEXT_CE` 指向作弊拓展原包。
-- `--ecology`、`--visual-play`、`--visual-journey`、`--visual-partners`、`--stability` 同时使用上述三包。各包的版本、ZIP 和执行脚本摘要固定在[验收入口](../loader-test.mts)。
-- `--upgrade` 需要 ModHub 和 `DOL_NEXT_UPGRADE_FROM`。分别指向表中 0.0.27、0.0.40 单包执行一次。运行第二次前另存首次报告，同名场景会更新同一个文件。
+- `--ecology`、`--compat-first`、`--compat-matrix`、`--layers`、`--visual-*`、`--stability`、`--retention` 和 `--rollback` 同时使用上述三包和五个兼容包。`--native-partners`、`--retention-control` 保留三个上游包，不加载兼容包。`--retention-stock` 和 `--retention-solo` 只需基线 HTML 和本地构建产物。
+- `--upgrade` 和 `--rollback` 使用 `DOL_NEXT_UPGRADE_FROM` 指向已固定摘要的旧主包。3.0 从 2.2.0 起跑。前者也需提供 ModHub 的输入文件，2.2.0 单装路径只安装主包。后者在混装环境往返。换对照版本前另存报告，同版本同场景会写到同一文件。
+- `--host-order` 使用 `DOL_NEXT_PREVIOUS_HOST` 指向随 2.2.0 发布的独立 `StoneFreeNext-0.1.7.mod.zip`。另用 `--extensions` 验证当前独立框架和两个扩展示例。
 
 ```sh
 npm run build:examples
@@ -353,6 +378,8 @@ npm run test:loader -- --isolated-adult-test --cheats
 npm run test:loader -- --isolated-adult-test --deadwood
 npm run test:loader -- --isolated-adult-test --ecology
 npm run test:loader -- --isolated-adult-test --upgrade
+npm run test:loader -- --isolated-adult-test --rollback
+npm run test:loader -- --isolated-adult-test --host-order
 npm run test:loader -- --isolated-adult-test --extensions
 npm run test:loader -- --isolated-adult-test --clothes
 npm run test:loader -- --isolated-adult-test --round
@@ -365,7 +392,7 @@ npm run test:loader -- --isolated-adult-test --visual-partners
 npm run test:loader -- --isolated-adult-test --stability
 ```
 
-[验收入口](../loader-test.mts)按场景生成 `dist/loader-single-*-f6659c9a.json`。复用前先核对其中的 `expected` 和当前 ZIP。`--overlays` 不使用槽位。`--saves` 会在新建的临时浏览器上下文中实际写入空槽 1、2 并读回，不能改接日常配置。
+[验收入口](../loader-test.mts)成功后生成 `dist/loader-<主包版本>-<场景>-<游戏摘要前八位>.json`。复用前核对 `source`、`bootHash`、`bundled`、`expected` 和实际加载事件。`expected` 列出待核对包，不能单凭它断言已装或已启用。`--overlays` 不使用槽位。`--saves` 会在新建的临时浏览器上下文中实际写入空槽 1、2 并读回，不能改接日常配置。
 
 ## 连续操作与中断恢复
 
@@ -375,9 +402,11 @@ npm run test:loader -- --isolated-adult-test --stability
 
 从日志、390 像素商店详情、衣柜放大窗口和未保存的界面设置中，直接调用原生读档入口。Windows 另测商店悬停后选择。核对清单、穿着、金额、时间、弹窗、原生画布、滚动与点击，重新打开设置确认未提交的预览已撤回。修前读档后设置窗口仍留在 Shadow DOM 中，普通文档查询漏报。现在检查打开的影子根，并实际试点衣柜入口。
 
-每轮在 1280 × 800 依次存档、进入商店、衣柜、社交、日志、界面设置、战斗并读档。核对一次提交、一次选择、一次原生存档及元数据写入和一次读档显示。第 0、1、5、10、15、20 轮在相同地点采样，强制回收与资源采样放在计时外。耗时包括输入驱动和原生过渡，只比较同一趟前后五轮的中位数。
+3.0 连续循环在 1280 × 800 依次存档，进商店、衣柜、社交、日志、界面设置和回看，切换天气，关闭再打开正文指令、商店、衣柜、战斗和原生弹窗，完成战斗操作并读档。每轮核对一次选择、一次提交、一对原生存档和元数据写入以及一次读档显示。在第 0、1、5、10、15、20 轮同一地点强制回收并取样，放在计时外。阶段耗时包含输入驱动和原生过渡。天气按静态、轻动态、减少动态分组，各组满十次才比较组内首尾五次的中位数。
 
-### Windows 修前与修后
+复查持有关系时用[四组独立环境](#二代视觉与内存复验)。前半段往返镜子和衣柜 20 次，回收后检查旧部位栏和清单的弱引用。后半段只写本次创建的空槽，读档后再开社交 10 次。分别核对窗口错误、浏览器监听器、jQuery 委托回调和加载器记录数。即使命令退出码为 0，仍需单列 `OPEN` 与 `UNKNOWN`。
+
+### 历史样本 · Windows 修前与修后
 
 Chrome 159，五项混装，固定输入同上。以下是两次连续 20 轮记录的首末值。节点总数含脱离文档的节点，JS 堆和监听器计数覆盖整个页面。
 

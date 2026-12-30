@@ -1,6 +1,8 @@
 # Soft & Wet Next 2.2.0
 
-[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [安装、升级与回退](docs/TEST_UI.md) · [English](docs/RELEASE-2.2.md#english)
+[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [安装、升级与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v2.2.0/docs/TEST_UI.md) · [English](docs/RELEASE-2.2.md#english)
+
+开发分支的 [3.0 试用说明](docs/TEST_UI.md) 和 [实载结果与待确认项](docs/R5-3.0.md) 对应本地 alpha.16。上面的下载仍为正式版 2.2.0。
 
 **首次安装只需主包，从 2.1.0 或 2.0.0 升级只需替换主包。** 天气和 Stone Free 已内置。五个兼容包按你启用的 Mod 选装。
 
