@@ -24,14 +24,29 @@ export function readingFont(family:string,trial=false){
   if(!family)return ''
   const page='#story > #passages[data-sw-next] > .passage'+(trial?'[data-swn-trial]':':not([data-swn-trial])')
   return `${page}:where(:not(:has(> div[id^="passage-"]))),
-    ${page} > :where(div[data-swn-prose]){
+    ${page} > :where(div[data-swn-prose]),
+    ${page} > :where(div[id="passage-content"]) > :where(div[data-swn-prose]){
     font-family:"${family}",system-ui,sans-serif
   }`
 }
 
-// Some layouts wrap a passage. Resolve the unique child that actually
-// carries the game's controls or prose, without relying on zone names,
-// positions or counts. A mixed or ambiguous wrapper stays untouched.
+// Some includes render a second passage-content inside the first. Only
+// enter that exact extra layer, leaving both extension slots unscaled.
+function includedProse(outer:HTMLElement){
+  const inner=outer.firstElementChild
+  const reserved='[data-sf-owner],[data-sw-owner],[hidden],.hidden,[aria-hidden=true],[inert],[role],[tabindex],[contenteditable]'
+  if(outer.id!=='passage-content'||!(inner instanceof HTMLDivElement)||inner.id!==outer.id||
+      outer.matches(reserved)||inner.matches(reserved))return
+  for(const sibling of outer.children){
+    if(sibling===inner)continue
+    if(!sibling.matches('div:is(#append,#afterLinkZone)')||sibling.matches(reserved)||
+       sibling.childElementCount||sibling.textContent.trim())return
+  }
+  if(inner.querySelector(':scope > br')&&inner.querySelector(':scope > a.link-internal[data-passage]')&&
+     [...inner.childNodes].some(n=>n instanceof Text&&n.data.trim()))return inner
+}
+
+// Prefer a unique direct body. A mixed or ambiguous wrapper stays untouched.
 export function passageBody(passage:HTMLElement){
   const children=[...passage.querySelectorAll<HTMLElement>(':scope > div[id^="passage-"]')]
   if(!children.length)return passage
@@ -43,6 +58,10 @@ export function passageBody(passage:HTMLElement){
   const prose=usable.filter(el=>el.querySelector(':scope > :is(p,a.link-internal[data-passage],br)') ||
     [...el.childNodes].some(n=>n instanceof Text && n.data.trim()))
   if(prose.length===1)return prose[0]
+  if(!prose.length){
+    const shells=usable.filter(el=>el.id==='passage-content')
+    if(shells.length===1)return includedProse(shells[0]!)
+  }
 }
 
 export function readingArea(){

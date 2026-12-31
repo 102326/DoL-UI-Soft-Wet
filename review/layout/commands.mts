@@ -266,7 +266,46 @@ export async function checkCommands(page:Page,url:string){
     await sample.dispose()
   }
   console.log('PASS original command nodes, inline exclusions, live boundaries, pointer, keyboard and withdrawal')
+  await checkIncludedProse(page)
   await checkVenues(page)
+}
+
+async function checkIncludedProse(page:Page){
+  for(const mode of ['native','foreign','panel','busy','mixed','hidden','deeper']){
+    const scene=await page.evaluateHandle(mode=>{
+      const scene=document.querySelector<HTMLElement>('.passage:not(.passage-out)')!
+      document.dispatchEvent(new Event(':passageinit'))
+      scene.innerHTML='<div id="passage-header"></div><div id="passage-content">'+
+        '<div id="passage-content">天色渐亮。<br><a class="link-internal macro-link" tabindex="0" '+
+        'role="link" data-passage="Pier">前往码头</a><br></div>'+
+        '<div id="append"></div><div id="afterLinkZone"></div></div><div id="passage-footer"></div>'
+      const outer=scene.children[1] as HTMLElement,inner=outer.firstElementChild as HTMLElement
+      const link=inner.querySelector('a')!
+      if(mode==='foreign')outer.dataset.sfOwner='partner'
+      if(mode==='panel')inner.setAttribute('role','dialog')
+      if(mode==='hidden')inner.hidden=true
+      if(mode==='busy')outer.lastElementChild!.append(document.createElement('button'))
+      if(mode==='mixed')outer.append(inner.cloneNode(true))
+      if(mode==='deeper')inner.replaceChildren(inner.cloneNode(true))
+      document.dispatchEvent(new Event(':passageend'))
+      return {scene,outer,inner,link}
+    },mode)
+    await settle(page)
+    const flags=await scene.evaluate(({scene,outer,inner,link})=>{
+      const size=(el:Element)=>parseFloat(getComputedStyle(el).fontSize)
+      return {marked:inner.hasAttribute('data-swn-prose'),choice:link.hasAttribute('data-swn-choice'),
+        isolated:!outer.hasAttribute('data-swn-prose')&&size(outer)===size(scene)&&
+          size(outer.lastElementChild!)===size(scene)&&size(scene.lastElementChild!)===size(scene),
+        factor:size(inner)/size(outer)}
+    })
+    const live=mode==='native'
+    assert.deepEqual(flags,{marked:live,choice:live,isolated:true,factor:live ? .5 : 1},mode)
+    await page.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
+    await settle(page)
+    assert.equal(await scene.evaluate(({scene})=>scene.querySelector('[data-swn-prose],[data-swn-choice]')===null),true)
+    await scene.dispose()
+  }
+  console.log('PASS included prose: one scaled layer, unscaled slots, ambiguous and owned fallbacks, teardown')
 }
 
 // Neither a particular wrapper name nor a mod is required. A competing

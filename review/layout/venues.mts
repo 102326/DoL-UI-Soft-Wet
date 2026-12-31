@@ -90,6 +90,14 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       // The same one-visit flag set by returning to the hall. Otherwise
       // a random encounter can replace every destination, including the library.
       if(name==='Hallways')v.eventskip=1
+      if(name==='Forest'){
+        // First visit, before the shopkeeper has been introduced.
+        v.eventskip=1;v.gwylanSeen=[];v.enteringForestShop=0
+        const shop=(v.gwylan??={}) as Record<string,unknown>
+        shop.timer??={}
+        ;(v.daily as Record<string,unknown>).gwylan??={}
+        Time.pass(((1440+(9-Time.hour)*60-Time.minute)%1440)*60)
+      }
       // The same studio shows an enquiry instead of a class on other days.
       // Advance disposable progress to the next morning with both lessons.
       if(name==='Dance Studio'){
@@ -257,6 +265,16 @@ export async function venues(p:Page,log:Log,capture?:Capture){
     assert.ok(await lesson.evaluate(n=>n.nextElementSibling?.matches('span[data-swn-choice-note=stack]')))
   }
   await aim(to('Dance Studio Changing Room'))
+  await go('Forest')
+  await press(to('Forest Shop Entrance'),'Forest Shop Entrance')
+  const story=root.locator(':scope > div[id="passage-content"][data-swn-prose]')
+  assert.equal(await story.count(),1)
+  assert.equal(await story.evaluate(n=>getComputedStyle(n).fontSize),'24px')
+  assert.equal(await root.evaluate(n=>getComputedStyle(n).fontSize),'16px')
+  const more=story.locator('a[data-passage="Forest Shop Entrance"]')
+  await aim(more)
+  assert.equal(await more.evaluate(n=>getComputedStyle(n).fontSize),'22.4px')
+  log('Forest to shop: nested prose scaled once, outer slots unchanged and native link reachable')
   await go('Ocean Breeze')
   const bun=to('Cafe Cream Bun')
   await fitText(bun,3)
