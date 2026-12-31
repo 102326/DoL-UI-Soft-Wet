@@ -27,7 +27,7 @@ function effects(link:HTMLAnchorElement,icon:HTMLImageElement|undefined,nodes:No
   const count=rank && plainIcon(rank) && /^img\/ui\/star-[\w-]+\.png$/.test(rank.getAttribute('src')!)
     ?nodes.length-1:nodes.length
   const multi=/^(Science|History|Maths|English) Lesson (Focus|Socialise|Daydream)$/.test(to) ||
-    to==='Cafe Coffee'||to==='Cafe Eat'||fishing
+    to==='Cafe Coffee'||to==='Cafe Eat'||to==='Dancing Lesson'||to==='Yoga Classes Change Room'||fishing
   if(count<2||count%2||count>(multi?8:2) || fishing&&count!==4)return
   const result:HTMLSpanElement[]=[]
   for(let i=0;i<count;i+=2){

@@ -9,7 +9,7 @@ type Game=Window & {
     passage:string;variables:Record<string,unknown>
     marshalForSave:()=>unknown;unmarshalForSave:(state:unknown)=>void
   }}
-  Time:{days:number;hour:number;minute:number;pass:(seconds:number)=>void}
+  Time:{days:number;weekDay:number;hour:number;minute:number;pass:(seconds:number)=>void}
   setup:{
     fishing:{lootTables:{fish:Record<string,{preferredLocation:string[];minigame?:unknown}>}}
     clothes:{handheld:{name:string}[]}
@@ -90,6 +90,13 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       // The same one-visit flag set by returning to the hall. Otherwise
       // a random encounter can replace every destination, including the library.
       if(name==='Hallways')v.eventskip=1
+      // The same studio shows an enquiry instead of a class on other days.
+      // Advance disposable progress to the next morning with both lessons.
+      if(name==='Dance Studio'){
+        Time.pass(((1440+(9-Time.hour)*60-Time.minute)%1440)*60)
+        for(let day=0;day<3&&![2,4,6].includes(Time.weekDay);day++)Time.pass(86400)
+        if(![2,4,6].includes(Time.weekDay))throw Error('missing yoga class day')
+      }
       if(name==='Museum Hopeless Cycle Story')v.hcEndings=['S']
       if(name==='Avery Cards Fetch'){
         $.wiki('<<avery_cards_init>>')
@@ -226,6 +233,30 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   await go('Pub')
   const drink=root.locator('a[data-swn-choice]:has(+ span[data-swn-choice-note=long])')
   await fitText(drink,2)
+  await go('Lake Shore')
+  const storage=root.locator('select#listbox-storeactions')
+  await aim(storage)
+  await aim(root.locator('select#listbox-storeactions + a[data-passage="Lake Shore"]'))
+  for(const destination of ['Lake Shore Mirror','Lake Waterfall','Lake Shallows'])await aim(to(destination))
+  const waterIcons=root.locator('span.icon-container.infront:has(+ span[class^="water-"])')
+  assert.equal(await waterIcons.count(),2)
+  for(const icon of await waterIcons.all()){
+    const offset=await icon.evaluate(el=>{
+      const fg=el.querySelector('img')!,bg=el.nextElementSibling!.querySelector('img')!
+      if(!fg.naturalWidth||!bg.naturalWidth)throw Error('lake layers missing')
+      const front=fg.getBoundingClientRect(),back=bg.getBoundingClientRect()
+      if(!front.width||!back.width)throw Error('lake layers hidden')
+      return Math.max(Math.abs(front.left-back.left),Math.abs(front.top-back.top))
+    })
+    assert.ok(offset<1,'Lake icon layers separated by '+offset)
+  }
+  await go('Dance Studio')
+  for(const destination of ['Dancing Lesson','Yoga Classes Change Room']){
+    const lesson=to(destination)
+    await aim(lesson)
+    assert.ok(await lesson.evaluate(n=>n.nextElementSibling?.matches('span[data-swn-choice-note=stack]')))
+  }
+  await aim(to('Dance Studio Changing Room'))
   await go('Ocean Breeze')
   const bun=to('Cafe Cream Bun')
   await fitText(bun,3)
@@ -271,6 +302,9 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   const outfits=root.locator('#listoutfits > label.no-numberify > a')
   assert.equal(await outfits.count(),2)
   for(const a of await outfits.all())await aim(a)
+  const sets=root.locator('#listoutfits > .outfitContainer > button.link-internal.macro-button')
+  assert.equal(await sets.count(),4)
+  for(const button of await sets.all())await aim(button)
   assert.equal(await parts.count(),11)
   const partNames=await parts.allTextContents()
   // Dynamic ids and optional attributes change after a native redraw.
@@ -286,6 +320,11 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   assert.equal(await actions.count(),4)
   await fitText(actions,1)
   for(const label of await actions.all())await aim(label)
+  const search=root.locator('#wardrobeList > input#textbox-deadwoodrebloomswardrobe-search')
+  const confirm=root.locator('#wardrobeList > input#textbox-deadwoodrebloomswardrobe-search + button')
+  await aim(search)
+  await aim(confirm)
+  assert.ok(Math.abs((await search.boundingBox())!.width-(await confirm.boundingBox())!.width)<=1)
   assert.equal(await root.locator('[data-swn-wardrobe-tools]').count(),0)
   log('Pool wardrobe: all eleven slots tapped and selected through redraws')
   await go('Cosmetics Store')

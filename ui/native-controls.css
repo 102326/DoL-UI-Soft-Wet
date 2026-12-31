@@ -184,6 +184,7 @@
     label > select.macro-listbox:is([id^=listbox-shop],#listbox-mannequinbreastssize),
   #clothes-list[data-swn-shop] > .clothing-details .clothing-colours-div > label > select,
   [data-swn-wardrobe] > #listoutfits > label > select,
+  [data-swn-commands] > select#listbox-storeactions.macro-listbox:has(+ a[data-passage="Lake Shore"]),
   #passage-possessed-fight:has([data-swn-round-summary]) #askDifficulty > select#listbox-askaction.macro-listbox,
   #passage-start:not(.passage-out) #settingsStart > #settingsExit > input#textbox-savename.macro-textbox[type=text],
   #passage-settings:not(.passage-out) #settingsExit > input#textbox-savename.macro-textbox[type=text],

@@ -274,7 +274,7 @@ export async function checkCommands(page:Page,url:string){
 async function checkVenues(page:Page){
   await page.setViewportSize({width:390,height:700})
   for(const name of ['School Library Shop','School Pool Wardrobe','Museum Look around','Avery Cards Fetch',
-    'Estate Cards Intro','Estate Cards Intro 2','Pharmacy']){
+    'Estate Cards Intro','Estate Cards Intro 2','Pharmacy','Lake Shore']){
     for(const mode of ['bare','wrapped','owned','ambiguous']){
       const el=await page.evaluateHandle(({name,mode})=>{
         const page=document.querySelector<HTMLElement>('.passage:not(.passage-out)')!
@@ -289,6 +289,10 @@ async function checkVenues(page:Page){
         if(name==='School Library Shop'){
           body.insertAdjacentHTML('beforeend','<div id="clothingShop-div" class="main-shop-div"><div id="tryonstats-div"></div>'+
             '<img class="icon"><a class="link-internal macro-link" role="link" tabindex="0">货架</a><br></div>')
+        }else if(name==='Lake Shore'){
+          body.insertAdjacentHTML('beforeend','<span class="icon-container icon infront"><span><img class="icon"></span></span>'+
+            '<span class="water-outdoor-day"><img class="icon"></span>'+
+            '<a class="link-internal macro-link" role="link" tabindex="0" data-passage="Lake Waterfall">步行</a><br>')
         }else if(name.startsWith('Estate Cards Intro')||name==='Pharmacy'){
           const shop=name==='Pharmacy'
           const dest=shop?'Pharmacy Sale':name==='Estate Cards Intro'?'Estate Cards Intro 2':'Estate Blackjack'
@@ -316,7 +320,7 @@ async function checkVenues(page:Page){
       },{name,mode})
       await settle(page)
       assert.equal(await el.evaluate(n=>getComputedStyle(n).minHeight==='44px'),mode==='wrapped'||mode==='bare',name+' '+mode)
-      if((name.startsWith('Estate Cards Intro')||name==='Pharmacy')&&mode==='wrapped'){
+      if((name.startsWith('Estate Cards Intro')||name==='Pharmacy'||name==='Lake Shore')&&mode==='wrapped'){
         const fallback=await el.evaluate(a=>{
           const icon=a.previousElementSibling!.querySelector('img')!
           const active=()=>getComputedStyle(a).minHeight==='44px'

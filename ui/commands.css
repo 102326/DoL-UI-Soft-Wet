@@ -127,7 +127,52 @@
   }
 }
 
-/* A layered icon is not a plain image. Keep both layers together. */
+/* The game positions the foreground at the start of the line. A tall
+   link would centre only the background. Give both the same top inset. */
+#story > #passages[data-sw-next] [data-swn-commands] > .icon.infront:is(
+  span.icon-container:has(+ span[class^="water-"] + a:is([data-passage="Lake Shore Mirror"],[data-passage="Lake Waterfall"])),
+  img:has(+ span[class^="clothes-"] + a:is([data-passage="Estate Cards Intro 2"],[data-passage="Estate Blackjack"]))
+):not([hidden],.hidden,[inert],[role],[tabindex],[data-sf-owner],[data-sw-owner],
+  :has([data-sw-owner],[data-sf-owner],[role],[tabindex],a,button,input,+ span + a > *)):has(
+  + span:not([hidden],.hidden,[inert],[role],[tabindex],[data-sf-owner],[data-sw-owner])
+    > img.icon:only-child:not([hidden],.hidden,[inert],[role],[tabindex],[data-sf-owner],[data-sw-owner])):has(
+  + span + a.link-internal.macro-link[role=link][tabindex="0"]:not([hidden],.hidden,[inert],[disabled],
+    [aria-disabled],[data-sf-owner],[data-sw-owner]) + br) {
+  margin-block-start:7px;
+  & + span {
+    display:inline-block;line-height:0;vertical-align:top;margin-block-start:7px;
+    & > img.icon {display:block}
+  }
+}
+/* Keep the original control following the lake storage selector on one
+   hit surface. The swim warning stays outside its neighbouring link. */
+#story > #passages[data-sw-next] :is(.passage[data-passage="Lake Shore"],
+  .passage[data-passage="Lake Shore"] > div)[data-swn-commands] {
+  & > :is(
+    select#listbox-storeactions.macro-listbox:not([hidden],.hidden,[inert],[data-sf-owner],[data-sw-owner])
+      + a[data-passage="Lake Shore"]:has(+ br),
+    img.icon:not([hidden],.hidden,[inert],[data-sf-owner],[data-sw-owner])
+      + a[data-passage="Lake Shallows"]:has(+ span.purple)
+  ).link-internal.macro-link[role=link][tabindex="0"]:not([hidden],.hidden,[aria-disabled],
+    [disabled],[inert],:has(*),[data-sf-owner],[data-sw-owner]) {
+    display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;vertical-align:middle;
+    width:max-content;max-width:calc(100% - 46px);min-height:44px;padding:6px 10px;margin-block:3px;
+    font-size:var(--swn-action);line-height:1.45;overflow-wrap:anywhere;text-wrap:balance;
+    background:var(--swn-raised);color:var(--swn-accent);border-radius:12px;
+    &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-3px}
+  }
+}
+/* Keep the icon and its native action adjacent. */
+#story > #passages[data-sw-next] [data-swn-commands] >
+  span:has(> img.icon:only-child):not([data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[role],[tabindex],
+    :has([data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[role],[tabindex])):is(
+    .icon-container.icon.infront:not([data-sw-owner],[data-sf-owner],[hidden],.hidden,[inert],
+      :has([data-sw-owner],[data-sf-owner],[role],[tabindex],a,button,input))
+      + span[class^="water-"]:has(+ a:is([data-passage="Lake Shore Mirror"],[data-passage="Lake Waterfall"])),
+    [class^="clothes-"]:has(+ a:is([data-passage="Dance Studio Changing Room"],[data-passage="Mirror Locket 2"])),
+    [style]:has(> img.icon[src$="/school-building.png"]):has(+ a[data-passage="School Front Courtyard"]))
+  + a.link-internal.macro-link[role=link][tabindex="0"]:has(+ br):not([hidden],.hidden,[aria-disabled],
+    [disabled],[inert],:has(*),[data-sf-owner],[data-sw-owner]),
 #story > #passages[data-sw-next] :is(.passage,.passage > div)[data-swn-commands]:is(
   [data-passage="Estate Cards Intro"],[data-passage="Estate Cards Intro"] > div,
   [data-passage="Estate Cards Intro 2"],[data-passage="Estate Cards Intro 2"] > div)
@@ -143,7 +188,7 @@
   + a.link-internal.macro-link[role=link][tabindex="0"][data-passage^="Hospital "]:has(+ br):not(
     [hidden],.hidden,[aria-disabled],[disabled],[inert],:has(*),[data-sf-owner],[data-sw-owner]) {
   display:inline-flex;align-items:center;box-sizing:border-box;width:calc(100% - 46px);min-height:44px;
-  font-size:var(--swn-action);line-height:1.45;overflow-wrap:anywhere;vertical-align:middle;
+  font-size:var(--swn-action);line-height:1.45;overflow-wrap:anywhere;vertical-align:middle;text-wrap:balance;
   padding:8px 10px;border-radius:12px;background:var(--swn-raised);color:var(--swn-accent);
   &:focus-visible {outline:2px solid var(--swn-accent);outline-offset:-3px}
 }
