@@ -569,8 +569,39 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   assert.ok(!await panel.evaluate(n=>n.hasAttribute('data-swn-card-actions')))
   await press(choices.first(),undefined,16)
   await table()
+  // Stand hands control to the dealer. A tie immediately replaces the
+  // round, so retain the played object as well as checking the new state.
+  const played=await p.evaluateHandle(()=>{
+    const read=()=>(window as unknown as Game).SugarCube.State.variables as {
+      blackjack:{turn:string|null;playersState:string|null;isFirstTurn:boolean;winner:string|null}
+      estatePersistent:{totalRoundsTied:number}
+      estate:{cards:{gameResults?:{result:string}[]}}
+    }
+    const {blackjack:hand,estatePersistent:{totalRoundsTied:ties}}=read()
+    if(hand.turn!=='players')throw Error('Not a playable hand')
+    return ()=>{
+      const {blackjack,estatePersistent,estate}=read()
+      return {sent:[hand.turn,hand.playersState],turn:blackjack.turn,winner:blackjack.winner,
+        fresh:blackjack.isFirstTurn,ties:estatePersistent.totalRoundsTied-ties,
+        last:estate.cards.gameResults?.at(-1)?.result}
+    }
+  })
   await press(choices.nth(1),'Estate Blackjack')
-  assert.equal(await p.evaluate(()=>((window as unknown as Game).SugarCube.State.variables.blackjack as {turn:string}).turn),'dealer')
+  const outcome=await played.evaluate(read=>read())
+  await played.dispose()
+  assert.deepEqual(outcome.sent,['dealer','stand'])
+  if(outcome.ties===1){
+    assert.equal(outcome.last,'tie')
+    assert.equal(outcome.turn,null)
+    assert.equal(outcome.winner,null)
+    assert.equal(outcome.fresh,true)
+    await aim(to('Estate Blackjack'))
+  }else{
+    assert.equal(outcome.ties,0)
+    assert.equal(outcome.turn,'dealer')
+    assert.ok(outcome.winner==='dealer'||outcome.winner==='player')
+    await aim(to('Estate Blackjack '+(outcome.winner==='player'?'Win':'Lose')))
+  }
   log('Estate table: four separate hits, Help, secondary panel, restore, Stand')
   const dw='Deadwood Reblooms ',life=dw+'Life Simulation '
   await view(360)
