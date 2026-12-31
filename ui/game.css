@@ -7,7 +7,7 @@ html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:
 /* Scale each reading area once. Exclude unrelated panels and footers. */
 #story > #passages[data-sw-next] > .passage:where(:not(:has(> div[id^="passage-"]))),
 #story > #passages[data-sw-next] > .passage > :where(div[data-swn-prose]),
-#story > #passages[data-sw-next] > .passage > :where(div[id="passage-content"]) > :where(div[data-swn-prose]) {
+#story > #passages[data-sw-next] > .passage > :where(div[id^="passage-"]) > :where(div[data-swn-prose]) {
   font-size:var(--swn-font);
   line-height:var(--swn-line);
   & > p + p {margin-block-start:var(--swn-gap)}
@@ -37,7 +37,7 @@ html:has(body > #story > #passages[data-sw-next][data-swn-history]) {overflow-y:
 /* Trial only. The host normally eases every style change for 200 ms. Keep
    the current line under the reader while the slider is under their finger. */
 #story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div[data-swn-prose]),
-#story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div[id="passage-content"]) > :where(div[data-swn-prose]) {
+#story > #passages[data-sw-next] > .passage[data-swn-trial] > :where(div[id^="passage-"]) > :where(div[data-swn-prose]) {
   transition-property:opacity,transform;
 }
 #story > #passages[data-sw-next] > .passage[data-swn-trial] {

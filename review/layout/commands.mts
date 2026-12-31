@@ -271,7 +271,7 @@ export async function checkCommands(page:Page,url:string){
 }
 
 async function checkIncludedProse(page:Page){
-  for(const mode of ['native','foreign','panel','busy','mixed','hidden','deeper']){
+  for(const mode of ['native','renamed','mismatch','foreign','panel','busy','mixed','hidden','deeper','competing']){
     const scene=await page.evaluateHandle(mode=>{
       const scene=document.querySelector<HTMLElement>('.passage:not(.passage-out)')!
       document.dispatchEvent(new Event(':passageinit'))
@@ -281,6 +281,13 @@ async function checkIncludedProse(page:Page){
         '<div id="append"></div><div id="afterLinkZone"></div></div><div id="passage-footer"></div>'
       const outer=scene.children[1] as HTMLElement,inner=outer.firstElementChild as HTMLElement
       const link=inner.querySelector('a')!
+      if(mode==='renamed'){
+        outer.id=inner.id='passage-tide'
+        outer.lastElementChild!.id='shore'
+        outer.prepend(outer.lastElementChild!)
+      }
+      if(mode==='mismatch')inner.id='passage-test'
+      if(mode==='competing')scene.append(outer.cloneNode(true))
       if(mode==='foreign')outer.dataset.sfOwner='partner'
       if(mode==='panel')inner.setAttribute('role','dialog')
       if(mode==='hidden')inner.hidden=true
@@ -298,7 +305,7 @@ async function checkIncludedProse(page:Page){
           size(outer.lastElementChild!)===size(scene)&&size(scene.lastElementChild!)===size(scene),
         factor:size(inner)/size(outer)}
     })
-    const live=mode==='native'
+    const live=mode==='native'||mode==='renamed'
     assert.deepEqual(flags,{marked:live,choice:live,isolated:true,factor:live ? .5 : 1},mode)
     await page.evaluate(()=>document.dispatchEvent(new Event(':passageinit')))
     await settle(page)

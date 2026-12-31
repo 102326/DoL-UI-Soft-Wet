@@ -25,24 +25,28 @@ export function readingFont(family:string,trial=false){
   const page='#story > #passages[data-sw-next] > .passage'+(trial?'[data-swn-trial]':':not([data-swn-trial])')
   return `${page}:where(:not(:has(> div[id^="passage-"]))),
     ${page} > :where(div[data-swn-prose]),
-    ${page} > :where(div[id="passage-content"]) > :where(div[data-swn-prose]){
+    ${page} > :where(div[id^="passage-"]) > :where(div[data-swn-prose]){
     font-family:"${family}",system-ui,sans-serif
   }`
 }
 
-// Some includes render a second passage-content inside the first. Only
-// enter that exact extra layer, leaving both extension slots unscaled.
+// An included passage can repeat its parent's zone. Require exactly one
+// such child with native prose and an action, alongside only empty slots.
+// Never infer a partner from the names or order of its zones.
 function includedProse(outer:HTMLElement){
-  const inner=outer.firstElementChild
   const reserved='[data-sf-owner],[data-sw-owner],[hidden],.hidden,[aria-hidden=true],[inert],[role],[tabindex],[contenteditable]'
-  if(outer.id!=='passage-content'||!(inner instanceof HTMLDivElement)||inner.id!==outer.id||
-      outer.matches(reserved)||inner.matches(reserved))return
-  for(const sibling of outer.children){
-    if(sibling===inner)continue
-    if(!sibling.matches('div:is(#append,#afterLinkZone)')||sibling.matches(reserved)||
-       sibling.childElementCount||sibling.textContent.trim())return
+  if(outer.matches(reserved))return
+  let inner:HTMLDivElement|undefined
+  for(const child of outer.children){
+    if(!(child instanceof HTMLDivElement)||child.matches(reserved))return
+    if(child.id===outer.id){
+      if(inner)return
+      inner=child
+    }else if(!child.id||child.childElementCount||child.textContent.trim()||
+      child.getAttributeNames().some(k=>k!=='id'&&k!=='style'))return
   }
-  if(inner.querySelector(':scope > br')&&inner.querySelector(':scope > a.link-internal[data-passage]')&&
+  if(inner?.querySelector(':scope > br')&&
+     inner.querySelector(':scope > a.link-internal.macro-link[role=link][tabindex="0"][data-passage]')&&
      [...inner.childNodes].some(n=>n instanceof Text&&n.data.trim()))return inner
 }
 
@@ -59,8 +63,8 @@ export function passageBody(passage:HTMLElement){
     [...el.childNodes].some(n=>n instanceof Text && n.data.trim()))
   if(prose.length===1)return prose[0]
   if(!prose.length){
-    const shells=usable.filter(el=>el.id==='passage-content')
-    if(shells.length===1)return includedProse(shells[0]!)
+    const included=usable.map(includedProse).filter(Boolean)
+    if(included.length===1)return included[0]
   }
 }
 
