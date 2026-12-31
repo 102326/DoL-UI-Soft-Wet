@@ -2,7 +2,7 @@
 
 [下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [安装、升级与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v2.2.0/docs/TEST_UI.md) · [English](docs/RELEASE-2.2.md#english)
 
-开发分支已进入本地 **3.0.0-rc.1**。[试用说明](docs/TEST_UI.md) · [本轮界面复查与验收范围](docs/RC-3.0.md) · [枯木手机店](docs/PHONE-3.0.md) · [R5 双端回归](docs/R5-3.0.md)。上方下载仍为正式版 2.2.0。
+开发分支的本地候选为 **3.0.0-rc.2**，上方下载仍为正式版 2.2.0。[试用说明](docs/TEST_UI.md) · [手机排版与大字号](docs/RC-3.0-2.md) · [rc.1 场景复查](docs/RC-3.0.md) · [枯木手机店](docs/PHONE-3.0.md) · [R5 双端回归](docs/R5-3.0.md)。
 
 **首次安装只需主包，从 2.1.0 或 2.0.0 升级只需替换主包。** 天气和 Stone Free 已内置。五个兼容包按你启用的 Mod 选装。
 
