@@ -1,46 +1,48 @@
-# Soft & Wet Next 2.2.0
+# Soft & Wet Next 3.0.0
 
-[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip) · [全部附件与更新说明](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0) · [安装、升级与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v2.2.0/docs/TEST_UI.md) · [English](docs/RELEASE-2.2.md#english)
+[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetNext-3.0.0.mod.zip) · [枯木逢春兼容包 0.1.4](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip) · [安装与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v3.0.0/docs/TEST_UI.md) · [SHA-256](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SHA256SUMS.txt) · [全部附件](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v3.0.0) · [English](#english)
 
-开发分支的本地候选为 **3.0.0-rc.2**，上方下载仍为正式版 2.2.0。[试用说明](docs/TEST_UI.md) · [手机排版与大字号](docs/RC-3.0-2.md) · [rc.1 场景复查](docs/RC-3.0.md) · [枯木手机店](docs/PHONE-3.0.md) · [R5 双端回归](docs/R5-3.0.md)。
+**第一次安装只需主包。** 如果你用的是 2.2.0，更新主包和已安装的枯木兼容包即可。其他四个兼容包不用换。
 
-**首次安装只需主包，从 2.1.0 或 2.0.0 升级只需替换主包。** 天气和 Stone Free 已内置。五个兼容包按你启用的 Mod 选装。
+## 3.0 有哪些变化
 
-本次在 Windows 和 Android 上实测了中文 Thalia 0.5.13.8。其余 0.5.13.x 补丁按页面结构兼容，未逐版实测。0.5.12.x 请继续使用[一代 5.0.0](https://github.com/102326/DoL-Game-UI/releases)。
+- **正文选项更容易扫读。** 相邻的独行选项排成指令组，保留原热键、顺序和点击动作。去博物馆看藏品、在学校上课，或在庄园玩二十一点，都可以试试。想用原来的链接排版，在「界面设置 → 快捷工具」关闭「正文指令区」。
+- **手机放大字号后，按钮和文字有更多空间。** 衣柜部位和服装店分类滑动后停在完整按钮上。存档筛选放不下时自动换行，游戏设置的二级分类分两列。试调阅读字号和列宽时可以直接看正文，取消后回到原来的段落。
+- **战斗和角色状态更容易核对。** 本轮改过的安排与沿用的选择分开标示。侧栏就地强调游戏给出的警示，保留各项说明和顺序。
+- **雨滴可以沿玻璃窗缘汇流。** 在「界面外观」打开 Acrylic 玻璃，将天气设为轻动态，再开启「雨滴汇流」。下雨时打开属性或日志就能看到。窗顶光线跟随游戏时间，室内更淡。正文和回看不叠加天气。
+- **枯木逢春兼容包升级到 0.1.4。** 手机店、游戏厅、学校公告板、警局、医院和药房的扩展选项跟随正文指令区。药房快捷键与商品名可以一起折行，外出更衣室的搜索确认按钮更容易点到。
 
-## 2.2 有哪些变化
+## 安装和升级
 
-- **衣柜部位移到顶部。** 展开侧栏时，清单有更多横向空间。收起侧栏，仍可在清单旁查看立绘。窄屏可以横滑，也可以点右侧箭头翻组。翻组只移动部位条，选中部位才会换清单。
-- **切部位时少刷一次清单。** 在 Windows 上测试开局和 84 件衣柜，从头饰切到上装时，等到「穿上」按钮可用的时间都缩短了。切回来时保留该部位的搜索、排序和浏览位置。键盘焦点跟随选中的新按钮，左右方向键、Home 和 End 移动焦点，回车或空格选中。
-- **从套装部件找到整套衣服。** 例如在「内衣（下装）」看到学校泳装下部，点「前往上装」就能找到对应的学校泳装。跳转不会自动穿戴。剪开套装后，上下装可以分别操作。
-- **更容易看出选了哪一项。** 衣柜部位、服装店分类和设置页签都用强调色与短线标出当前选择。打开「减少动态」后，短线直接切换位置。
-- **修复两处问题。** 服装店打开「比一比」后缩窄窗口，角色侧栏会让出空间，避免对比意外关闭。工具柄在页面局部刷新后也会放开已经移除的控件。
-
-[更新、安装和已知问题](docs/RELEASE-2.2.md) · [上一版 2.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.1.0)
-
-## 安装与可选兼容包
-
-先备份存档和旧包。停用旧版 StoneFreeHost、DoLGameUI 和单独的 SoftWetWeather，导入 [SoftWetNext-2.2.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip)，每个技术名只启用一份。重载后从侧栏打开「界面设置」。
-
-**从 2.1.0 或 2.0.0 升级只需换主包。** 五个兼容包和独立 Stone Free 0.1.7 与上次发布的文件相同。
+1. 先导出存档并保留旧 ZIP。首次安装只导入 `SoftWetNext-3.0.0.mod.zip`，已内置天气与 Stone Free 0.1.11。停用旧版 DoLGameUI、StoneFreeHost 和独立 SoftWetWeather。
+2. 从 2.x 或 3.0 测试版升级，替换同名主包。使用枯木增强的玩家同时替换 `SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip`，保留枯木本体。其余四个兼容包与 2.2.0 相同，无需重装。
+3. 每个包只启用一份。重载后在「界面设置 → 版本与兼容」核对版本。要回退时换回原先的主包及对应兼容包，再重载。
 
 从 1.0 升级时，原来内置的五项第三方界面增强已拆为独立包。保留原 Mod，按需安装对应的增强包。未安装增强包时沿用目标 Mod 自己的界面。没有公共前置包。
 
 | 已启用的目标 | 可选兼容包 |
 | --- | --- |
-| ModHub | [SoftWetCompat-ModHub-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetCompat-ModHub-0.1.4.mod.zip) |
-| MapleBirch | [SoftWetCompat-MapleBirch-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetCompat-MapleBirch-0.1.2.mod.zip) |
-| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetCompat-NPCAvatars-0.1.0.mod.zip) |
-| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetCompat-CheatExtended-0.1.1.mod.zip) |
-| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetCompat-DeadwoodReblooms-0.1.1.mod.zip) |
+| ModHub | [SoftWetCompat-ModHub-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-ModHub-0.1.4.mod.zip) |
+| MapleBirch | [SoftWetCompat-MapleBirch-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-MapleBirch-0.1.2.mod.zip) |
+| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-NPCAvatars-0.1.0.mod.zip) |
+| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-CheatExtended-0.1.1.mod.zip) |
+| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip) |
 
-[SHA-256 校验清单](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SHA256SUMS.txt) · [已知问题](docs/RELEASE-2.2.md#必要注意事项) · [1.0.0 历史版本](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v1.0.0)
+## 必要注意事项
 
-**English** · Wardrobe tabs now sit above the list. For linked outfits such as the school swimsuit, the bottom card can take you to the matching top without changing what you wear. After you separate the outfit in the game, you can wear the pieces independently. [Download the main ZIP](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/SoftWetNext-2.2.0.mod.zip) for the interface, weather and Stone Free. From 2.1.0 or 2.0.0, update only the main ZIP. From 1.0, keep your existing mods and add the matching optional UI packages above. [Installation and known issues](docs/RELEASE-2.2.md#english).
+实测基线为中文 Thalia 0.5.13.8（ModLoader 2.102.0），覆盖 Windows 和 Android。同结构的 0.5.13.x 补丁可挂载，未逐版验证。0.5.12.x 请继续使用[一代 5.0.0](https://github.com/102326/DoL-Game-UI/releases)。
+
+雨滴汇流默认关闭，开启后会增加绘制负担。部分汉化组合在读档后打开社交页可能报错，请保留适配当前游戏版本的汉化修复。主包和兼容包均不包含游戏、目标 Mod 或汉化补丁。
+
+[3.0.0 发布说明](docs/RELEASE-3.0.md) · [上一版 2.2.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v2.2.0)
+
+## English
+
+[Download Soft & Wet Next 3.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetNext-3.0.0.mod.zip) for grouped story choices, clearer combat selections, phone layouts with larger text and optional rain on glass panels. Back up saves first. Replace the main ZIP and, if installed, the [Deadwood-Reblooms adapter](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip). Keep the original mod and the other four adapters. Reload once. Weather and Stone Free 0.1.11 are included. Tested on Chinese Thalia 0.5.13.8. [Setup and rollback](https://github.com/102326/DoL-UI-Soft-Wet/blob/v3.0.0/docs/TEST_UI.md#quick-start).
 
 ## 扩展开发
 
-如只开发工具或另一套界面，可使用[独立 Stone Free 0.1.7](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v2.2.0/StoneFreeNext-0.1.7.mod.zip)。已安装主包时通常无需重复安装。参见[作者指南](docs/AUTHORS.md)、[扩展组合](docs/TEST_PAIR.md)、[一页兼容契约](docs/COMPAT-CONTRACT.md)和[验证范围](docs/NEXT-2.2.md)。
+如只开发工具或另一套界面，可使用[独立 Stone Free 0.1.11](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.0.0/StoneFreeNext-0.1.11.mod.zip)。已安装主包时通常无需重复安装。参见[作者指南](docs/AUTHORS.md)、[扩展组合](docs/TEST_PAIR.md)、[一页兼容契约](docs/COMPAT-CONTRACT.md)和[验证范围](docs/RC-3.0-2.md)。
 
 ## 离线工作台
 
@@ -68,7 +70,7 @@ npm run build:desk
 - **偏好与窗口**　`npm test` 执行类型和浏览器等检查。`npm run build` 可单独生成 `dist/index.html?settings`、`?controls` 对照入口及 `dist/studio.html` 海岸材质页。
 - **阅读和页面**　`npm run test:desk` 生成并检查工作台。传入环境变量 `DOL_NEXT_TEST_TTF` 指向可用的本地测试字体可加验保存和重载。未提供时只验取消信号和无效文件。需要连续点按或换轮时追加 `-- --input-stress --round-stress`。
 - **安装包与扩展**　另需 Python 3。`npm run build:mods` 生成 UI 和独立引擎，`npm run build:examples` 加上两个扩展包和 `dist/authors.html` 离线示例。摘要在 `dist/mods/` 和 `dist/examples/` 各自的 `SHA256SUMS.txt`。构建示例后可运行 `python -OO package_pair_test.py`（macOS 用 `python3`），核对优化模式下的包内容、许可、内置框架、异常输入和摘要。
-- **天气氛围**　3.0 开发分支的 `npm run build:examples` 只把雨、雪、雾三张 WebP 打入主包。再运行 `npm run build:desk` 和 `npm run test:weather` 验证资源、界面与释放。只在维护纹理时用 `node weather/bake.mts` 重新生成四张图片，复查画面和摘要。凝露图只留作维护素材。
+- **天气氛围**　`npm run build:examples` 只把雨、雪、雾三张 WebP 打入主包。再运行 `npm run build:desk` 和 `npm run test:weather` 验证资源、界面与释放。只在维护纹理时用 `node weather/bake.mts` 重新生成四张图片，复查画面和摘要。凝露图只留作维护素材。
 - **连接与生命周期**　构建示例后运行 `npm run test:versions` 和 `npm run test:examples`。[真实 Loader 复验](docs/LOADER.md#如何复验)另用家庭隔离环境。
 
 [研发总纲与兼容范围](docs/CHARTER.md) · [从源码改设置或加工具](docs/ARCHITECTURE.md#从哪里改)
