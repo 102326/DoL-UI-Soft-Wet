@@ -219,6 +219,9 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
       }))
     }
     enable('shopEnabled',shopCss+catalogCss,()=>clothingShop(host,nodes,layoutChanged,root,store))
+    undo.push(store.subscribe(['shopEnabled'],p=>{
+      if(ready)dividers.refresh(currentPassage(passages),p.shopEnabled)
+    }))
     enable('wardrobeEnabled',wardrobeCss+shelfCss+wardrobeActionsCss,()=>wardrobe(host,nodes))
     enable('roundEnabled',roundCss+toneCss,()=>roundView(nodes,store,layoutChanged))
     enable('choicesEnabled',commandCss,()=>commands(passages))
@@ -262,7 +265,7 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     },refresh(){
       const page=currentPassage(passages)
       prose.refresh(page)
-      dividers.refresh(page)
+      dividers.refresh(page,store.read().shopEnabled)
       history.refresh(page)
       reader?.refresh(page)
       position.refresh(page)

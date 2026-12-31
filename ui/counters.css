@@ -26,7 +26,10 @@
     [name="radiobutton-cosmeticschoice"],[name="radiobutton--lenschoice"])):not(
       [data-sw-owner],[data-sf-owner],[hidden],.hidden,:has([data-sw-owner],[data-sf-owner],[hidden],.hidden)) {
     display:inline-flex;align-items:center;justify-content:space-between;box-sizing:border-box;
-    min-height:44px;width:clamp(6.25rem,50% - 1rem,8.75rem);max-width:100%;padding:6px 8px;margin-block:2px;gap:6px;
+    /* Four characters, the colour chip and the radio have to fit even
+       when text and controls have different zoom settings. */
+    min-height:44px;width:clamp(min(100%,5em + 52px),50% - .5em,max(10rem,5em + 52px));max-width:100%;
+    padding:6px 8px;margin-block:2px;gap:6px;overflow-wrap:anywhere;
     vertical-align:middle;line-height:1.4;font-size:var(--swn-action);
     background:var(--swn-raised);border-radius:10px;border:1px solid var(--swn-border-subtle);cursor:pointer;
     &:has(> input:checked) {background:var(--swn-current);border-color:var(--swn-accent)}
@@ -111,8 +114,14 @@
       }
     }
   }
-  &:is([data-passage="Pharmacy"],[data-passage="Pharmacy"] > [data-swn-prose]) > img.icon + a.link-internal.macro-link[data-passage="Pharmacy Sale"]:not(
-    [data-sw-owner],[data-sf-owner],[hidden],[aria-disabled],:has(*)):has(+ span.gold) {
+  /* A tinted product icon has a single colour wrapper. Keep that
+     wrapper, the price and the quantity outside the original link. */
+  &:is([data-passage="Pharmacy"],[data-passage="Pharmacy"] > [data-swn-prose])
+    > :is(img.icon,span[class^="clothes-"]:has(> img.icon:only-child)):not(
+      [role],[tabindex],[data-sw-owner],[data-sf-owner],[hidden],.hidden,[inert],
+      :has([data-sw-owner],[data-sf-owner],[hidden],.hidden,[inert]))
+    + a.link-internal.macro-link[data-passage="Pharmacy Sale"]:not(
+      [data-sw-owner],[data-sf-owner],[hidden],.hidden,[inert],[disabled],[aria-disabled],:has(*)):has(+ span.gold) {
     display:inline-flex;box-sizing:border-box;align-items:center;vertical-align:middle;
     min-height:44px;width:calc(100% - 46px);padding:8px 10px;
     line-height:1.5;font-size:var(--swn-action);white-space:normal;overflow-wrap:anywhere;

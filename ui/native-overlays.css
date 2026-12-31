@@ -222,7 +222,16 @@ html:has(#passages[data-sw-next][data-swn-window] > dialog#customOverlayContaine
     padding:3px 0 4px;background:rgb(var(--swn-window));border-bottom:1px solid var(--swn-border-subtle);
     & > div {
       display:flex;gap:4px;overflow-x:auto;flex:1 1 0;min-width:0;overscroll-behavior-x:contain;
-      scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent
+      scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent;
+      container-type:inline-size;scroll-snap-type:x mandatory;font-size:var(--swn-action);
+      @container(max-width:28em){
+        & > button {
+          flex:1 0 calc((100% - 16px) / 5);scroll-snap-align:start;white-space:normal;
+          @container(max-width:24em){flex-basis:calc(25% - 3px)}
+          @container(max-width:20em){flex-basis:calc((100% - 8px) / 3)}
+          @container(max-width:15em){flex-basis:calc(50% - 2px)}
+        }
+      }
     }
     & button {
       flex:none;margin:0;white-space:nowrap;

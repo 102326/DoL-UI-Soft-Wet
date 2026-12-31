@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import type {Page,Locator} from 'playwright'
 import {bedroom} from './native-clothes.mts'
+import {fitText} from './phone-fit.mts'
+import {settings} from './desk-settings.mts'
 
 type Game=Window & {
   SugarCube:{Engine:{play:(name:string)=>void};State:{
@@ -216,8 +218,24 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   await aim(lessons.first())
   log('School: four subjects at their scheduled hours, history drawer restores '+notes+' effects')
   await capture?.('lesson',lessons.first())
+  await view(320)
+  await settings(p,150,140)
+  await go('School Library')
+  assert.equal(await study.count(),4)
+  await fitText(study,2)
+  await go('Pub')
+  const drink=root.locator('a[data-swn-choice]:has(+ span[data-swn-choice-note=long])')
+  await fitText(drink,2)
   await go('Ocean Breeze')
   const bun=to('Cafe Cream Bun')
+  await fitText(bun,3)
+  for(const action of [bun,...await root.locator('a[data-swn-choice]:has(+ span[data-swn-choice-note=short])').all()]){
+    assert.ok(await action.evaluate(el=>{
+      const area=el.getBoundingClientRect(),note=el.nextElementSibling!.getBoundingClientRect()
+      return note.left>=area.right-1 && note.right<=el.parentElement!.getBoundingClientRect().right+1 &&
+        note.top>=area.top-1 && note.bottom<=area.bottom+1
+    }),'café effect obscured or detached')
+  }
   await aim(bun)
   await capture?.('cafe',bun)
   const bill=await game()
@@ -225,6 +243,8 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   const after=await game()
   assert.equal(after.minutes-bill.minutes,20)
   assert.equal(bill.money-after.money,5000)
+  await settings(p,100,100)
+  await view(360)
   log('Classroom feedback, café row and single £50/20-minute native order')
   await go('Fishing Beach Minigame Loop')
   const fish=to('Fishing Beach Minigame Loop')
@@ -262,12 +282,17 @@ export async function venues(p:Page,log:Log,capture?:Capture){
     assert.deepEqual(await root.locator('#wardrobeLinks a.selected').allTextContents(),[partNames[index]])
   }
   await aim(parts.last())
+  const actions=root.locator('#wardrobeList > label:has(> :is([name=radiobutton-wardrobeoption],#checkbox-wardroberepeat))')
+  assert.equal(await actions.count(),4)
+  await fitText(actions,1)
+  for(const label of await actions.all())await aim(label)
   assert.equal(await root.locator('[data-swn-wardrobe-tools]').count(),0)
   log('Pool wardrobe: all eleven slots tapped and selected through redraws')
   await go('Cosmetics Store')
   await press(to('Cosmetics Dyes'),'Cosmetics Dyes')
   const colors=root.locator('label:has(input[name=radiobutton-cosmeticschoice])')
   assert.ok(await colors.count()>12)
+  await fitText(colors.locator('.colour-hair > span[style]'),1)
   const price=await game()
   await capture?.('swatches',colors.nth(2))
   await aim(colors.nth(1))
@@ -315,17 +340,57 @@ export async function venues(p:Page,log:Log,capture?:Capture){
   const sale=to('Pharmacy Sale')
   assert.ok(await sale.count()>=5)
   assert.equal(await root.locator('a[data-passage="Pharmacy Sale"][data-translation-key]').count(),5)
+  const tinted=root.locator(':scope > span[class^="clothes-"]:has(> img.icon:only-child) + a[data-passage="Pharmacy Sale"]')
+  for(const a of await tinted.all()){
+    assert.equal(await a.evaluate(el=>getComputedStyle(el).display),'inline-flex','tinted pharmacy icon')
+  }
   for(const a of await sale.all())await aim(a)
   await capture?.('pharmacy',sale.nth(1))
+  await view(320)
+  await settings(p,150,140)
+  const translated=root.locator('a[data-passage="Pharmacy Sale"][data-translation-key]')
+  await fitText(translated,2)
+  for(const a of await translated.all())await aim(a)
+  await settings(p,100,100)
+  await view(360)
   log('Pharmacy: '+await sale.count()+' unfragmented native and extension links')
   await press(to('Pharmacy Lenses'),'Pharmacy Lenses')
   const lenses=root.locator('label:has(input[name="radiobutton--lenschoice"])')
   assert.equal(await lenses.count(),14)
+  await fitText(lenses.locator('span[class^="eye-"] > span[style]'),1)
   const black=lenses.last()
   await aim(black)
   await black.tap()
   assert.ok(await black.locator('input').isChecked())
   await capture?.('lenses',lenses.nth(4))
+  // The store switch must also restore the original separators without
+  // replacing the labels, dropping the current selection or buying a pair.
+  const pair=await lenses.first().evaluateHandle(a=>({a,b:a.nextElementSibling}))
+  const separator=()=>pair.evaluate(({a,b})=>{
+    if(!a.isConnected || !b?.isConnected || a.nextElementSibling!==b)return null
+    const range=document.createRange()
+    range.setStartAfter(a)
+    range.setEndBefore(b)
+    return range.toString().trim()
+  })
+  const beforeSwitch=await game()
+  assert.equal(await separator(),'')
+  for(const enabled of [false,true]){
+    await p.locator('.grip').tap()
+    await p.locator('#shortcuts').getByText('界面设置',{exact:true}).tap()
+    const dialog=p.getByRole('dialog',{name:'界面设置'})
+    await dialog.getByRole('button',{name:'快捷工具',exact:true}).tap()
+    const shop=dialog.getByRole('switch',{name:'商店',exact:true})
+    assert.equal(await shop.isChecked(),!enabled)
+    await shop.setChecked(enabled)
+    await dialog.getByRole('button',{name:'保存',exact:true}).tap()
+    await dialog.waitFor({state:'hidden'})
+    assert.equal(await separator(),enabled?'':'|')
+    assert.ok(await black.locator('input').isChecked())
+    assert.deepEqual(await game(),beforeSwitch)
+  }
+  await pair.dispose()
+  log('Contacts: shop off and back on, original labels and checked colour retained')
   await press(to('Pharmacy Ask Custom Lenses'),'Pharmacy Ask Custom Lenses')
   await press(to('Pharmacy Select Custom Lenses').first(),'Pharmacy Select Custom Lenses')
   const wheel=root.locator('#picker .IroColorPicker > .IroBox')

@@ -4,6 +4,7 @@ import {rail} from './visual-title.mts'
 import {settle} from './desk-settings.mts'
 import {once} from './save-cycle.mts'
 import {checkShopCompare} from './shop-compare.mts'
+import {wholeTabs} from './phone-fit.mts'
 
 const active='.clothing-shop-page:not(.hidden,[hidden]) > .clothing-item.div-link:visible'
 async function cards(rows:Locator){
@@ -377,6 +378,7 @@ export async function checkCatalog(p:Page,report:(s:string)=>void,fixed=false){
         await p.setViewportSize({width,height:width===320?480:760})
         await rail(p,false,once)
         await settle(p)
+        if(width<480)await wholeTabs(root.locator('#shopCategories'),'.category-tab')
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
         if(width===864){
           const inset=await list.evaluate(n=>{

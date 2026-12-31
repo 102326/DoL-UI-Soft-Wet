@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 import {swipeTabs} from './input-check.mts'
+import {wholeTabs,fitText} from './phone-fit.mts'
 
 // Drive the strip from the player's current viewpoint. No locator action
 // may auto-scroll the next category into view before the centre check.
@@ -31,11 +32,13 @@ export async function checkPartStrip(p:Page){
       return [scrollY,rect('#wardrobeLinks').top,rect('.swn-worn').top,rect('.swn-find').top]
     })
     const before=await header()
+    await fitText(bar.locator('a'),2)
     await swipeTabs(bar,'left')
     await swipeTabs(bar,'right')
     assert.equal(await p.locator('[data-swn-shade]').count(),0)
     const seen=new Set<string>()
     for(let i=0;i<13;i++){
+      await wholeTabs(bar,'a')
       const names=await bar.evaluate(el=>{
         const r=el.getBoundingClientRect()
         return [...el.querySelectorAll('a')].filter(a=>{

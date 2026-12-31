@@ -161,10 +161,13 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(document.activeElement!==document.body || !available(link))return
     const r=box.getBoundingClientRect()
     const limit=bottomEdge()-r.height-8
-    const top=Math.max(8,Math.min(previousTop??8,limit))
+    // A new department shares its first row with the help and filter
+    // buttons. Leave the native version line above all three buttons.
+    const floor=previousTop===undefined?20:8
+    const top=Math.max(floor,Math.min(previousTop??floor,limit))
     // A department can inherit the old menu's scroll offset. Only move
     // its header if clipped. A return targets the original link position.
-    if(r.top<0 || r.top>limit || previousTop!==undefined){
+    if(r.top<floor || r.top>limit || previousTop!==undefined){
       window.scrollBy({top:r.top-top,behavior:'instant'})
     }
     link.focus({preventScroll:true})

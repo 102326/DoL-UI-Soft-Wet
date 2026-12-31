@@ -83,6 +83,15 @@
       box-sizing:border-box;bottom:var(--swn-round-floor);margin:0 0 0 var(--swn-round-left);
       padding:0;border:0;width:var(--swn-round-cell);max-width:none;height:auto;
       background:transparent;box-shadow:none;text-shadow:none;filter:none;
+      /* Keep scrolling text out of the gutter between the fixed pair
+         and the bottom drawer. Preserve the two native hit boxes. */
+      @media(max-width:480px) {
+        &::before {
+          content:"";position:absolute;z-index:-1;inset:-6px auto -20px -5px;
+          width:calc(var(--swn-round-pair) + 10px);border-radius:14px 14px 0 0;
+          background:rgb(var(--swn-window));
+        }
+      }
       & > a[data-swn-round-next]:only-child {
         display:flex;align-items:center;justify-content:center;width:100%;margin:0;
         padding:6px 3px;min-height:var(--swn-round-bar-height);line-height:1.4;text-shadow:none;filter:none;
@@ -195,8 +204,16 @@
       & button:last-child {margin-inline-start:auto;border-color:var(--swn-emphasis);color:var(--swn-accent)}
       & button[aria-pressed=true] {background-color:var(--swn-current)}
     }
+    @container(max-width:28rem){
+      & > div {
+        scroll-snap-type:x mandatory;
+        & button {flex:1 0 calc((100% - 8px) / 3);scroll-snap-align:start;max-width:none}
+      }
+      & > header {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+      & > header button {width:100%}
+    }
     @container(max-width:23rem){
-      & > header button {flex:1 1 0;width:0;padding:4px;line-height:1.2;text-wrap:balance}
+      & > div button {flex-basis:calc(50% - 2px)}
     }
     & button:focus-visible {outline-offset:-2px}
   }

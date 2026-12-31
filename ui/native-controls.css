@@ -106,6 +106,14 @@
   &:is(#hairContainer button,#bodywritingMenuLinks button,#settingsOptions button,#startTabSettings button) {
     padding-inline:7px;min-width:0;width:100%;height:auto;align-self:stretch;flex:1 1 auto
   }
+  &:is(#settingsOptions button,#startTabSettings button) {
+    text-wrap:balance;
+    @media(max-width:480px){padding-inline:4px}
+  }
+  &:is([data-swn-round-plan] button) {
+    text-wrap:balance;
+    @container(max-width:23rem) {padding:5px 3px;line-height:1.25}
+  }
   &:is(#hairContainer button.buttonDisabled) {
     color:var(--swn-secondary)!important;background:var(--swn-fill-subtle)!important;
     border-color:var(--swn-border-subtle)!important;box-shadow:none
@@ -114,9 +122,8 @@
   &:is([data-swn-jumps] button) {
     width:auto;min-width:44px;border-radius:24px;background:transparent;
     box-shadow:none;color:var(--swn-secondary);border-color:var(--swn-border-subtle);
-    /* Keep both journal shortcuts beside Back to top even at 140% button
-       size. Adjust the same rule that supplies the native button padding. */
-    @media (max-width:380px) {padding-inline:clamp(3px,8vw - 1em,12px)}
+    text-wrap:balance;
+    @media (max-width:480px) {padding-inline:4px;line-height:1.25}
     &:first-child {color:var(--swn-accent);background:var(--swn-current)}
   }
   &:is(.buttonStartSelected > *,.buttonSettingsSelected > *,.tab-selected,.tab-selected > button,.bodywritingSelected > button) {

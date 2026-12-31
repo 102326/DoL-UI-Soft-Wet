@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 import {exerciseOverlay} from './overlay-path.mts'
+import {wholeTabs} from './phone-fit.mts'
 
 export async function checkJumps(p:Page,report:(s:string)=>void){
   const area=p.locator('#customOverlayContent')
@@ -50,6 +51,7 @@ export async function checkJumps(p:Page,report:(s:string)=>void){
           await p.setViewportSize({width,height:small?700:800})
           await settle(p)
           const initial=await p.evaluate(()=>window.scrollY)
+          if(small)await wholeTabs(strip.locator('div'),'button')
           if(small && kind==='journal')await journalFits()
           await jump.tap()
           if(!small)await p.waitForFunction(r=>{

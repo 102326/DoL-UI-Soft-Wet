@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import type {Page} from 'playwright'
 import {settle} from './desk-settings.mts'
 import {checkTone} from './tone.mts'
+import {wholeTabs,fitText} from './phone-fit.mts'
 
 const plan='[data-swn-round-plan]'
 export async function checkRoundPlan(p:Page,report:(s:string)=>void){
@@ -88,6 +89,8 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     assert.equal(await changed.count(),1)
     assert.ok(await choice.isChecked())
     assert.equal(await bar.evaluate(el=>el.scrollWidth-el.clientWidth),0)
+    await wholeTabs(bar.locator(':scope > div'),'button')
+    await fitText(bar.locator('header button'),2)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await bar.getByText('全部展开').tap()
     await bar.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top+220,behavior:'instant'}))

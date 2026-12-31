@@ -32,7 +32,7 @@ body:has(#passages[data-sw-next] #clothes-list[data-swn-shop]) > #ui-bar[data-sw
     position:relative;inset:auto;display:flex;align-items:center;width:fit-content;
     box-sizing:border-box;min-height:44px;max-width:calc(100% - 154px);margin:0 0 8px;
     padding:0;gap:9px;border:0;font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-accent);
-    & > a.link-internal:only-child {color:inherit;overflow-wrap:anywhere}
+    & > a.link-internal:only-child {color:inherit;overflow-wrap:anywhere;text-wrap:balance}
     & > a[data-swn-number]::before {content:attr(data-swn-number);white-space:pre}
     &::before {content:"";display:block;position:static;z-index:auto;
       width:7px;height:7px;border:solid currentColor;border-width:0 0 1.5px 1.5px;

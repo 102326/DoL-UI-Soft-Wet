@@ -461,6 +461,16 @@ export async function checkStore(page:Page,report:(s:string)=>void){
   assert.ok(result)
   await page.touchscreen.tap(result.x+result.width/2,result.y+result.height/2)
   await mode('sheet')
+  // At 320px the colours move below the model. The native gender
+  // control must stay with the model when the columns wrap.
+  const gender=detail.locator('#mannequin > .mannequin-gender-textbutton')
+  await gender.waitFor()
+  const alignment=await gender.evaluate(button=>{
+    const b=button.getBoundingClientRect(),m=button.parentElement!.getBoundingClientRect()
+    return {offset:Math.abs(b.left+b.width/2-m.left-m.width/2),height:b.height,top:b.top-m.bottom}
+  })
+  assert.ok(alignment.offset<=1 && alignment.height>=44 && alignment.top>=-1,
+    'Displaced mannequin action '+JSON.stringify(alignment))
   await returnToList(page,'tap')
   assert.equal(await search.inputValue(),'羽毛')
   assert.ok((await visible()).hit)

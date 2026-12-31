@@ -14,15 +14,17 @@
     & :is(button[aria-pressed=true],button[aria-expanded=true],.swn-create,.swn-read) {
       color:var(--swn-accent);border-color:var(--swn-emphasis)
     }
-    & input {flex:1 1 155px;user-select:text}
+    /* Reserve the full search hint at the chosen control font size. */
+    & input {flex:1 1 calc(9em + 30px);user-select:text}
     & .swn-time-filter {
       display:grid;place-items:center end;max-width:100%;min-width:0;
+      @media(max-width:480px){flex-grow:1}
       &::after {
         content:'';pointer-events:none;grid-area:1/1;width:6px;height:6px;margin:0 16px 4px 0;
         border:solid var(--swn-secondary);border-width:0 2px 2px 0;rotate:45deg
       }
       & > select[aria-label] {
-        grid-area:1/1;appearance:none;cursor:pointer
+        grid-area:1/1;appearance:none;cursor:pointer;width:100%
       }
       @media(forced-colors:active) {
         & > select[aria-label] {appearance:auto}

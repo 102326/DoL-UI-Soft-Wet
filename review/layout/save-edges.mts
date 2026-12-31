@@ -56,6 +56,28 @@ export async function checkSaveEdges(p:Page,url:string){
   const dispatch=async()=>create.evaluate((n:HTMLButtonElement)=>{n.click();n.click()})
   const none=async()=>assert.equal(await fixture.evaluate(f=>f.info().hits),0)
   await create.waitFor()
+  // A search box can fit its row while silently cropping the hint.
+  const viewport=p.viewportSize()!
+  for(const width of [320,402]){
+    await p.setViewportSize({width,height:740})
+    await settle(p)
+    const hint=await deck.locator('.swn-slot-filters').evaluate(row=>{
+      const input=row.querySelector('input')!
+      const ctx=document.createElement('canvas').getContext('2d')!
+      row.style.setProperty('--swn-action','1.4rem')
+      const css=getComputedStyle(input)
+      const glyphs=getComputedStyle(input,'::placeholder')
+      ctx.font=glyphs.fontWeight+' '+glyphs.fontSize+' '+glyphs.fontFamily
+      const text=ctx.measureText(input.placeholder).width
+      const space=input.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)
+      const scale=parseFloat(glyphs.fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize)
+      row.style.removeProperty('--swn-action')
+      return {text,space,scale}
+    })
+    assert.ok(Math.abs(hint.scale-1.4)<.01 && hint.text>0 && hint.text<=hint.space+1,'Save hint at '+width+' '+JSON.stringify(hint))
+  }
+  await p.setViewportSize(viewport)
+  await settle(p)
   await fixture.evaluate(f=>f.change())
   await dispatch()
   await deck.getByText(/已停止/).waitFor()

@@ -7,7 +7,7 @@
   & [data-swn-store-title] {
     display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;
     font:500 var(--swn-action)/1.4 var(--swn-control-font);color:var(--swn-secondary);
-    margin:0 0 12px;min-height:44px;
+    margin:0 0 20px;min-height:44px;
     & strong {font-size:1.42em;letter-spacing:.04em;color:var(--swn-text)}
     & strong::before {content:"";display:inline-block;width:5px;height:1em;margin:0 .5em -.1em 0;background:var(--swn-accent);border-radius:4px}
     & span:first-of-type:not(:empty) {border-left:1px solid var(--swn-stroke);padding-inline-start:12px;color:var(--swn-accent)}
@@ -93,6 +93,12 @@
     padding:6px;border-radius:16px;background:var(--swn-rim-light,none),var(--swn-surface);
     border:1px solid var(--swn-border-subtle);box-sizing:border-box;
     & > .category-group {gap:5px}
+    @media(max-width:480px){
+      &:has(> .category-group > .category-tab > img.icon + a.link-internal) {
+        container-type:inline-size;scroll-snap-type:x mandatory;gap:4px;padding-inline:0;
+        & > .category-group {gap:4px}
+      }
+    }
     & > .category-group:has(> .category-tab > img.icon + a.link-internal)
       > .category-tab.div-link[title]:has(> img.icon + a.link-internal:last-child) {
       width:max(62px,4em);height:auto;min-height:64px;flex-flow:column;gap:2px;
@@ -101,7 +107,14 @@
       &::after {content:attr(title);display:block}
       &.active {color:var(--swn-accent)}
       @media(max-width:480px) {
-        width:44px;min-height:44px;
+        /* Every group uses the same gutter, including at a group break. */
+        --columns:4;
+        @container(min-width:236px){--columns:5}
+        @container(min-width:284px){--columns:6}
+        @container(min-width:332px){--columns:7}
+        @container(min-width:380px){--columns:8}
+        width:max(44px,calc((100cqi + 4px) / var(--columns) - 4px));min-height:44px;
+        scroll-snap-align:start;
         &::after {display:none}
       }
     }
@@ -125,6 +138,12 @@
   @media(max-width:480px) {
     & > .optionsBar .searchBar input {flex-basis:6.5em;min-width:min(100%,108px)}
     & > .optionsBar {margin-bottom:9px;row-gap:5px}
+    /* Keep the complete first result above the folded bottom drawer
+       when the search label wraps onto its own line. */
+    @media(max-height:540px){
+      & > .button-back-to-shop,& > #shopCategories {margin-bottom:4px}
+      & > .optionsBar {margin-bottom:6px}
+    }
   }
   & > #shop-list-pages {
     box-sizing:border-box;min-width:0;max-width:100%;container:swn-list / inline-size;
@@ -282,7 +301,7 @@
         }
       }
       @container (max-width:310px){
-        &:has(> #mannequin + .colours-container) {
+        &:has(> #mannequin + .colours-container > .mannequin-placeholder) {
           gap:8px;
           & > #mannequin {
             margin-inline:auto;

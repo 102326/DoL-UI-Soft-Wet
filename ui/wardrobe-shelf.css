@@ -198,7 +198,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     & .swn-find .swn-refine {min-width:44px}
     & .swn-order {grid-template-columns:repeat(2,minmax(0,1fr))}
     & .swn-order select:nth-child(2) {grid-column:auto}
-    & .swn-order .swn-weak {grid-column:1/-1}
+    & .swn-order select:nth-child(3) {grid-column:1/-1}
     & article {grid-template-columns:36px minmax(0,1fr);gap:4px 8px}
     & .swn-card-actions {grid-column:1/-1;justify-self:end}
   }

@@ -35,7 +35,7 @@
   & > .wardrobe-action:not(.wardrobeItem,[data-sw-owner],[data-sf-owner]):has(> :is(a.link-internal,#wardrobe-cover)) {
     grid-column:auto;align-self:stretch;line-height:1.4;
     & a.link-internal {
-      width:100%;height:100%;padding-inline:6px;color:var(--swn-text);
+      width:100%;height:100%;padding-inline:6px;color:var(--swn-text);text-wrap:balance;
       border:1px solid var(--swn-stroke);background-color:var(--swn-control);
       box-shadow:inset 0 1px var(--swn-sheen);
       @media(hover:hover){&:hover {background:var(--swn-hover);border-color:var(--swn-accent)}}
@@ -220,8 +220,23 @@
     }
     & > #wardrobeLinks[data-swn-dividers] {
       grid-row:4;margin-right:49px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;
+      container-type:inline-size;scroll-snap-type:x mandatory;padding-inline:0;scroll-padding-inline:2px;
       scrollbar-width:thin;scrollbar-color:var(--swn-stroke) transparent;
-      & > a {flex:none;min-width:4.35em;padding-inline:10px}
+      /* Count full cells between the portrait rail and the next button.
+         Include both 2px margins in each step of the strip. */
+      & > a {
+        --slots:2;
+        @container(min-width:306px){--slots:3}
+        @container(min-width:408px){--slots:4}
+        /* Four glyphs must fit on a line, including both parentheses.
+           Older WebViews use the conservative widths above. */
+        @supports (width:calc(1px * round(down,1px / 1px,1))) {
+          --slots:clamp(2,round(down,100cqi / (4em + 12px),1),6)
+        }
+        flex:0 0 calc(100% / var(--slots) - 4px);min-width:44px;padding-inline:3px;scroll-snap-align:start;
+        text-wrap:balance;line-height:1.25;
+        @container(max-width:203px) {padding-inline:0;letter-spacing:-.04em}
+      }
     }
     & > [data-swn-part-next] {
       display:grid;grid-column:1/-1;grid-row:4;place-items:center;justify-self:end;

@@ -68,10 +68,37 @@
       border-radius:inherit;border-start-start-radius:0;border-end-start-radius:0;
       background:inherit;box-shadow:inherit;pointer-events:none
     }
+    /* Leave more room for the verb and shortcut on a phone. The effect
+       and any native rank star still have their own, non-clickable tail. */
+    @media(max-width:380px){
+      --tail:calc(3.5rem + 12px);
+      /* A doubled effect such as "+ + 醉酒" may wrap at the space.
+         Keep the price and time together in the native link. */
+      &:has(+ span[data-swn-choice-note=long]) {--tail:calc(3rem + 24px)}
+      &:has(+ span[data-swn-choice-note] + img.icon) {--star:21px}
+      padding-inline-start:36px;padding-inline-end:10px;text-wrap:balance;
+      &::after {inset-inline-start:calc(100% - 9px)}
+      &:has(+ span[data-swn-choice-note] + img.icon) {
+        padding-inline-start:30px;padding-inline-end:6px;
+        &::after {inset-inline-start:calc(100% - 5px)}
+      }
+    }
+  }
+  @media(max-width:380px) {
+    & > img[data-swn-choice-icon]:has(+ a + span[data-swn-choice-note]:not([data-swn-choice-note=stack])) {
+      margin-left:calc(6px + var(--swn-command-left,0px));
+      &:has(+ a + span + img.icon) {width:18px}
+    }
   }
   & > span[data-swn-choice-note] {
     display:inline-block;position:relative;font-size:1rem;white-space:nowrap;vertical-align:middle;
     & + img.icon {position:relative;margin:0;width:18px;height:18px;vertical-align:middle}
+    @media(max-width:380px) {
+      &[data-swn-choice-note=long] {
+        max-width:3rem;white-space:normal;text-wrap:balance;text-align:center;
+        line-height:1.25;overflow-wrap:anywhere;
+      }
+    }
   }
   & > a[data-swn-choice]:has(+ span[data-swn-choice-note=stack]) {
     border-radius:12px;margin-top:6px
@@ -101,6 +128,15 @@
 }
 
 /* A layered icon is not a plain image. Keep both layers together. */
+#story > #passages[data-sw-next] :is(.passage,.passage > div)[data-swn-commands]:is(
+  [data-passage="Estate Cards Intro"],[data-passage="Estate Cards Intro"] > div,
+  [data-passage="Estate Cards Intro 2"],[data-passage="Estate Cards Intro 2"] > div)
+  > img.icon.infront:not([data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[role],[tabindex])
+  + span[class^="clothes-"]:has(> img.icon:only-child):not([data-sf-owner],[data-sw-owner],[hidden],.hidden,
+    [inert],[role],[tabindex],:has([data-sf-owner],[data-sw-owner],[hidden],.hidden,[inert],[role],[tabindex]))
+  + a.link-internal.macro-link[role=link][tabindex="0"]:is([data-passage="Estate Cards Intro 2"],
+    [data-passage="Estate Blackjack"]):has(+ br):not([hidden],.hidden,[aria-disabled],[disabled],
+    [inert],:has(*),[data-sf-owner],[data-sw-owner]),
 #story > #passages[data-sw-next] :is(.passage[data-passage="Hospital Foyer"]:not(.passage-out),
   .passage[data-passage="Hospital Foyer"]:not(.passage-out) > div)[data-swn-commands] >
   span.icon-container:has(> span > img.icon):has(> img.icon):not([data-sf-owner],[data-sw-owner])

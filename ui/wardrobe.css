@@ -16,6 +16,20 @@
       box-sizing:border-box;min-width:min(100%,200px);max-width:100%;
       margin-inline:0;overflow-wrap:anywhere
     }
+    /* Keep the checkbox with its caption when the preceding action
+       includes a duration. Off-site lockers own their own action list. */
+    @media(max-width:480px) {
+      & > #wardrobeList:not([data-sw-owner],[data-sf-owner]) > label:has(
+        > input[type=radio][name=radiobutton-wardrobeoption]:only-child,
+        > input[type=checkbox]#checkbox-wardroberepeat:only-child
+      ):not([hidden],.hidden,[inert],[data-sw-owner],[data-sf-owner],
+        :has([hidden],.hidden,[inert],[disabled],[aria-disabled],[data-sw-owner],[data-sf-owner])) {
+        display:inline-flex;align-items:center;vertical-align:middle;gap:6px;
+        box-sizing:border-box;min-height:44px;max-width:100%;padding:4px;
+        font-size:var(--swn-action);line-height:1.4;overflow-wrap:anywhere;
+        & > input {flex:none;width:18px;height:18px;margin:0;accent-color:var(--swn-accent)}
+      }
+    }
     & > #listoutfits:has(> #newClothingSetFromCurrent):not([data-sf-owner],[data-sw-owner])
       > label.no-numberify:not([hidden],.hidden,[inert],[data-sf-owner],[data-sw-owner])
       > a.macro-link.link-internal[role=link][tabindex="0"]:only-child:not(
