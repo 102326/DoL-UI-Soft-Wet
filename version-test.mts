@@ -105,24 +105,40 @@ try{
   assert.deepEqual(cleanup.again,cleanup.attached)
   assert.deepEqual(cleanup.reports,[['test: cleanup'],['test: partial mount','test: secondary cleanup']])
   console.log('PASS interrupted mount, failed cleanup, repeated withdrawal and remount')
-  for(const version of ['0.5.12.13','0.5.14.0','0.5.130','0.5.13.','0.5.13.9-beta','v0.5.13.9',
+  for(const version of ['0.5.12.13','0.5.15.0','0.5.140','0.5.14.8-rc','0.5.130','0.5.13.','0.5.13.9-beta','v0.5.13.9',
     '0.5.13..9','0.5.13.9 ','0.5.13.9\n','',undefined,null,5139,['0.5.13.9']]){
     await mount(version,['SoftWetNext'])
     await empty()
   }
-  for(const version of ['0.5.13','0.5.13.0','0.5.13.8','0.5.13.9','0.5.13.80','0.5.13.9.1']){
+  for(const version of ['0.5.13','0.5.13.0','0.5.13.8','0.5.13.9','0.5.13.80','0.5.13.9.1',
+    '0.5.14','0.5.14.0','0.5.14.8','0.5.14.10','0.5.14.8.1']){
     await mount(version,['SoftWetNext'])
     assert.equal(await page.locator('#sw-next-settings').count(),1,version)
     assert.equal(await page.locator('.grip').count(),1,version)
   }
-  for(const id of ['ui-bar','story-caption','passages','ui-bar-toggle']){
-    await mount('0.5.13.9',undefined,host.version,shell.replace('id="'+id+'"','id="missing"'))
+  for(const version of ['0.5.13.9','0.5.14.8']){
+    for(const id of ['ui-bar','story-caption','passages','ui-bar-toggle']){
+      await mount(version,undefined,host.version,shell.replace('id="'+id+'"','id="missing"'))
+      await empty()
+    }
+    // The IDs can all exist even when a different product owns the caption.
+    await mount(version,undefined,host.version,shell.replace('id="ui-bar-body"','id="other"'))
     await empty()
   }
-  // The IDs can all exist even when a different product owns the caption.
-  await mount('0.5.13.9',undefined,host.version,shell.replace('id="ui-bar-body"','id="other"'))
-  await empty()
-  console.log('PASS 0.5.13.x: numeric patches, unsupported versions and missing or misplaced native anchors')
+  console.log('PASS 0.5.13.x and 0.5.14.x: numeric patches, unsupported versions and missing or misplaced native anchors')
+  for(const broken of ['absent','invalid','throws']){
+    await mount('0.5.14.8',[])
+    await page.evaluate(mode=>{
+      if(mode==='absent')return Reflect.deleteProperty(window,'modUtils')
+      Object.assign(window,{modUtils:{
+        getModListName:()=>mode==='invalid'?'SoftWetNext':['SoftWetNext'],
+        getMod:()=>{throw Error('unavailable')}
+      }})
+    },broken)
+    for(const content of ui.code)await page.addScriptTag({content})
+    await empty()
+    assert.equal(await page.locator('#sf-dependency').count(),1)
+  }
   await mount('0.5.13.8',['SoftWetNext','StoneFreeNext']);await empty()
   await mount('0.5.13.8',undefined,'1.0.0');await empty()
   await mount('0.5.13.8',undefined,host.version==='0.1.0'?'0.1.1':'0.1.0');await empty()

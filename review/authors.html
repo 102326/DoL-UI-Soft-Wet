@@ -60,7 +60,7 @@ footer button { color:#afd0ed; padding:0 14px }
         <button aria-pressed="false"><span>02</span>灯塔下</button>
       </nav>
     </div></div>
-    <p>试试「选择主界面」。重载后再写一张明信片，看看窗口颜色和阅读排版的变化。</p>
+    <p><!-- interface hint --></p>
   </div>
 </aside>
 <main id="story">
@@ -80,6 +80,10 @@ footer button { color:#afd0ed; padding:0 14px }
     .paper-entry {display:grid;gap:12px}
     .paper-entry textarea {box-sizing:border-box;font:inherit;color:inherit;background:#0002;border:1px solid #ffffff26;
       width:100%;resize:vertical;line-height:1.65;padding:14px;min-height:96px;border-radius:12px}
+    .paper-entry summary {cursor:pointer;color:var(--sf-accent)}
+    .paper-entry [data-lines] {max-height:6em;overflow:auto;overscroll-behavior:contain;margin:6px 0}
+    .paper-entry [data-lines] button {display:block;width:100%;text-align:left;background:none}
+    .paper-entry [aria-current] {color:var(--sf-accent);box-shadow:inset 3px 0 var(--sf-accent)}
     .paper-entry small {color:var(--sf-text);opacity:.75}
     .paper-entry button {justify-self:end;background:color-mix(in srgb,var(--sf-accent) 11%,transparent)}
     .paper-entry button:disabled {opacity:.45;cursor:default}
@@ -88,6 +92,15 @@ footer button { color:#afd0ed; padding:0 14px }
     <label for="lines">写给远方的人</label>
     <textarea id="lines" maxlength="140" rows="4"></textarea>
     <small>关窗保留草稿，重新载入后清空。</small>
+    <details><summary>找一句问候</summary>
+      <small>点一句，添到末尾。</small>
+      <div data-lines>
+        <button>海风捎来你的消息。</button><button>今晚有星星。</button>
+        <button>灯塔亮了。</button><button>下次一起看海吧。</button>
+        <button>愿你一路平安。</button><button>明天码头见。</button>
+      </div>
+      <button data-prev>上一句</button> <output></output> <button data-next>下一句</button>
+    </details>
     <button data-keep>写在背面</button>
   </div>
 </template>

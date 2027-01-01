@@ -37,22 +37,31 @@ function compatible(host:unknown):host is StoneFree {
       .every(key=>typeof Reflect.get(host,key)==='function')
 }
 
-export function connect(id:string, version:string):StoneFree|undefined {
+function verifiedHost(id:string, version:string):StoneFree|undefined {
   const win:LoaderWindow=window
   const loader=win.modUtils
   const host:unknown=Reflect.get(win,Symbol.for('stone-free.next.host'))
   if(loader && typeof loader.getModListName==='function' && typeof loader.getMod==='function' && compatible(host)){
     const list=loader.getModListName()
+    if(!Array.isArray(list) || !list.every(name=>typeof name==='string'))return
     const self=list.indexOf(id)
     const standalone=list.indexOf('StoneFreeNext')
     const bundled=list.indexOf('SoftWetNext')
     // A late standalone package cannot take ownership from an earlier bootstrap.
-    const ordered=standalone<0 ? bundled<=self :
+    const ordered=standalone<0 ? bundled>=0 && bundled<=self && bundled===list.lastIndexOf('SoftWetNext') :
       standalone<self && standalone===list.lastIndexOf('StoneFreeNext') &&
       (bundled<0 || standalone<bundled) && loader.getMod('StoneFreeNext')?.version===host.version
     if(ordered && self>=0 && self===list.lastIndexOf(id) && loader.getMod(id)?.version===version &&
        !list.includes('StoneFreeHost') && !list.includes('DoLGameUI'))return host
   }
+}
+
+export function connect(id:string, version:string):StoneFree|undefined {
+  // Only initial ownership needs the loader. A partial API cannot prove it.
+  try{
+    const host=verifiedHost(id,version)
+    if(host)return host
+  }catch{ /* A loader upgrade may leave the registry unreadable. */ }
   console.warn('[Stone Free] Inactive: check the matching Host and load order.',id)
   function notice(){
     const parent=document.querySelector('#ui-bar-body')

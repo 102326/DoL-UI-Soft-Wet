@@ -1,49 +1,46 @@
-# Soft & Wet Next 3.1.0
+# Soft & Wet Next 3.2.0
 
-[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetNext-3.1.0.mod.zip) · [枯木逢春兼容包 0.1.4](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip) · [安装与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v3.1.0/docs/TEST_UI.md) · [SHA-256](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SHA256SUMS.txt) · [全部附件](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v3.1.0) · [English](#english)
+[下载主包](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetNext-3.2.0.mod.zip) · [枯木逢春兼容包 0.1.6](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-DeadwoodReblooms-0.1.6.mod.zip) · [安装与回退](https://github.com/102326/DoL-UI-Soft-Wet/blob/v3.2.0/docs/TEST_UI.md) · [SHA-256](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SHA256SUMS.txt) · [全部附件](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v3.2.0) · [English](#english)
 
-**首次安装或从 3.0.0 正式版升级，只需主包。** 已安装的五个兼容包可继续使用。
+## 更新
 
-## 3.1 有哪些变化
-
-- **长文里可以来回跳。** 点「前往选项」查看下方选项，点「回到原段」接着读。换页后这次定位自动清除。
-- **日志和社交页可以查找。** 输入当前页可见的文字，按回车找下一处，Shift + 回车找上一处。点 × 或按 Esc 清除查找并回到原位置。折叠的内容需要先展开。
-- **买衣服前能核对同款。** 服装详情会提示身上和目标衣柜中能确认的同款，配色一致时另有提示。试穿不算拥有。没有提示时，仍可能有无法确认的衣物。
-- **侧栏和设置更简洁。** 只启用 Next 时默认收起「选择主界面」，可在「界面设置 → 版本与兼容」恢复。「快捷工具」里的「页面增强」「手势与停靠」可以展开，也能用设置搜索直达。
+- **战斗选项可以查找了。** 在「本轮安排」点「查找」，输入动作名或部位，按箭头在已展开的选项中定位。查找不会替你选动作或提交回合。窄屏下工具栏使用短标签，保留「定位已选」和原生提交入口。
+- **两条游戏线共用一份主包。** 支持原生侧栏和正文结构匹配的 DoL 0.5.13.x 与 0.5.14.x。枯木逢春 3.1.7 和 4.0.0 共用兼容包 0.1.6。
+- **能看出兼容包是否正在生效。** 「界面设置 → 版本与兼容」分开显示加载、当前页面命中和增强状态。还没进入对应界面时显示「尚未观察」。旧包没有回报时显示「未知」。复制摘要不含剧情和存档。
 
 ## 安装和升级
 
-1. 先导出存档并保留旧 ZIP。首次安装只导入 `SoftWetNext-3.1.0.mod.zip`，已内置天气与 Stone Free 0.1.12。停用旧版 DoLGameUI、StoneFreeHost 和独立 SoftWetWeather。
-2. 从 3.0.0 正式版升级，只换同名主包即可。五个兼容包均未变。使用更早版本的枯木逢春增强时，若兼容包低于 0.1.4，请一并更新至 0.1.4，保留枯木本体。
-3. 每个包只启用一份。重载后在「界面设置 → 版本与兼容」核对版本。需要回退时换回原先的主包及对应兼容包，再重载。
+1. 先导出存档并保留旧包。首次安装只导入 `SoftWetNext-3.2.0.mod.zip`，已内置 Stone Free 0.1.14 和天气。需要支持当前游戏的 ModLoader，ModHub 可选。
+2. 从 3.1 升级，替换同名主包。已安装独立 StoneFreeNext 的玩家请停用旧版，或将它更新到 0.1.14 并放在主包之前。只在其他工具需要时安装独立框架。
+3. 只更新你正在用的适配包，保留对应的目标 Mod。每个包只启用一份，重载后在「版本与兼容」核对。回退时恢复原游戏版本对应的主包、适配包和备份。
 
 从 1.0 升级时，原来内置的五项第三方界面增强已拆为独立包。保留原 Mod，按需安装对应的增强包。未安装增强包时沿用目标 Mod 自己的界面。没有公共前置包。
 
 | 已启用的目标 | 可选兼容包 |
 | --- | --- |
-| ModHub | [SoftWetCompat-ModHub-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-ModHub-0.1.4.mod.zip) |
-| MapleBirch | [SoftWetCompat-MapleBirch-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-MapleBirch-0.1.2.mod.zip) |
-| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.0.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-NPCAvatars-0.1.0.mod.zip) |
-| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-CheatExtended-0.1.1.mod.zip) |
-| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetCompat-DeadwoodReblooms-0.1.4.mod.zip) |
+| ModHub | [SoftWetCompat-ModHub-0.1.5.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-ModHub-0.1.5.mod.zip) |
+| MapleBirch | [SoftWetCompat-MapleBirch-0.1.3.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-MapleBirch-0.1.3.mod.zip) |
+| DOL-NPC-Avatars-Mod | [SoftWetCompat-NPCAvatars-0.1.1.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-NPCAvatars-0.1.1.mod.zip) |
+| Cheat Extended | [SoftWetCompat-CheatExtended-0.1.2.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-CheatExtended-0.1.2.mod.zip) |
+| Deadwood-Reblooms | [SoftWetCompat-DeadwoodReblooms-0.1.6.mod.zip](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetCompat-DeadwoodReblooms-0.1.6.mod.zip) |
 
 ## 必要注意事项
 
-本版支持结构匹配的 DoL 0.5.13.x，**不支持 0.5.14.x**。实测基线为中文 Thalia 0.5.13.8（ModLoader 2.102.0）。覆盖 Windows 和 Android 平板，未在手机真机或纯净原版上验证本版。
+实测中文 Thalia 0.5.13.8 和英文 0.5.14.8，均使用 ModLoader 2.102.0。新版在 Windows 和 Android 平板隔离 WebView 中验证，未验证独立新版 APK 的系统返回、手机真机或跨版本存档互通。新版衣柜保留原生分组列表，部分旧版卡片增强不会启用。
 
-部分汉化组合在读档后打开社交页可能报错，请保留适配当前游戏版本的汉化修复。主包和兼容包均不包含游戏、目标 Mod 或汉化补丁。
+部分汉化组合在读档后打开社交页可能报错，请保留适配当前游戏版本的汉化修复。发行包不含游戏、目标 Mod 或汉化补丁。
 
-[3.1.0 发布说明](docs/RELEASE-3.1.md) · [上一版 3.0.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v3.0.0)
+[3.2.0 发布说明](docs/RELEASE-3.2.md) · [上一版 3.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/tag/v3.1.0)
 
 ## English
 
-[Download Soft & Wet Next 3.1.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/SoftWetNext-3.1.0.mod.zip). Jump to the choices in a long passage and return to your reading position, search visible text in Journal and Social, and check for matching clothes and colours before buying. The sidebar and shortcut settings now show fewer controls by default.
+[Download Soft & Wet Next 3.2.0](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/SoftWetNext-3.2.0.mod.zip). Search visible combat options without changing your selection. Open 版本与兼容 in settings to check whether an adapter is active on the current page.
 
-Back up your saves and keep your old ZIP. From 3.0.0, replace only the main ZIP and reload. All five adapters are unchanged. Weather and Stone Free 0.1.12 are included. Tested on Chinese Thalia 0.5.13.8 on Windows and an Android tablet. DoL 0.5.14.x is not supported. [Setup and rollback](https://github.com/102326/DoL-UI-Soft-Wet/blob/v3.1.0/docs/TEST_UI.md#quick-start).
+Back up your saves and keep the old ZIPs. Replace the main package and update the adapters you use. Stone Free 0.1.14 is included. Disable an older standalone Host or update it and load it first. Tested with Loader 2.102.0 on 0.5.13.8 and 0.5.14.8. The newer Android test used an isolated WebView. Native Back in a standalone 0.5.14.x APK and cross-version saves remain unverified.
 
 ## 扩展开发
 
-如只开发工具或另一套界面，可使用[独立 Stone Free 0.1.12](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.1.0/StoneFreeNext-0.1.12.mod.zip)。已安装主包时通常无需重复安装。参见[作者指南](docs/AUTHORS.md)、[扩展组合](docs/TEST_PAIR.md)、[一页兼容契约](docs/COMPAT-CONTRACT.md)和[验证范围](docs/RELEASE-3.1.md)。
+如只开发工具或另一套界面，可使用[独立 Stone Free 0.1.14](https://github.com/102326/DoL-UI-Soft-Wet/releases/download/v3.2.0/StoneFreeNext-0.1.14.mod.zip)。已安装主包时通常无需重复安装。参见[作者指南](docs/AUTHORS.md)、[扩展组合](docs/TEST_PAIR.md)、[一页兼容契约](docs/COMPAT-CONTRACT.md)和[验证范围](docs/RELEASE-3.2.md)。
 
 ## 离线工作台
 

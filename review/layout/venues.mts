@@ -87,9 +87,9 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       if(Time.days===0)Time.pass(((24+9-Time.hour)*60-Time.minute)*60)
       const v=State.variables
       v.money=220000;v.id=1
-      // The same one-visit flag set by returning to the hall. Otherwise
-      // a random encounter can replace every destination, including the library.
-      if(name==='Hallways')v.eventskip=1
+      // Both return links set this one-visit flag. A random encounter can
+      // replace the library links or the entire lake storage menu.
+      if(name==='Hallways'||name==='Lake Shore')v.eventskip=1
       if(name==='Forest'){
         // First visit, before the shopkeeper has been introduced.
         v.eventskip=1;v.gwylanSeen=[];v.enteringForestShop=0

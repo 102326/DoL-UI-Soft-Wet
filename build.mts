@@ -5,14 +5,14 @@ import { relative, isAbsolute, resolve } from 'node:path'
 
 const framework='StoneFreeNext'
 const product='SoftWetNext'
-const hostVersion='0.1.12'
-const uiVersion='3.1.0'
+const hostVersion='0.1.14'
+const uiVersion='3.2.0'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
   const modules = new Set<string>()
   const bundle = await build({
-    root, configFile: false, publicDir: false, envFile: false,
+    root, configFile: false, publicDir: false, envDir: false,
     plugins: [{
       name: 'independent-ui',
       generateBundle() {
@@ -20,7 +20,7 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
           if (id.startsWith('\0')) continue
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
           const uiModule = side === 'ui' && /^node_modules\/(lit|lit-html|lit-element|@lit\/reactive-element)\//.test(file)
-          const sdk = (side === 'ui' || side === 'examples') && file==='sdk/connect.ts'
+          const sdk = (side === 'ui' || side === 'examples') && (file==='sdk/connect.ts'||file==='sdk/results.ts')
           const weather = side==='ui' && /^weather\/(?:conditions\.ts|preferences\.ts|effect\.ts|ribbons\.css|flow\.frag)$/.test(file)
           if (isAbsolute(file) || (!file.startsWith(side+'/') && !uiModule && !sdk && !weather))
             this.error('Unexpected dependency in '+side+': '+file)
@@ -29,7 +29,9 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
       }
     }],
     define: { __NEXT_BUILD__:JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
-    build: { write: false, target: 'es2022', lib: {entry: resolve(root, side, entry), name, formats: ['iife']} }
+    // Keep the previous CSS minifier. Lowering the inline styles with Vite 8's
+    // default settings more than doubles the uncompressed game script.
+    build: { write: false, cssMinify: 'esbuild', target: 'es2022', lib: {entry: resolve(root, side, entry), name, formats: ['iife']} }
   })
   if (!Array.isArray(bundle) || bundle.length !== 1) throw Error('Expected a library build')
   const {output}=bundle[0]!
@@ -112,15 +114,28 @@ if (!desk && !process.argv.includes('--mods')) {
   if(examples){
     // The offline page shares the compiled framework and interfaces. Its
     // TypeScript panel needs no game or simulation of SugarCube macros.
-    const version='0.0.1'
+    const version='0.0.2'
     const {code}=await compile('examples','postcard.ts','PostcardDemo',version)
     local.set('SFPostcard',{version,code})
   }
   if(examples || desk) {
     // Execute the two scripts in the UI ZIP, without inventing a standalone Mod.
+    const coast=await source('review/coast.svg')
+    const entries=await source('review/signals.html')
+    const scriptTag=(id:string,code:string)=>'<script data-entry="'+id+'">'+code.replaceAll('</script','<\\/script')+'</script>'
+    if(examples){
+      const only=[framework,'SFPostcard']
+      const versions=Object.fromEntries(only.map(id=>[id,local.get(id)!.version]))
+      const page=(await source('review/authors.html'))
+        .replace('<!-- interface hint -->','打开明信片，展开「找一句问候」。试试定位、关窗与重新打开。<button id="withdraw-postcard">撤回明信片</button>')
+        .replace('<!-- offline anchors -->',()=>entries.replace('/* versions */',()=>JSON.stringify(versions)))
+        .replace('<!-- panorama -->',()=>coast)
+        .replace('<!-- bundles -->',()=>only.map(id=>scriptTag(id,local.get(id)!.code)).join('\n'))
+      await writeFile(resolve(out,'authors-standalone.html'),page)
+    }
     const versions=Object.fromEntries([...local].filter(([id])=>id!==framework).map(([id,m])=>[id,m.version]))
-    const scripts=[...local].map(([id,m])=>'<script data-entry="'+id+'">'+m.code.replaceAll('</script','<\\/script')+'</script>')
-    const signals=(await source('review/signals.html')).replace('/* versions */',()=>JSON.stringify(versions))
+    const scripts=[...local].map(([id,m])=>scriptTag(id,m.code))
+    const signals=entries.replace('/* versions */',()=>JSON.stringify(versions))
     let html=await source(desk?'review/layout/index.html':'review/authors.html')
     if(desk) {
       const {code}=await compile('review/layout','entry.ts','CoastalDesk')
@@ -130,8 +145,8 @@ if (!desk && !process.argv.includes('--mods')) {
         .replace('/* desk */',()=>css)
         .replace('<!-- scene -->',()=>'<script>'+code.replaceAll('</script','<\\/script')+'</script>')
     }
-    const coast=await source('review/coast.svg')
-    html=html.replace('<!-- offline anchors -->',()=>signals)
+    html=html.replace('<!-- interface hint -->','试试「选择主界面」。重载后再写一张明信片，看看窗口颜色和阅读排版的变化。')
+      .replace('<!-- offline anchors -->',()=>signals)
       .replace('<!-- panorama -->',()=>coast)
       .replace('<!-- bundles -->',()=>scripts.join('\n'))
     await writeFile(resolve(out,desk?'desk.html':'authors.html'),html)

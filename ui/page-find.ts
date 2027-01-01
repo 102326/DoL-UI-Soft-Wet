@@ -1,4 +1,5 @@
 import {html,nothing,render} from 'lit'
+import {centerResult,resultIndex} from '../sdk/results'
 import {watchKeyboard} from './keyboard-band'
 import css from './page-find.css?inline'
 
@@ -58,17 +59,15 @@ export function pageFind(){
       highlight=new Highlight(target)
       CSS.highlights.set(name,highlight)
     }
-    const bounds=area.getBoundingClientRect()
-    const height=Math.min(bounds.bottom,bottom)-bounds.top
-    if(height>0)area.scrollTop+=rect.top-bounds.top-Math.max(0,(height-rect.height)/2)
+    centerResult(target,{scroller:area,bottom})
   }
   function refresh(step=0){
     if(!active || !area || composing || !live())return
     const value=field().value.trim()
     const previous=hits[at]
     hits=matches(area,value)
-    const same=hits.findIndex(r=>r.startContainer===previous?.startContainer && r.startOffset===previous.startOffset)
-    at=value===query && hits.length?((same<0?0:same)+hits.length+step)%hits.length:0
+    at=resultIndex(hits,value===query?previous:undefined,value===query?step:0,
+      (a,b)=>a.startContainer===b.startContainer && a.startOffset===b.startOffset)
     query=value
     paint()
     if(!value)area.scrollTop=top

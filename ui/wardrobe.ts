@@ -17,7 +17,19 @@ function anchors(page:HTMLElement){
     const node=nodes[0]
     if(nodes.length===1 && node && !node.matches('[data-sf-owner],[data-sw-owner]'))return node
   }
-  const worn=single('clotheson'), parts=single('wardrobeLinks')
+  const worn=single('clotheson')
+  const links=body.querySelectorAll<HTMLElement>('#wardrobeLinks')
+  if(links.length!==1)return
+  const tabs=links[0]!
+  // 0.5.14 groups native category icons under a heading. Keep the block
+  // together and leave its selection, labels and redraws to the game.
+  const block=tabs.parentElement
+  const grouped=block?.parentElement===body && block.matches('div.wardrobeTabsBlock') &&
+    block.childElementCount===2 && block.firstElementChild?.id==='wardrobeHeading' &&
+    !block.matches('[data-sw-owner],[data-sf-owner]') &&
+    !block.querySelector('[data-sw-owner],[data-sf-owner]') &&
+    tabs.querySelector(':scope > .shop-category-tabs > .category-group > .category-tab.div-link[id^="dynamic-"]')
+  const parts=grouped?block:single('wardrobeLinks')
   const list=single('wardrobeList'), outfits=single('listoutfits')
   if(worn && parts && list && outfits)return {body,worn,parts,list,outfits}
 }
@@ -195,7 +207,7 @@ function bind(host:StoneFree,region:Region,area:CharacterArea,page:HTMLElement,v
       page.id==='passage-wardrobe' && body.hasAttribute('data-swn-wardrobe') && sameAnchors(view,anchors(page)))
     const close=outfitView(host,view.outfits,tools)
     const actions=wardrobeActions(body,view.outfits)
-    shelf=wardrobeShelf(view,tools)
+    if(view.parts.id==='wardrobeLinks')shelf=wardrobeShelf(view,tools)
     mode.textContent='切换原版'
     mode.dataset.swnOriginal=''
     release=()=>{
@@ -252,6 +264,9 @@ export function wardrobe(host:StoneFree,region:Region){
     for(const child of page.children)observer.observe(child,{attributes:true,attributeFilter:attributes,childList:child===body})
     if(body && body!==page){
       for(const child of body.children)observer.observe(child,{attributes:true,attributeFilter:attributes})
+    }
+    if(body)for(const block of body.querySelectorAll(':scope > .wardrobeTabsBlock')){
+      observer.observe(block,{childList:true,subtree:true,attributes:true,attributeFilter:[...attributes,'class']})
     }
   }
   function leave(){

@@ -31,7 +31,8 @@ export async function checkLiveFeedback(p:Page,adapters:string[]){
   for(const s of [version,'0.5.13.8','2.102.0',host,'当前未进入'])assert.ok(text.includes(s),s+' '+text)
   const listed=await info.locator('li').allTextContents()
   const expected=await p.evaluate(ids=>ids.map(id=>id.split('-')[1]+' '+Reflect.get(window,'modUtils').getMod(id).version),adapters)
-  assert.deepEqual(listed,expected)
+  assert.deepEqual(listed.map(line=>line.split('  ')[0]),expected)
+  for(const line of listed)assert.match(line,/已加载/)
   if(!adapters.length)assert.match(text,/未发现已加载/)
   await close()
   console.log('PASS local report: game, loader, host, UI and '+listed.length+' loaded adapter versions')
@@ -75,7 +76,18 @@ export async function checkFeedback(p:Page,url:string){
     assert.ok(await info.isVisible())
     assert.deepEqual(await audit.evaluate(a=>a.read()),{calls:['SoftWetCompat-Sample','SoftWetCompat-Invalid'],writes:[]})
     assert.doesNotMatch(await info.innerText(),/PrivateToken|Bad|Twice|Invalid/)
-    assert.deepEqual(await info.locator('li').allTextContents(),['Sample 1.3.5'])
+    const row=info.locator('li')
+    assert.match(await row.innerText(),/Sample 1.3.5 +已加载 · 页面与效果未知/)
+    await p.evaluate(()=>{
+      const session={[Symbol.for('soft-wet.compat.inspect.v1')]:()=>document.body.dataset.passage}
+      Reflect.set(window,Symbol.for('soft-wet.compat.SoftWetCompat-Sample'),session)
+    })
+    for(const [code,label] of [['detached','未挂载'],['active','增强已生效'],['yielded','已让位'],
+      ['shape','结构不匹配'],['conflict','发生冲突'],['PrivateToken','效果未知'],['waiting','尚未观察']] as const){
+      await p.evaluate(code=>{document.body.dataset.passage=code},code)
+      await row.filter({hasText:label}).waitFor()
+      assert.doesNotMatch(await row.innerText(),/PrivateToken/)
+    }
     assert.equal(await info.locator('.layout dd.current').count(),1)
     assert.ok(await info.evaluate(el=>{
       const ink=(selector:string)=>getComputedStyle(el.querySelector(selector)!).color
@@ -83,7 +95,7 @@ export async function checkFeedback(p:Page,url:string){
     }))
     const preview=await info.locator('dl div, h3:last-of-type, li, .report-note').evaluateAll(els=>els.map(el=>
       el.matches('div')?[...el.children].map(child=>child.textContent).join('  '):
-      el.matches('h3')?'可选适配（仅确认加载）':el.textContent).join('\n'))
+      el.matches('h3')?'可选适配':el.textContent).join('\n'))
     await copy.click()
     assert.deepEqual((await audit.evaluate(a=>a.read())).writes,[preview])
     assert.match(preview,/商店  正在使用/)

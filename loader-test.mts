@@ -117,7 +117,10 @@ const stable22=['2.2.0','9a4d245afbb7068fcd75c3a048ef8170e501b37f5cfec3cb67a228d
 const stable30=['3.0.0','06eb474f0e1dda7f74a20909fe42c35c73879d8d054dd47af6cfe39f0463bb45',
   '5ee21c69d87a7ce0d5d6a4975982f212f250c2c49314754879e7386503f830a9'] as const
 const host30='2f9053301dc2249a0d86570fc1509fd2d93b28cb374f90a2e35e02881dc4efa5'
-const paired=[stable20,stable21,stable22,stable30] as const
+const stable31=['3.1.0','5f8c9ec8a17213a332f497e06c27ff7096f3efe0e7ea2b5e996036317608840a',
+  '9453112e169c7a93b3fbf0530c9697e7ad37fa967f10185c67b6fddac7a0d29d'] as const
+const host31='1b80d7f951142b90af7582abf5b460430256d08327d2fa0be5806a203f76303e'
+const paired=[stable20,stable21,stable22,stable30,stable31] as const
 const names=[ui]
 const files=new Map<string,string>()
 function packages(dir:string,ids:string[]){
@@ -285,10 +288,11 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   }
   const provider=ids.includes(framework)||ids.includes(ui)
   const noHost=owned.some(name=>!compat.includes(name)) && !provider
-  // The pinned 3.0.0 embeds 0.1.11; earlier upgrade fixtures embed 0.1.7. The first provider to
+  // Each release pins its embedded Host. The first provider to
   // load owns the Host, independently of the selected interface.
   const firstProvider=ids.find(id=>id===framework||id===ui)
-  const hostVersion=firstProvider===ui?(product===expected[1]?embeddedVersion:product.zip===stable30[1]?'0.1.11':'0.1.7'):expected[0]!.version
+  const hostVersion=firstProvider===ui?(product===expected[1]?embeddedVersion:
+    product.zip===stable31[1]?'0.1.12':product.zip===stable30[1]?'0.1.11':'0.1.7'):expected[0]!.version
   assert.equal(result.host,firstProvider?hostVersion:undefined)
   const lateProvider=scenario==='host-order' && firstProvider===ui && ids.includes(framework)
   assert.equal(inactive-previousWarnings,Number(noHost || lateProvider))
@@ -739,7 +743,7 @@ async function upgrade(){
   assert.ok(saved,'Unknown baseline ZIP')
   const separateAdapters=paired.some(s=>s===saved)
   const old={name:ui,version:saved[0],zip:digest,scripts:[
-    {file:'soft-wet-next.host.js',sha256:saved===stable30?host30:separateAdapters||saved[0]==='1.0.0'?
+    {file:'soft-wet-next.host.js',sha256:saved===stable31?host31:saved===stable30?host30:separateAdapters||saved[0]==='1.0.0'?
       'de48deed83573de763d29471cacd59c69bb604a8ee60296af49688797aed5402':'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
@@ -776,7 +780,7 @@ async function upgrade(){
       assert.deepEqual(await inventory(),order)
     }
     await start(order,true,ui,'#passage-start',next)
-    if(saved===stable30){
+    if(saved===stable30 || saved===stable31){
       assert.deepEqual(await p.evaluate(async()=>[
         Reflect.get(window,'SugarCube').Save.slots.count(),(await Reflect.get(window,'idb').getSaveDetails()).length,
         document.querySelectorAll('dialog[open],[data-swn-shade],#passages[inert]').length
@@ -1220,6 +1224,7 @@ try{
     const initial=hubAfterUI?[ui,hub,...compat]:[hub,ui,...compat]
     await install(initial)
     await start(initial)
+    await checkLiveFeedback(p,compat)
     await checkModHub(p)
     await checkMapleBirch(p)
     check('MapleBirch native controls after closing ModHub')

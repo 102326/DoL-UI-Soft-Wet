@@ -33,7 +33,9 @@ const triggers=[buttons,startSave,startFeats].join(',')
 // Leave the other close-button preference and custom titles to their owner.
 function tabbed(shell:HTMLElement,panel:HTMLElement,close:Element){
   const parent=shell.parentElement
-  const page=parent?.matches('div[id^="passage-"]')?parent.parentElement:parent
+  // The English game mounts directly in #passage-bedroom.passage.
+  // Thalia can insert a separate #passage-content wrapper.
+  const page=parent?.matches('div[id^="passage-"]:not(.passage)')?parent.parentElement:parent
   if(!page?.matches('#passages > .passage:not(.passage-out)') || !shell.matches('div.customOverlayContainer') ||
      !panel.matches('div.customOverlay') ||
      !panel.querySelector(':scope > div#customOverlayTitle:first-child + div#customOverlayContent:last-child'))return false

@@ -1,7 +1,7 @@
 // Only this adapter knows the game's anchors and passage lifecycle.
 // Patch numbers alone do not establish compatibility. Check the live anchors below.
 export function supportsGameVersion(version:unknown) {
-  return typeof version==='string' && /^0\.5\.13(?:\.\d+)*$/.test(version)
+  return typeof version==='string' && /^0\.5\.(?:13|14)(?:\.\d+)*$/.test(version)
 }
 
 export interface GameWindow extends Window {

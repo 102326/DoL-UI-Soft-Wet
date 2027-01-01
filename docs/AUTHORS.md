@@ -28,6 +28,28 @@ connect('SFTravelNotes',__NEXT_BUILD__)?.registerPanel({
 3. 面板 `id` 是自己的唯一入口 ID。`widget` 只填已注册的宏名。点击后由游戏的 Wikifier 执行，节点留在原文档里，通过插槽显示在弹窗中，原生 `<<replace>>` 可按 ID 找到目标。
 4. 换页时窗口和内容释放，按钮重新定位。只有明确打开才执行宏。标题栏换色、视口变化和退场中重开都不需要重放宏。挂载时不要提前执行有业务副作用的代码。
 
+## 给已有列表加结果定位
+
+运行 `npm run build:examples` 后，打开 `dist/authors-standalone.html`。这里只加载独立 StoneFreeNext 和 [SFPostcard](../examples/postcard.ts)，无 SoftWetNext 或 Lit。点「写一张明信片 → 找一句问候」。点「上一句」循环到末尾时，只有句子列表滚动，焦点留在按钮。点句子才会追加到草稿。关窗后点「撤回明信片」，切换地点，工具不会再次出现。
+
+将 [results.ts](../sdk/results.ts) 随工具编译，无需增加运行时依赖。它和连接助手可分开使用。下面的 `list` 是工具自己的滚动容器。
+
+```ts
+import {centerResult, resultIndex} from '../sdk/results'
+
+let current: Element | undefined
+function move(list: HTMLElement, step: number) {
+  const rows = [...list.querySelectorAll('button:not(:disabled)')]
+  const index = resultIndex(rows, current, step)
+  current = rows[index]
+  if (current) centerResult(current, {scroller: list})
+}
+```
+
+- 初次渲染或刷新传 0，上下条传 −1 或 1。空列表返回 −1。默认按对象身份找上次结果，重新生成数据时可传第四个参数 `(a, b) => a.id === b.id`。更换查询先清空 current。
+- `centerResult` 接受本页的 Element 或文本 Range。省略 scroller 时滚动窗口。可传视口坐标 top 和 bottom 避开工具栏、键盘。目标已移除、越出容器或没有可用空间时返回 false。返回 true 仅表示已请求定位。入口识别、过滤、标色与业务操作由调用方负责。
+- 在 registerPanel 的 render 中用 signal 绑定监听，关闭即释放。复用面板的 `--sf-accent`、`--sf-text`、`--sf-surface`。Host 处理关闭回焦，永久撤回调用面板句柄的 dispose()。定位函数不保存节点或注册监听。
+
 ## 用原生 TypeScript 写面板
 
 `render` 和 `widget` 二选一。框架负责模态窗口、回焦、窄屏抽屉、动效和移除入口。草稿及实际操作由作者管理。以下片段沿用上面的 `connect`。

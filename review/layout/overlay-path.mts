@@ -340,6 +340,29 @@ export async function checkModHub(p:Page,visit:'first'|'reloaded'='first'){
     }
     await entry.click()
     await shell.locator('#modHubManagerControls').waitFor()
+    if(width===390 && visit==='first'){
+      const states=await shell.evaluate(async panel=>{
+        const root=document.getElementById('passages')!
+        const id='SoftWetCompat-ModHub'
+        const version=Reflect.get(window,'modUtils').getMod(id).version
+        const inspect=Reflect.get(window,Symbol.for('soft-wet.compat.'+id))[Symbol.for('soft-wet.compat.inspect.v1')]
+        const sample=async()=>{
+          await new Promise<void>(done=>requestAnimationFrame(()=>done()))
+          return [inspect(version,root),root.hasAttribute('data-swc-hub')]
+        }
+        const results=[await sample()]
+        const prior=panel.getAttribute('data-sf-owner')
+        if(prior!==null)throw Error('unexpected panel owner')
+        try{
+          panel.setAttribute('data-sf-owner','fixture')
+          results.push(await sample())
+        }finally{panel.removeAttribute('data-sf-owner')}
+        results.push(await sample())
+        return results
+      })
+      assert.deepEqual(states,[['active',true],['yielded',false],['active',true]])
+      console.log('PASS live adapter: active, peer ownership withdrawal, restored')
+    }
     await p.setViewportSize({width,height:700})
     await shell.locator('#modHubModManageContainer .modhub-list').waitFor()
     const tabs=shell.locator('#overlayTabs')

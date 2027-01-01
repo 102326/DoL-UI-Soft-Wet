@@ -1,6 +1,7 @@
 import {passageBody} from './reading'
 import {resizeOnFrame} from './resize'
 import {additionalChoice,choiceText,clean,listField,type RoundField} from './round-controls'
+import {makeRoundFind} from './round-find'
 
 // The planner reads the native controls on this turn. An unfamiliar group
 // or an embedded widget stays fully open, including during focus editing.
@@ -110,6 +111,14 @@ function button(title:string){
   el.textContent=title
   return el
 }
+function toolLabel(el:HTMLButtonElement,title:string,short:string){
+  if(el.getAttribute('aria-label')===title)return
+  el.setAttribute('aria-label',title)
+  const full=document.createElement('span'),brief=document.createElement('span')
+  full.textContent=title
+  brief.textContent=short
+  el.replaceChildren(full,brief)
+}
 export function roundText(el:Element,value:string){
   // Updating the existing label keeps both node identity and layout
   // ownership intact. Replacing text children also invalidates :has().
@@ -150,7 +159,26 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
   const edit=button('聚焦编辑')
   const raw=button('原始布局')
   const send=button('提交本轮')
-  tools.append(edit,raw,send)
+  toolLabel(raw,'原始布局','原版')
+  toolLabel(send,'提交本轮','提交')
+  const find=makeRoundFind()
+  const search=button('查找')
+  tools.append(edit,raw)
+  if(find){
+    tools.append(search)
+    find.read=()=>valid()?active?.groups:undefined
+    find.closeFind=()=>{
+      if(!find.isConnected)return
+      find.remove()
+      search.focus({preventScroll:true})
+      find.restore()
+    }
+    search.onclick=()=>{
+      if(!valid() || !allowed(search))return refresh()
+      find.open(panel)
+    }
+  }
+  tools.append(send)
   panel.append(strip,tools)
   let active:Round|undefined
   let focus=false,part='leftaction'
@@ -173,11 +201,14 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
     for(const el of page.querySelectorAll('[data-swn-turns]'))if(el!==view?.set)el.removeAttribute('data-swn-turns')
     for(const el of page.querySelectorAll('[data-swn-round-plan]'))if(el!==panel)el.remove()
     for(const el of page.querySelectorAll('[data-swn-round-jump]'))if(el!==jump)el.remove()
+    // A replacement list may have copied the highlighted label.
+    for(const el of page.querySelectorAll('[data-swn-round-hit]'))el.removeAttribute('data-swn-round-hit')
     if(!active)return
     if(active.set!==view?.set)delete active.set.dataset.swnTurns
     for(const g of active.groups)if(!groups.has(g.node))delete g.node.dataset.swnActions
   }
   function clear(){
+    find?.remove()
     reconcile()
     active=undefined
     size.disconnect()
@@ -232,7 +263,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
       attr(item,'aria-current',String(here))
       attr(item,'title',[g.title,g.label,warning].filter(Boolean).join(' · '))
     }
-    roundText(edit,focus?'全部展开':'聚焦编辑')
+    toolLabel(edit,focus?'全部展开':'聚焦编辑',focus?'展开':'聚焦')
     attr(edit,'aria-pressed',String(focus))
     const ordered=active.groups.map(g=>buttons.get(g.node.id)!)
     if(strip.children.length!==ordered.length || ordered.some((el,i)=>strip.children[i]!==el))strip.replaceChildren(...ordered)
@@ -269,10 +300,12 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
       return
     }
     if(view.next!==active?.next)clear()
+    if(find?.isConnected && active && !matches(active,view))find.remove()
     reconcile(view)
     for(const g of view.groups)if(!baseline.has(g.node.id))baseline.set(g.node.id,g.key)
     active=view
     display()
+    if(find?.isConnected)find.refresh()
   }
   jump.onclick=()=>{
     // In particular, the first tutorial has a full screen of guidance.
@@ -311,6 +344,7 @@ export function roundPlan(page:HTMLElement,verify:()=>HTMLAnchorElement|undefine
   }
   return {sync,change,clear,dispose(){
     clear()
-    jump.onclick=strip.onclick=edit.onclick=raw.onclick=send.onclick=null
+    jump.onclick=strip.onclick=edit.onclick=raw.onclick=search.onclick=send.onclick=null
+    if(find)find.read=find.closeFind=undefined
   }}
 }

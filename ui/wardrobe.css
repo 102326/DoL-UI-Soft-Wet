@@ -70,8 +70,15 @@
   /* Thalia inserts actions and the outfit picker between the worn summary
      and the parts. Keep the fitting rows together without moving controls
      out of their native parents. Do not backfill gaps with later content. */
-  & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,#wardrobeList) {order:1}
-  &[data-swn-wardrobe=wide] > #wardrobeLinks {order:2}
+  & > :is([data-swn-fitting],#clotheson,#wardrobeLinks,.wardrobeTabsBlock:has(> #wardrobeLinks),#wardrobeList) {order:1}
+  &[data-swn-wardrobe=wide] > :is(#wardrobeLinks,.wardrobeTabsBlock:has(> #wardrobeLinks)) {order:2}
+  & > .wardrobeTabsBlock:has(> #wardrobeLinks) {
+    grid-column:1;width:100%;box-sizing:border-box;
+    & > #wardrobeLinks > .shop-category-tabs > .category-group {
+      flex-wrap:wrap;max-width:100%;margin-inline:0;
+      & > .category-tab.div-link {min-width:44px;min-height:44px;box-sizing:border-box}
+    }
+  }
   & > #wardrobeList ~ * {order:3}
   & > [data-swn-fitting] {display:none}
   & > #clotheson {
@@ -131,7 +138,7 @@
 #passages[data-sw-next] :is(#passage-wardrobe,#passage-wardrobe > div)[data-swn-wardrobe=compact] {
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:8px 12px;
   & > #clotheson {grid-column:1/-1;padding:7px 10px;max-height:calc(2lh + 16px)}
-  & > #wardrobeLinks {grid-column:1/-1}
+  & > :is(#wardrobeLinks,.wardrobeTabsBlock:has(> #wardrobeLinks)) {grid-column:1/-1}
   & > #wardrobeList {grid-column:1/-1;grid-row:auto;max-height:clamp(160px,40dvh,420px)}
 }
 
@@ -141,7 +148,7 @@ body:has(> #ui-bar[data-swn-fitting]:is([data-swn-overview=sheet],[data-swn-over
     anchor-name:--swn-outfit;min-height:144px;
     border-radius:18px;background:radial-gradient(ellipse closest-side,var(--swn-current),transparent)
   }
-  &:not([data-swn-part-bar]) > :is(#clotheson,#wardrobeLinks) {grid-column:2}
+  &:not([data-swn-part-bar]) > :is(#clotheson,#wardrobeLinks,.wardrobeTabsBlock:has(> #wardrobeLinks)) {grid-column:2}
   &[data-swn-wardrobe=wide]:not([data-swn-part-bar]) {
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);
     &:has(> [data-swn-wardrobe-tools] > [data-swn-more]) > [data-swn-fitting] {

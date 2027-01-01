@@ -33,7 +33,7 @@ export function mountSheet(panel:HTMLDialogElement,props:Options){
   let page:keyof typeof sections='reading',part:string=''
   let nameInput=draft.fontName
   let editingFont=false,picking=false,saving=false,fontError=false,error=false,scene=0
-  let searching=false,info:Report|undefined,stopFind:(()=>void)|undefined
+  let searching=false,info:Report|undefined,stopOverlay:(()=>void)|undefined
   let previous=0,unmark:(()=>void)|undefined
   let light:ReturnType<DressSheet>|undefined
   const phone=matchMedia('(max-width:760px)')
@@ -95,7 +95,7 @@ export function mountSheet(panel:HTMLDialogElement,props:Options){
     previous=body.value?.scrollTop??0
     info=report()
     draw()
-    mountFeedback(feedback.value!,info,back)
+    stopOverlay=mountFeedback(feedback.value!,info,report,back)
     sheet.value?.querySelector<HTMLButtonElement>('.report-head button')?.focus({preventScroll:true})
   }
   function find(){
@@ -104,7 +104,7 @@ export function mountSheet(panel:HTMLDialogElement,props:Options){
     searching=true
     draw()
     const index=settingIndex(!!fonts,!weather?'absent':weather.legacy?'legacy':'available',draft,canCue)
-    stopFind=mountFind(findRoot.value!,index,locate,back)
+    stopOverlay=mountFind(findRoot.value!,index,locate,back)
   }
   function shortcut(e:KeyboardEvent){
     if(e.key!=='/' || e.isComposing || e.altKey || e.metaKey || e.ctrlKey || e.repeat ||
@@ -113,8 +113,8 @@ export function mountSheet(panel:HTMLDialogElement,props:Options){
     find()
   }
   function clearOverlay(){
-    stopFind?.()
-    stopFind=undefined
+    stopOverlay?.()
+    stopOverlay=undefined
     if(feedback.value)render(nothing,feedback.value)
     searching=false
     info=undefined

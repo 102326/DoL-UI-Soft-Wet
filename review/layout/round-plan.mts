@@ -5,6 +5,40 @@ import {checkTone} from './tone.mts'
 import {wholeTabs,fitText} from './phone-fit.mts'
 
 const plan='[data-swn-round-plan]'
+// Exercise the same real controls on both lines without recording their text.
+export async function checkRoundFind(p:Page){
+  const bar=p.locator(plan)
+  const entry=bar.getByRole('button',{name:'查找',exact:true})
+  const find=bar.locator('swn-round-find')
+  const field=find.getByRole('searchbox')
+  const before=()=>p.locator('#listContainer input:checked').evaluateAll(nodes=>nodes.map(n=>n.id))
+  const initial=await before()
+  const sample=p.locator('[data-swn-actions=shown] > label:visible > span:visible').last()
+  const query=(await sample.innerText()).trim().slice(0,12)
+  assert.ok(query)
+  await entry.tap()
+  await field.waitFor()
+  assert.ok(await field.evaluate(n=>n.matches(':focus')))
+  await field.fill(query)
+  const mark=p.locator('[data-swn-round-hit]')
+  await mark.waitFor()
+  await settle(p)
+  const metrics=await mark.evaluate(n=>{
+    const rect=n.getBoundingClientRect()
+    const panel=document.querySelector('[data-swn-round-plan]')!
+    const end=document.querySelector('#next')!
+    const floor=getComputedStyle(end).position==='fixed'?end.getBoundingClientRect().top:innerHeight
+    return {top:rect.top,bottom:rect.bottom,bar:panel.getBoundingClientRect().bottom,floor,
+      overflow:panel.scrollWidth-panel.clientWidth}
+  })
+  assert.ok(metrics.overflow<=1 && metrics.top>=metrics.bar-1 && metrics.bottom<=metrics.floor+1,JSON.stringify(metrics))
+  await field.press('Enter')
+  await field.fill('')
+  assert.equal(await mark.count(),0)
+  await find.getByRole('button',{name:'关闭查找并返回'}).tap()
+  assert.ok(await entry.evaluate(n=>n.matches(':focus')))
+  assert.deepEqual(await before(),initial)
+}
 export async function checkRoundPlan(p:Page,report:(s:string)=>void){
   await p.evaluate(()=>Reflect.get(window,'SugarCube').Engine.play('Possessed Fight Test'))
   const page=p.locator('#passages > .passage:not(.passage-out)')
@@ -24,7 +58,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
   assert.doesNotMatch(await page.locator('[data-swn-round-summary] span').innerText(),/\|\s*$/)
   assert.equal(await changed.count(),0)
   assert.ok(await original.isChecked())
-  await bar.getByText('原始布局').tap()
+  await bar.getByRole('button',{name:'原始布局'}).tap()
   assert.equal(await page.locator('[data-swn-turns],[data-swn-actions],[data-swn-radio-divider],[data-swn-round-summary],'+plan).count(),0)
   await page.locator('[data-swn-round-restore]').tap()
   const record=await bar.evaluateHandle(bar=>{
@@ -38,7 +72,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     return {bar,events,hits,send:bar.querySelector<HTMLButtonElement>('header button:last-child')!}
   })
   try{
-    await bar.getByText('聚焦编辑').tap()
+    await bar.getByRole('button',{name:'聚焦编辑'}).tap()
     await right.tap()
     assert.equal(await page.locator('[data-swn-actions=shown]').count(),1)
     assert.equal(await page.locator('[data-swn-actions=closed]').count(),5)
@@ -92,7 +126,8 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     await wholeTabs(bar.locator(':scope > div'),'button')
     await fitText(bar.locator('header button'),2)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-    await bar.getByText('全部展开').tap()
+    await bar.getByRole('button',{name:'全部展开'}).tap()
+    await checkRoundFind(p)
     await bar.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top+220,behavior:'instant'}))
     await settle(p)
     const heights=await bar.evaluate(el=>{
@@ -103,8 +138,8 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
       return {hit,top:Math.round(el.getBoundingClientRect().top),height:Math.round(el.getBoundingClientRect().height)}
     })
     assert.ok(heights.hit && Math.abs(heights.top)<2 && heights.height<240,JSON.stringify(heights))
-    await checkTone(bar.getByText('提交本轮'),'bevel')
-    await bar.getByText('聚焦编辑').tap()
+    await checkTone(bar.getByRole('button',{name:'提交本轮'}),'bevel')
+    await bar.getByRole('button',{name:'聚焦编辑'}).tap()
     await right.tap()
     await page.locator('label:has(> #radiobutton-rightaction-0)').tap()
     assert.equal(await changed.count(),0)
@@ -113,7 +148,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     assert.equal(await changed.count(),1)
     assert.deepEqual(await record.evaluate(r=>r.hits),{choose:2,submit:0})
     report('Six native groups, raw switch, focus, edit, revert and sticky controls at 320 px / 120%. Height '+heights.height)
-    await bar.getByText('提交本轮').tap()
+    await bar.getByRole('button',{name:'提交本轮'}).tap()
     await p.waitForFunction(r=>!r.bar.isConnected,record)
     await bar.waitFor()
     await record.evaluate(r=>r.send.click())
@@ -146,7 +181,7 @@ export async function checkRoundPlan(p:Page,report:(s:string)=>void){
     return {bar,hits,events}
   })
   try{
-    await bar.getByText('提交本轮').tap()
+    await bar.getByRole('button',{name:'提交本轮'}).tap()
     await p.waitForFunction(r=>!r.bar.isConnected,state)
     await bar.waitFor()
     assert.equal(await page.locator('.error').count(),0)

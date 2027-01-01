@@ -71,9 +71,12 @@ export async function checkThaliaBack(page:Page,host:string){
     const expected=original?'route':'retain'
     await verify('baseline','0.5.13.8','14.0.1',expected)
     await verify('patch','0.5.13.9','14.0.2',expected)
+    await verify('next','0.5.14.8','14.0.2',expected)
+    await verify('future','0.5.15.0','14.0.2','skip')
+    await verify('next-changed','0.5.14.8','14.0.2','retain',undefined,other)
     await verify('changed','0.5.13.9','14.0.1','retain',undefined,other)
     await verify('old','0.5.12.13','14.0.1','skip')
-    await verify('future','0.5.14.0','14.0.1','skip')
+    await verify('next-base','0.5.14.0','14.0.1',expected)
     cordova.platformId='ios'
     await verify('platform','0.5.13.9','14.0.2','skip')
     cordova.platformId='android'

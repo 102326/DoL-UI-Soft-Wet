@@ -3,6 +3,12 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
+import {resultIndex} from './sdk/results.ts'
+
+assert.equal(resultIndex([],undefined,1),-1)
+assert.equal(resultIndex(['a','b','c'],'a',-4),2)
+assert.equal(resultIndex(['a','b'],'missing',0),0)
+assert.equal(resultIndex([{id:2},{id:1}],{id:1},0,(a,b)=>a.id===b.id),1)
 
 const folder=resolve(import.meta.dirname,'dist')
 const browser=await chromium.launch({channel:'chrome'})
@@ -12,6 +18,58 @@ try{
   p.on('pageerror',e=>errors.push(e.message))
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Unexpected network request')})
   p.setDefaultTimeout(4000)
+  await p.goto(pathToFileURL(resolve(folder,'authors-standalone.html')).href)
+  assert.deepEqual(await p.evaluate(()=>Reflect.get(window,'modUtils').getModListName()),['StoneFreeNext','SFPostcard'])
+  assert.deepEqual(await p.locator('script[data-entry]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-entry'))),
+    ['StoneFreeNext','SFPostcard'])
+  await p.evaluate(()=>{
+    const host=Reflect.get(window,Symbol.for('stone-free.next.host'))
+    host.registerPanel({id:'sf-peer',title:'邻居',render({element}:{element:HTMLElement}){element.textContent='仍可打开'}})
+  })
+  const original=p.locator('#sf-postcard')
+  const dialog=p.locator('dialog[open]')
+  await original.click()
+  const input=dialog.getByRole('textbox')
+  const before=await input.inputValue()
+  assert.equal(await dialog.evaluate(el=>getComputedStyle(el).getPropertyValue('--sf-accent').trim()),'#aad0eb')
+  await dialog.locator('summary').click()
+  await dialog.locator('output').filter({hasText:'1/6'}).waitFor()
+  const prev=dialog.locator('[data-prev]')
+  await prev.click()
+  assert.equal(await dialog.locator('output').textContent(),'6/6')
+  assert.ok(await prev.evaluate(n=>n.matches(':focus')))
+  assert.ok(await dialog.locator('[aria-current]').evaluate(n=>{
+    const hit=n.getBoundingClientRect(),box=n.parentElement!.getBoundingClientRect()
+    return hit.top>=box.top-1 && hit.bottom<=box.bottom+1 && n.parentElement!.scrollTop>0
+  }))
+  assert.equal(await input.inputValue(),before)
+  const old=await dialog.locator('[aria-current]').elementHandle()
+  await p.keyboard.press('Escape')
+  await dialog.waitFor({state:'hidden'})
+  assert.ok(await original.evaluate(el=>el.matches(':focus')))
+  const stale=await old!.evaluate(n=>{
+    const field=n.closest('.paper-entry')!.querySelector('textarea')!
+    const value=field.value
+    ;(n as HTMLElement).click()
+    return field.value===value
+  })
+  assert.ok(stale)
+  await original.click()
+  assert.equal(await input.inputValue(),before)
+  await dialog.locator('summary').click()
+  await dialog.locator('[data-next]').click()
+  assert.equal(await dialog.locator('output').textContent(),'2/6')
+  await dialog.locator('[aria-current]').click()
+  assert.equal(await input.inputValue(),before+'今晚有星星。')
+  await p.keyboard.press('Escape')
+  await dialog.waitFor({state:'hidden'})
+  await p.locator('#withdraw-postcard').click()
+  assert.equal(await original.count(),0)
+  await p.locator('#next').click()
+  assert.equal(await original.count(),0)
+  await p.locator('#sf-peer').click()
+  assert.match(await dialog.innerText(),/仍可打开/)
+  console.log('PASS standalone Host: result position, draft, focus, reopened panel, peer after disposal')
   await p.goto(pathToFileURL(resolve(folder,'authors.html')).href)
   assert.deepEqual(await p.evaluate(()=>Reflect.get(window,'modUtils').getModListName()),
     ['SoftWetNext','SFPlainReader','SFPostcard'])
