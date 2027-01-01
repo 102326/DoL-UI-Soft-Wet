@@ -61,7 +61,7 @@ function cardActions(body:HTMLElement){
 
 // A CSS adjacent sibling selector cannot tell "line break + link" from
 // "line break + prose + link". Keep text nodes in the boundary check.
-function rows(body:HTMLElement){
+export function commandRows(body:HTMLElement){
   const result:Row[]=[]
   let previous:Row|undefined,icon:HTMLImageElement|undefined,link:HTMLAnchorElement|undefined
   let blocked=false,slots=0
@@ -190,7 +190,7 @@ export function commands(passages:HTMLElement){
       const table=cardActions(body)
       if(table)mark(table,'data-swn-card-actions','')
     }
-    for(const {link,icon,notes,before,after} of rows(body)){
+    for(const {link,icon,notes,before,after} of commandRows(body)){
       mark(link,'data-swn-choice',before?after?'middle':'end':after?'start':'single')
       if(icon)mark(icon,'data-swn-choice-icon','')
       if(notes)for(const note of notes){

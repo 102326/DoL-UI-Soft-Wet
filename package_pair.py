@@ -32,7 +32,6 @@ def package(root: Path, name: str):
     extra = {'README.md': source / 'docs' / guide}
     twees = ['notes.twee'] if name == 'SFTravelNotes' else []
     if name == 'SoftWetNext':
-        extra['Vue-LICENSE.txt'] = source / 'node_modules/vue/LICENSE'
         for kind in ('rain', 'snow', 'fog'):
             file = f'ribbons/{kind}.webp'
             extra[file] = source / 'weather' / file
@@ -44,6 +43,10 @@ def package(root: Path, name: str):
     data = {'boot.json': manifest, **{f: (folder / f).read_bytes() for f in files}}
     require(len(data) == len(files) + 1, 'duplicate member')
     if name == 'SoftWetNext':
+        script = data['soft-wet-next.js']
+        for pkg in ('lit', 'lit-html', 'lit-element', '@lit/reactive-element'):
+            notice = (source / 'node_modules' / pkg / 'LICENSE').read_bytes()
+            require(b'/*! ' + pkg.encode() + b'\n' + notice + b'*/' in script, 'Lit license ' + pkg)
         require(data['soft-wet-next.host.js'] == (root / 'StoneFreeNext/stone-free-next.js').read_bytes(),
                 'embedded Host differs from StoneFreeNext')
     for file, original in extra.items():

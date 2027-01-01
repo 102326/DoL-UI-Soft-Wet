@@ -35,7 +35,10 @@ export async function checkShopCompare(p:Page,report:(s:string)=>void,fixed=fals
     assert.ok(await modal.locator('.current .art img').first().isVisible())
     const pick=async(i:number)=>{
       const choice=items.nth(i)
-      const name=await choice.locator('.caption').evaluate(n=>n.firstChild?.textContent?.trim())
+      // Read the title text without price, pin label or template comments.
+      const name=await choice.locator('.caption').evaluate(n=>[...n.childNodes]
+        .filter(child=>child.nodeType===Node.TEXT_NODE).map(child=>child.textContent).join('').trim())
+      assert.ok(name)
       await once(choice)
       assert.equal(await modal.locator('.current strong').textContent(),name)
       assert.equal(await choice.getAttribute('aria-pressed'),'true')

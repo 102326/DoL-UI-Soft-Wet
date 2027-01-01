@@ -1,4 +1,3 @@
-import {shallowRef} from 'vue'
 import type {PreferenceStore, Preferences} from './preferences'
 
 // Binary data stays in this origin. Open a short transaction only for a
@@ -33,7 +32,13 @@ async function decode(id:string,bytes:unknown){
 const remove=(key:string)=>file(key,null).catch(()=>console.warn('Unused reading font could not be removed'))
 
 export function localFonts(doc:Document,store:PreferenceStore,apply:(family:string)=>void){
-  const status=shallowRef<'default'|'loading'|'ready'|'missing'>('default')
+  const changes=new EventTarget()
+  let status:'default'|'loading'|'ready'|'missing'='default'
+  function setStatus(next:typeof status){
+    if(status===next)return
+    status=next
+    changes.dispatchEvent(new Event('change'))
+  }
   let current:FontFace|undefined
   let trial:{id:string; bytes:ArrayBuffer; face:FontFace}|undefined
   let loading=0, picking=0
@@ -46,7 +51,7 @@ export function localFonts(doc:Document,store:PreferenceStore,apply:(family:stri
     if(current)doc.fonts.delete(current)
     current=face
     if(face)doc.fonts.add(face)
-    status.value=face?'ready':'default'
+    setStatus(face?'ready':'default')
     apply(face?.family ?? name)
   }
   const stop=store.subscribe(['typeface','fontName'],({typeface,fontName})=>{
@@ -59,10 +64,10 @@ export function localFonts(doc:Document,store:PreferenceStore,apply:(family:stri
     }
     activate()
     if(!typeface)return
-    status.value='loading'
+    setStatus('loading')
     file(typeface).then(bytes=>decode(typeface,bytes)).then(face=>{
       if(loading===turn)activate(face)
-    }).catch(()=>{if(loading===turn)status.value='missing'})
+    }).catch(()=>{if(loading===turn)setStatus('missing')})
   })
 
   async function select(source:File){
@@ -97,11 +102,11 @@ export function localFonts(doc:Document,store:PreferenceStore,apply:(family:stri
     return true
   }
   return {
-    status,select,discard,save,
+    changes,get status(){return status},select,discard,save,
     family(id:string){
       if(!id)return ''
       if(id===trial?.id)return trial.face.family
-      return status.value==='ready' && current && id===store.read().typeface?current.family:''
+      return status==='ready' && current && id===store.read().typeface?current.family:''
     },
     dispose(){
       stop()

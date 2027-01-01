@@ -49,12 +49,15 @@ def collect(compat, report=None):
         files[folder + archive] = data
 
     images = ['ribbons/' + kind + '.webp' for kind in ('rain', 'snow', 'fog')]
-    include(dist / 'mods', 'SoftWetNext', ['soft-wet-next.host.js', 'soft-wet-next.js'], ['Vue-LICENSE.txt', *images])
+    include(dist / 'mods', 'SoftWetNext', ['soft-wet-next.host.js', 'soft-wet-next.js'], images)
     include(dist / 'mods', 'StoneFreeNext', ['stone-free-next.js'], folder='authors/')
     checked(records['SoftWetNext']['scripts'][0]['sha256'] == records['StoneFreeNext']['scripts'][0]['sha256'],
             'Embedded and standalone Stone Free scripts differ')
     ui = dist / 'mods' / 'SoftWetNext'
-    checked((ui / 'Vue-LICENSE.txt').read_bytes() == (root / 'node_modules/vue/LICENSE').read_bytes(), 'Vue license')
+    script = (ui / 'soft-wet-next.js').read_bytes()
+    for pkg in ('lit', 'lit-html', 'lit-element', '@lit/reactive-element'):
+        notice = (root / 'node_modules' / pkg / 'LICENSE').read_bytes()
+        checked(b'/*! ' + pkg.encode() + b'\n' + notice + b'*/' in script, 'Lit license ' + pkg)
     guide = (ui / 'README.md').read_bytes()
     checked(guide == (root / 'docs/TEST_UI.md').read_bytes(), 'Rebuild the main package after editing the guide')
     for mod in adapters:

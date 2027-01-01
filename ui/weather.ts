@@ -1,4 +1,3 @@
-import {computed,shallowRef} from 'vue'
 import type {Region,StoneFree} from '../sdk/connect'
 import type {Preferences,PreferenceStore} from './preferences'
 import {weather} from '../weather/effect'
@@ -18,18 +17,26 @@ function separatePackage(){
 export function weatherPanel(host:StoneFree,region:Region,store:PreferenceStore,root:ShadowRoot,
   watch:(notify?:()=>void)=>void){
   const {passages}=region
-  const light=windowLight(),period=shallowRef<string>()
+  const light=windowLight(),changes=new EventTarget()
+  let period:string|undefined
   const legacy=separatePackage()
-  const status=shallowRef<Effect|'failed'>(),rain=shallowRef<'moving'|'failed'>()
+  let status:Effect|'failed'|undefined,rain:'moving'|'failed'|undefined
   // A failed start can reuse a decoded rain sheet. Derive the hint from
   // both providers, even when the still needs no new decode callback.
-  const message=computed(()=>{
-    if(rain.value==='moving')return '玻璃边缘 · 雨滴汇流'
-    if(status.value==='failed')return '天气资源读取失败。关闭后重新开启可重试。'
-    if(rain.value==='failed' && status.value==='rain')return '汇流已停用，显示静态雨滴。重新开启汇流可重试。'
-    if(status.value)return '玻璃边缘 · '+labels[status.value]
-    return period.value?period.value+' · 窗缘微光':''
-  })
+  function message(){
+    if(rain==='moving')return '玻璃边缘 · 雨滴汇流'
+    if(status==='failed')return '天气资源读取失败。关闭后重新开启可重试。'
+    if(rain==='failed' && status==='rain')return '汇流已停用，显示静态雨滴。重新开启汇流可重试。'
+    if(status)return '玻璃边缘 · '+labels[status]
+    return period?period+' · 窗缘微光':''
+  }
+  let last=''
+  function notify(){
+    const current=message()
+    if(last===current)return
+    last=current
+    changes.dispatchEvent(new Event('change'))
+  }
   // Only surfaces owned by the existing window adapters qualify. A stowed
   // or replaced sidebar is neither an owner nor permission to start work.
   function eligible(){
@@ -40,8 +47,9 @@ export function weatherPanel(host:StoneFree,region:Region,store:PreferenceStore,
   const flow=glassRain(host,passages,root,refresh)
   const effect=weather(passages,eligible,()=>Reflect.get(window,'modUtils')?.getModZip?.('SoftWetNext'),
     url=>attachTexture(root,url),state=>{
-    if(state==='failed'){light.clear();period.value=undefined;watch()}
-    status.value=state
+    if(state==='failed'){light.clear();period=undefined;watch()}
+    status=state
+    notify()
   })
   let draft:Selection|undefined
   let disposed=false
@@ -57,11 +65,12 @@ export function weatherPanel(host:StoneFree,region:Region,store:PreferenceStore,
     effect.update(enabled && !flowing?{mode:rainy?'static':p.weatherMode,strength:p.weatherStrength}:undefined)
     const area=region.character
     const clock=area?.toggle.isConnected && area.stats.isConnected?area.toggle.dataset.swnTime:undefined
-    period.value=light.update(effect.failed?undefined:sky,clock,p.weatherStrength)
-    rain.value=flowing?'moving':rainy && flow.failed?'failed':undefined
+    period=light.update(effect.failed?undefined:sky,clock,p.weatherStrength)
+    rain=flowing?'moving':rainy && flow.failed?'failed':undefined
+    notify()
     watch(present && !effect.failed?refresh:undefined)
   }
-  const preview={message,legacy,refresh,change(value?:Selection){
+  const preview={changes,get message(){return message()},legacy,refresh,change(value?:Selection){
     draft=value
     refresh()
   }}

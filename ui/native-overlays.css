@@ -1,3 +1,6 @@
+#passages[data-sw-next][data-swn-window] #customOverlayContent::highlight(swn-page-match) {
+  background-color:#ffda70;color:#17130b
+}
 /* The Loader's fixed title shortcut sits above the full-width window.
    Keep its line clear of the last controls, even when scrolled to the end. */
 @media (max-width:870px) {
@@ -40,6 +43,8 @@
       border-bottom:1px solid #dce7ff1b;
       & > #overlayTabs.tab {
         display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:auto;border:none;background:transparent;
+        & > [data-swn-find][data-open]{flex:0 0 100%;min-width:0;order:101}
+        &:has(> [data-swn-find][data-open]) > [data-swn-jumps]{display:none}
         & > button.link-internal.macro-button {
           display:block;box-sizing:border-box;min-width:44px;max-width:100%;width:auto;min-height:44px;
         }

@@ -1,4 +1,6 @@
-<template>
+import {html} from 'lit'
+
+export const coast=html`
   <svg class="coast" aria-hidden="true" viewBox="0 0 480 142" preserveAspectRatio="xMidYMid slice">
     <defs>
       <linearGradient id="sky" x2="0" y2="1">
@@ -26,4 +28,4 @@
     <circle cx="114" cy="45" r="24" fill="url(#glow)"/>
     <path d="M198 44q7-1 10 4 3-6 9-6m13-10q4-1 7 3 2-4 7-4m-13 21q4 0 6 3 1-3 6-4" fill="none" stroke="#1c2a3a" stroke-linecap="round" stroke-width="1.6"/>
   </svg>
-</template>
+`

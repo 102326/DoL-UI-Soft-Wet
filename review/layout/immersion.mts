@@ -119,6 +119,96 @@ export async function checkImmersion(p:Page,url:string){
   console.log('PASS immersion: 150/140, active and moved reading position, status, rotation, return, retained native state. Offsets '+shift+' / '+offset+' px')
 }
 
+export async function checkReadingTrip(p:Page,report:(s:string)=>void){
+  const size=p.viewportSize()!
+  await p.setViewportSize({width:390,height:570})
+  const toggle=p.locator('#ui-bar-toggle')
+  if(!await p.locator('#ui-bar.stowed').count())await toggle.tap()
+  await settle(p)
+  await p.locator('#passages button').filter({hasText:/开始游戏[！!]$/}).tap()
+  await p.locator('#passage-start2 [data-passage="Orphanage Intro"]:visible').tap()
+  const link=p.locator('#passage-orphanage-intro a[data-passage="Bedroom"]')
+  await link.waitFor()
+  const calls=await link.evaluateHandle(n=>{
+    let hits=0
+    n.addEventListener('click',()=>hits++,true)
+    return ()=>hits
+  })
+  const trip=p.locator('.reading-trip')
+  for(const immersive of [false,true]){
+    if(immersive){
+      await p.emulateMedia({reducedMotion:'reduce'})
+      await enterReader(p)
+    }
+    await p.evaluate(()=>scrollTo({top:180,behavior:'instant'}))
+    await settle(p)
+    await trip.filter({hasText:'前往选项'}).waitFor({timeout:3000})
+    const y=await p.evaluate(()=>scrollY)
+    if(immersive)await trip.press('Enter')
+    else await trip.tap()
+    await trip.filter({hasText:'回到原段'}).waitFor()
+    assert.ok(await link.evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}))
+    if(immersive)await trip.press('Space')
+    else await trip.tap()
+    await settle(p)
+    assert.ok(Math.abs(await p.evaluate(()=>scrollY)-y)<2)
+    assert.ok(await trip.evaluate(n=>n.matches(':focus')))
+    assert.equal(await calls.evaluate(read=>read()),0)
+    if(immersive)await exitReader(p)
+  }
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  // Independent witness: measure the first visible glyph, not the old scrollY.
+  await p.evaluate(()=>scrollTo({top:420,behavior:'instant'}))
+  await settle(p)
+  const glyph=await p.locator('#passage-orphanage-intro').evaluateHandle(body=>{
+    const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT)
+    const r=new Range()
+    for(let n=walker.nextNode();n;n=walker.nextNode()){
+      if(!(n instanceof Text)||!n.data.trim())continue
+      r.selectNodeContents(n)
+      if(r.getBoundingClientRect().bottom<=0)continue
+      for(let i=0;i<n.length;i++){
+        r.setStart(n,i)
+        r.setEnd(n,i+1)
+        const box=r.getBoundingClientRect()
+        if(box.width && box.bottom>0)return {r,y:box.top}
+      }
+    }
+    throw Error('No visible glyph')
+  })
+  await trip.tap()
+  await trip.filter({hasText:'回到原段'}).waitFor()
+  await p.setViewportSize({width:340,height:570})
+  await settle(p)
+  await trip.tap()
+  await settle(p)
+  const shift=await glyph.evaluate(({r,y})=>r.getBoundingClientRect().top-y)
+  await glyph.dispose()
+  assert.ok(Math.abs(shift)<2,'Reflow shift '+shift)
+  await trip.tap()
+  await p.keyboard.press('1')
+  await p.locator('#passage-bedroom').waitFor()
+  assert.equal(await calls.evaluate(read=>read()),1)
+  await calls.dispose()
+  await p.setViewportSize({width:320,height:300})
+  await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+  await settle(p)
+  const first=p.locator('#passage-bedroom a[data-swn-choice=start]').first()
+  assert.ok(await p.locator('#passage-bedroom a[data-swn-choice=start]').count()>1)
+  await trip.filter({hasText:'前往选项'}).waitFor()
+  await trip.tap()
+  await settle(p)
+  assert.ok(await first.evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight}))
+  await trip.tap()
+  await settle(p)
+  assert.equal(await p.evaluate(()=>scrollY),0)
+  report('Width change preserved glyph, Bedroom multiple groups reached first without choosing')
+  await p.setViewportSize(size)
+  if(await p.locator('#ui-bar.stowed').count())await toggle.tap()
+  await settle(p)
+  assert.equal(await trip.count(),0)
+  report('Orphanage Intro: touch and keyboard round trips, reduced motion, original Bedroom hotkey once')
+}
 export async function checkLiveImmersion(p:Page,report:(s:string)=>void){
   const bar=p.locator('#ui-bar')
   const state=await bar.evaluateHandle(n=>{

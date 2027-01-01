@@ -69,6 +69,8 @@ async function moduleCycle(p:Page){
   for(const enabled of [false,true]){
     await once(p.locator('#sw-next-settings'))
     await once(dialog.getByRole('button',{name:'快捷工具',exact:true}))
+    const group=dialog.getByText('页面增强',{exact:true})
+    if(await group.count())await once(group)
     for(const name of ['正文指令区','商店','衣柜','战斗','原生弹窗']){
       const box=dialog.getByRole('switch',{name,exact:true})
       assert.equal(await box.isChecked(),!enabled,name)

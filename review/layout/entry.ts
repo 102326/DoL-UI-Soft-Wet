@@ -83,7 +83,7 @@ if(sample){
 }else{
   showRail(!phone.matches)
   let pulled=false
-  toggle.onclick=e=>{if(!pulled || !e.detail)showRail(rail.hidden)}
+  toggle.onclick=e=>{if(!pulled || !e.detail)showRail(Boolean(rail.hidden))}
   phone.addEventListener('change',()=>showRail(!phone.matches))
   shade.onclick=()=>showRail(false)
   document.addEventListener('keydown',e=>{

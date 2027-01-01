@@ -1,4 +1,4 @@
-import {createApp} from 'vue'
+import {mountComparison} from './compare-view'
 import type {StoneFree} from '../sdk/connect'
 import {material} from './material'
 import {shopArt} from './shop-art'
@@ -6,7 +6,6 @@ import {shopCategory,shopIdentity} from './shop-trail'
 import {meter} from './shop-tools'
 import {partName} from './wardrobe-index'
 import type {PreferenceStore} from './preferences'
-import ShopCompare from './ShopCompare.vue'
 import css from './shop-comparison.css?inline'
 
 type Catalog={list:HTMLElement;pages:HTMLElement;categories:HTMLElement}
@@ -83,7 +82,7 @@ export function shopComparison(host:StoneFree,shadow:ShadowRoot,store:Preference
   button.setAttribute('aria-haspopup','dialog')
   let view:Catalog|undefined
   let modal:ReturnType<StoneFree['createDialog']>|undefined
-  let app:ReturnType<typeof createApp>|undefined
+  let app:ReturnType<typeof mountComparison>|undefined
   let guard:MutationObserver|undefined
   function release(){
     guard?.disconnect()
@@ -143,10 +142,9 @@ export function shopComparison(host:StoneFree,shadow:ShadowRoot,store:Preference
       })
     }
     try{
-      app=createApp(ShopCompare,{products,references,outfit,selected:Math.max(0,selected),
+      app=mountComparison(panel,{products,references,outfit,selected:Math.max(0,selected),
         section:outfit?(section==='outfit'?'套装':'内衣套装'):partName(slot),
         style:materialNow,onClose:close,onLocate:locate})
-      app.mount(panel)
       guard=new MutationObserver(()=>{if(!current())close()})
       guard.observe(page,{subtree:true,childList:true,characterData:true,attributeFilter:[
         'class','hidden','data-swn-excluded','aria-hidden','aria-disabled','data-sw-owner','data-sf-owner','inert','tooltip',

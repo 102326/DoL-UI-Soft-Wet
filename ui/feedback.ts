@@ -1,7 +1,7 @@
 import {currentPassage} from './passage'
 import type {Preferences} from './preferences'
 
-export type Report={versions:[string,string][];layout:[string,string][];adapters:string[];note:string}
+export type Report={revealPicker?:()=>boolean;versions:[string,string][];layout:[string,string][];adapters:string[];note:string}
 type Loader={
   version?:unknown
   getModListName():unknown

@@ -1,8 +1,7 @@
-import { createApp } from 'vue'
+import {edgeView} from './edge-view'
 import type { createLayer } from '../host/dialog'
 import type { PreferenceStore } from './preferences'
 import type { AvoidTargets } from './placement'
-import Edge from './Edge.vue'
 import css from './edge.css?inline'
 
 import type {Shortcut} from './shortcuts'
@@ -28,15 +27,15 @@ export function mountEdge(layer: typeof createLayer, store: PreferenceStore, too
   const {anchor} = tools
   owners.get(anchor)?.()
   const host = layer(anchor.ownerDocument, css, tools.parent, tools.root)
-  const app = createApp(Edge,{store,tools,motion:host.motion})
+  let mounted:ReturnType<typeof edgeView>|undefined
   function dispose() {
     if (owners.get(anchor)!==dispose) return
     owners.delete(anchor)
-    try { app.unmount() } finally { host.dispose() }
+    try { mounted?.dispose() } finally { host.dispose() }
   }
   owners.set(anchor,dispose)
   try {
-    const view=app.mount(host.slot) as unknown as {leave(retire?:boolean):void;refresh():void}
+    const view=mounted=edgeView(host.slot,store,tools,host.motion)
     return Object.assign(dispose,{
       setBlocked(blocked:boolean){
         if(host.slot.hidden===blocked)return

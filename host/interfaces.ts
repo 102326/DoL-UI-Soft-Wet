@@ -17,6 +17,7 @@ export function interfaces(win:GameWindow, region:ReturnType<typeof sidebar>, to
   const products=new Map<string,InterfaceSpec>()
   let active:InterfaceSpec|undefined
   let remove:(()=>void)|undefined
+  let mounted:HTMLButtonElement|undefined
   let picker:PanelHandle|undefined
   let preference:string|null=null
   try{preference=win.localStorage.getItem(key)}catch{ /* storage is optional */ }
@@ -30,17 +31,25 @@ export function interfaces(win:GameWindow, region:ReturnType<typeof sidebar>, to
       if(selected){
         remove=region.add({...selected.entry,attach(button,nodes){
           let live=true
-          const reset=()=>{live=false;tools.theme()}
+          const reset=()=>{
+            live=false
+            button.removeAttribute('data-sf-sole-interface')
+            if(mounted===button)mounted=undefined
+            tools.theme()
+          }
           try {
             const owner=selected.mount(button,nodes,value=>{
               if(live && active===selected)tools.theme(value)
             })
+            mounted=button
+            button.toggleAttribute('data-sf-sole-interface',products.size===1)
             return {refresh:()=>owner.refresh?.(),leave:()=>owner.leave?.(),
               dispose(){reset();owner.dispose()}}
           }catch(error){reset();throw error}
         }})
       }
     }
+    mounted?.toggleAttribute('data-sf-sole-interface',products.size===1)
     if(!products.size){
       picker?.dispose()
       picker=undefined

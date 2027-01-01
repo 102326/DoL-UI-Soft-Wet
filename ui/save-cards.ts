@@ -1,5 +1,5 @@
-import {createApp,h,shallowRef} from 'vue'
-import SaveCards from './SaveCards.vue'
+import {html,render} from 'lit'
+import {mountCards} from './cards-view'
 import {summaries,sameRecord,vacancy,byDate,type RecordSummary} from './save-index'
 import {agrees,readPanel,sameGame,samePage,usable,type PageTargets,type WriteMode} from './save-targets'
 import {passageBody} from './reading'
@@ -49,7 +49,11 @@ export function saveCards(panel:HTMLElement,session:Session){
   let offered:PageTargets|undefined,records:Catalog|undefined
   let stopped=false,raw=false,sent=false,serial=0
   let jump:{from:PageTargets;slot:number;create:boolean;expires:number}|undefined
-  const state=shallowRef<CardView>()
+  let state:CardView|undefined
+  function update(next:CardView){
+    state=next
+    app?.update(next)
+  }
   const pane=document.createElement('section')
   pane.setAttribute('aria-label','存档卡片')
   const warning=document.createElement('p')
@@ -59,7 +63,7 @@ export function saveCards(panel:HTMLElement,session:Session){
   restore.type='button'
   restore.textContent='卡片布局'
   restore.dataset.swnSaveRestore=''
-  let app:ReturnType<typeof createApp>|undefined
+  let app:ReturnType<typeof mountCards>|undefined
   function hide(){
     serial++
     sent=false
@@ -72,7 +76,7 @@ export function saveCards(panel:HTMLElement,session:Session){
     app?.unmount()
     app=undefined
     pane.remove()
-    state.value=undefined
+    state=undefined
     restore.remove()
     warning.remove()
   }
@@ -90,30 +94,28 @@ export function saveCards(panel:HTMLElement,session:Session){
     sync()
   }
   function tell(text:string){
-    if(state.value)state.value={...state.value,busy:false,notice:text}
+    if(state)update({...state,busy:false,notice:text})
   }
   function reveal(advanced:boolean){
     if(offered)offered.clear.dataset.swnClear=advanced && !session.locked?'shown':'hidden'
   }
   function lock(){
-    if(!state.value || !offered || sent)return
+    if(!state || !offered || sent)return
     serial++
     jump=undefined
     session.locked=!session.locked
     reveal(false)
-    state.value={...state.value,locked:session.locked,busy:false,notice:''}
+    update({...state,locked:session.locked,busy:false,notice:''})
   }
   function draw(page:PageTargets,data:Catalog,focus?:number,notice=''){
     const cards=[...page.rows.values()].map(r=>({slot:r.slot,name:r.name,date:r.date,
       save:!!r.save && !r.save.disabled,load:!r.load.disabled,erase:!r.erase.disabled,data:data.get(r.slot)}))
     const allow=Number.isSafeInteger(page.game.id) && cards.some(c=>c.save)
     records=data
-    state.value={cards,records:byDate(data),current:describe(panel,page),limit:page.limit,page:page.num,
-      locked:session.locked,allow,busy:false,notice,focus}
+    update({cards,records:byDate(data),current:describe(panel,page),limit:page.limit,page:page.num,
+      locked:session.locked,allow,busy:false,notice,focus})
     if(!app){
-      pane.replaceChildren()
-      app=createApp({render:()=>h(SaveCards,{view:state.value!,activate,original,lock,reveal})})
-      app.mount(pane)
+      app=mountCards(pane,state!,{activate,original,lock,reveal})
     }
   }
   function next(page:PageTargets,slot:number,create:boolean){
@@ -122,10 +124,10 @@ export function saveCards(panel:HTMLElement,session:Session){
     page.page.value=String(Math.ceil(slot/page.size))
     page.page.dispatchEvent(new Event('change',{bubbles:true}))
     // Never poll for a button or repeat the request. A redraw is required.
-    if(state.value && jump)state.value={...state.value,notice:'正在等待原生列表换页，可切回原始布局。'}
+    if(state && jump)update({...state,notice:'正在等待原生列表换页，可切回原始布局。'})
   }
   async function activate(action:Action,id=0){
-    const view=state.value,base=offered,data=records
+    const view=state,base=offered,data=records
     if(!view || !base || !data || sent || view.busy || jump || stopped || raw ||
        !pane.isConnected || !usable(pane) || (session.locked && action!=='load' && action!=='jump'))return
     const create=action==='create'
@@ -136,7 +138,7 @@ export function saveCards(panel:HTMLElement,session:Session){
     const prior=data.get(slot)
     if(mode!=='save' && !prior)return
     const token=++serial
-    state.value={...view,busy:true,notice:''}
+    update({...view,busy:true,notice:''})
     const fresh=await details(base)
     if(token!==serial)return
     const current=readPanel(panel)
@@ -151,7 +153,7 @@ export function saveCards(panel:HTMLElement,session:Session){
     delete current.list.dataset.swnSlots
     try{
       if(!usable(native))return tell(stale)
-      state.value={...view,busy:true,notice:'操作已交给游戏，请等待结果。未更新时请重新打开存档核对。'}
+      update({...view,busy:true,notice:'操作已交给游戏，请等待结果。未更新时请重新打开存档核对。'})
       sent=true
       native.click()
     }finally{
@@ -164,11 +166,7 @@ export function saveCards(panel:HTMLElement,session:Session){
     page.list.dataset.swnSlots=''
     reveal(false)
     pane.dataset.swnSaves=''
-    const fallback=document.createElement('button')
-    fallback.type='button'
-    fallback.textContent='原始布局'
-    fallback.onclick=original
-    pane.replaceChildren('正在读取存档摘要… ',fallback)
+    render(html`正在读取存档摘要… <button type="button" @click=${original}>原始布局</button>`,pane)
     page.list.before(pane)
     const fresh=await details(page)
     if(token!==serial)return
@@ -210,9 +208,9 @@ export function saveCards(panel:HTMLElement,session:Session){
   }
   function interrupt(event:Event){
     if(sent || !event.isTrusted || !(event.target instanceof Node) || pane.contains(event.target))return
-    if(jump || state.value?.busy){
+    if(jump || state?.busy){
       jump=undefined
-      if(state.value){serial++;tell(stale)}
+      if(state){serial++;tell(stale)}
     }
   }
   const observer=new MutationObserver(changes=>{

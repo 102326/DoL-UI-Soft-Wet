@@ -58,6 +58,7 @@ export async function checkModules(p:Page,url:string){
       const count=await check(true)
       for(const on of [false,true,false,true]){
         await tool()
+        await panel.getByText('页面增强',{exact:true}).click()
         assert.equal(await option(name).isChecked(),!on)
         await option(name).setChecked(on)
         await save()

@@ -1,4 +1,5 @@
 import {sectionJumps} from './section-jumps'
+import {pageFind} from './page-find'
 import {saveCards} from './save-cards'
 import {tabMotion} from './tab-motion'
 import type {Region} from '../sdk/connect'
@@ -150,6 +151,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     })
   }
   const jumps=sectionJumps()
+  const findPage=pageFind()
   const saveSession={locked:false}
   let slotPanel:HTMLElement|undefined,endSlots:(()=>void)|undefined
   function slots(next?:HTMLElement){
@@ -167,6 +169,7 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     endTabs=next && tabMotion(next,'#overlayTabs.tab > button.tab-selected')
   }
   function release(){
+    findPage.bind()
     jumps.bind()
     animateTabs()
     content.disconnect()
@@ -209,10 +212,12 @@ export function nativeOverlays({caption,rail,passages}:Region,cover:(blocked:boo
     current={source,panel,close,closing:false}
     if(canLayout(shell,panel,close)){
       mark(kind)
+      findPage.bind(kind==='journal'||kind==='social'?panel:undefined)
       slots(kind==='saves'?panel:undefined)
       jumps.bind(kind!=='saves' && panel.lastElementChild instanceof HTMLElement?panel.lastElementChild:undefined)
       animateTabs(panel.querySelector<HTMLElement>(':scope > #customOverlayTitle:has(> #overlayTabs > button)')??undefined)
     }else {
+      findPage.bind()
       jumps.bind()
       animateTabs()
       slots()

@@ -2,6 +2,7 @@ import {shopTools} from './shop-tools'
 import {stockLabels} from './stock'
 import {applyShopType} from './shop-type'
 import type {PreferenceStore,ShopType} from './preferences'
+import {shopOwned} from './shop-owned'
 import {shopComparison} from './shop-comparison'
 import type {Region,StoneFree} from '../sdk/connect'
 import {foldedRailEdge,type AvoidTargets,type GripLane} from './placement'
@@ -119,6 +120,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
   const {signal}=events
   const preview=shopPreview(root,signal)
   const trail=shopTrail()
+  const owned=shopOwned(root,signal)
   const comparison=shopComparison(host,shadow,store,signal)
   const display=shopDisplay(root,original,signal,comparison)
   shopHints(root,()=>view,signal)
@@ -384,6 +386,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
       trail.clear()
       tools.sync()
       display.sync()
+      owned()
       activeTab=undefined
       const spot=returning && origin
       motion.stop()
@@ -402,6 +405,7 @@ function bind(host:StoneFree,root:HTMLElement,rail:HTMLElement,layoutChanged:()=
     if(!target)choice=undefined
     tools.sync(next,target?.row,filter)
     display.sync(next,target?.row)
+    owned(detail)
     layout(!redraw)
     if(signal.aborted)return
     if(changed)layoutChanged()

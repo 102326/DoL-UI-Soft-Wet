@@ -1,35 +1,34 @@
 import { execFileSync } from 'node:child_process'
 import { build } from 'vite'
-import vue from '@vitejs/plugin-vue'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { relative, isAbsolute, resolve } from 'node:path'
 
 const framework='StoneFreeNext'
 const product='SoftWetNext'
-const hostVersion='0.1.11'
-const uiVersion='3.0.0'
+const hostVersion='0.1.12'
+const uiVersion='3.1.0'
 const root = import.meta.dirname
 const out = resolve(root, 'dist')
 async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: string, name: string, version=uiVersion) {
   const modules = new Set<string>()
   const bundle = await build({
     root, configFile: false, publicDir: false, envFile: false,
-    plugins: [side === 'ui' && vue(), {
+    plugins: [{
       name: 'independent-ui',
       generateBundle() {
         for (const id of this.getModuleIds()) {
           if (id.startsWith('\0')) continue
           const file = relative(root, id.split('?')[0]!).replaceAll('\\','/')
-          const vueModule = side === 'ui' && /^node_modules\/(@vue\/|vue\/)/.test(file)
+          const uiModule = side === 'ui' && /^node_modules\/(lit|lit-html|lit-element|@lit\/reactive-element)\//.test(file)
           const sdk = (side === 'ui' || side === 'examples') && file==='sdk/connect.ts'
           const weather = side==='ui' && /^weather\/(?:conditions\.ts|preferences\.ts|effect\.ts|ribbons\.css|flow\.frag)$/.test(file)
-          if (isAbsolute(file) || (!file.startsWith(side+'/') && !vueModule && !sdk && !weather))
+          if (isAbsolute(file) || (!file.startsWith(side+'/') && !uiModule && !sdk && !weather))
             this.error('Unexpected dependency in '+side+': '+file)
           modules.add(file)
         }
       }
     }],
-    define: { __NEXT_BUILD__:JSON.stringify(version), 'process.env.NODE_ENV': '"production"', __VUE_OPTIONS_API__: false },
+    define: { __NEXT_BUILD__:JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
     build: { write: false, target: 'es2022', lib: {entry: resolve(root, side, entry), name, formats: ['iife']} }
   })
   if (!Array.isArray(bundle) || bundle.length !== 1) throw Error('Expected a library build')
@@ -38,7 +37,10 @@ async function compile(side: 'host'|'ui'|'examples'|'review/layout', entry: stri
   if (output.length!==1 || !script || script.type!=='chunk' || script.imports.length || script.dynamicImports.length)
     throw Error('The offline bundle must be self contained')
   console.log(side, [...modules].filter(f=>!f.startsWith('node_modules/')).join(', '))
-  return {code:script.code, modules:[...modules].sort()}
+  const licenses=await Promise.all(['lit','lit-html','lit-element','@lit/reactive-element']
+    .filter(pkg=>[...modules].some(file=>file.startsWith('node_modules/'+pkg+'/')))
+    .map(async pkg=>'/*! '+pkg+'\n'+await source('node_modules/'+pkg+'/LICENSE')+'*/\n'))
+  return {code:licenses.join('')+script.code, modules:[...modules].sort()}
 }
 
 const source = (file:string) => readFile(resolve(root,file),'utf8')
@@ -87,7 +89,6 @@ if (!desk && !process.argv.includes('--mods')) {
       const embedded='soft-wet-next.host.js'
       scriptFileList.unshift(embedded)
       await writeFile(resolve(dir,embedded),local.get(framework)!.code)
-      additionFile.push('Vue-LICENSE.txt')
       // Never list these under imgFileList. Only the active effect reads a tile.
       await mkdir(resolve(dir,'ribbons'),{recursive:true})
       for(const kind of ['rain','snow','fog']){
@@ -95,7 +96,6 @@ if (!desk && !process.argv.includes('--mods')) {
         additionFile.push(file)
         await writeFile(resolve(dir,file),await readFile(resolve(root,'weather',file)))
       }
-      await writeFile(resolve(dir,'Vue-LICENSE.txt'),await readFile(resolve(root,'node_modules/vue/LICENSE')))
     }
     const tweeFileList=id==='SFTravelNotes'?['notes.twee']:[]
     for(const file of tweeFileList)await writeFile(resolve(dir,file),await readFile(resolve(root,'examples',file)))
@@ -120,7 +120,6 @@ if (!desk && !process.argv.includes('--mods')) {
     // Execute the two scripts in the UI ZIP, without inventing a standalone Mod.
     const versions=Object.fromEntries([...local].filter(([id])=>id!==framework).map(([id,m])=>[id,m.version]))
     const scripts=[...local].map(([id,m])=>'<script data-entry="'+id+'">'+m.code.replaceAll('</script','<\\/script')+'</script>')
-    const license=await source('node_modules/vue/LICENSE')
     const signals=(await source('review/signals.html')).replace('/* versions */',()=>JSON.stringify(versions))
     let html=await source(desk?'review/layout/index.html':'review/authors.html')
     if(desk) {
@@ -134,7 +133,7 @@ if (!desk && !process.argv.includes('--mods')) {
     const coast=await source('review/coast.svg')
     html=html.replace('<!-- offline anchors -->',()=>signals)
       .replace('<!-- panorama -->',()=>coast)
-      .replace('<!-- bundles -->',()=>'<!-- '+license+' -->\n'+scripts.join('\n'))
+      .replace('<!-- bundles -->',()=>scripts.join('\n'))
     await writeFile(resolve(out,desk?'desk.html':'authors.html'),html)
   }
 }

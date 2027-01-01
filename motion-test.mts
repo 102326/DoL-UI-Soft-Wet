@@ -77,7 +77,7 @@ export async function checkMotion(browser:Browser, url:string, dist:string) {
   assert.equal(await sheet.getByRole('slider',{name:'正文字号'}).inputValue(),'100')
   const changeTab=()=>sheet.getByRole('button',{name:'界面外观'}).evaluate(async n=>{
     ;(n as HTMLButtonElement).click()
-    // Wait for Vue and the selection observer in the same frame.
+    // Wait for rendering and the selection observer in the same frame.
     await Promise.resolve()
     await Promise.resolve()
     const root=n.closest('.sheet')!

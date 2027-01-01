@@ -138,3 +138,8 @@ html:has(> body > #ui-bar[data-sw-next][data-swn-overview=sheet]):has(> body > #
 body:has(#passages[data-swn-native-only]):has(
   #ui-overlay.open,#ui-bar.gateBlur,#customOverlayContainer:is(dialog[open],div.customOverlayContainer:not(.hidden,[hidden]))
 ) > [data-sw-next-tools] {visibility:hidden}
+
+/* Older hosts and failed attachments leave the picker visible. */
+#ui-bar[data-sw-next]:has(#sw-next-settings[data-sf-sole-interface]:not([data-swn-revealed])) #sf-choose {
+  display:none!important
+}

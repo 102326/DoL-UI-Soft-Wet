@@ -1,4 +1,5 @@
 import { checkGraphics } from './graphics-test.mts'
+import { checkOwnership } from './owned-element-test.mts'
 import { checkCadence } from './cadence-test.mts'
 import { checkMotion } from './motion-test.mts'
 import { checkChoices } from './review/choices.mts'
@@ -13,6 +14,7 @@ const url = pathToFileURL(resolve(dist, 'index.html')).href+'?closed'
 const desktopChrome=process.platform==='win32' || process.platform==='darwin'
 const browser = await chromium.launch(desktopChrome ? {channel:'chrome'} : {})
 try {
+  await checkOwnership(browser)
   const page = await browser.newPage({ viewport: {width: 1280,height: 800}, offline: true })
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
@@ -143,6 +145,7 @@ try {
   await open()
   assert.equal(await scale('正文字号').inputValue(),'120')
   await button('快捷工具').click()
+  await popup.getByText('手势与停靠',{exact:true}).click()
   await popup.getByText('停靠在左侧').waitFor()
   await button('取消').click();await closed()
   console.log('PASS settings: retry after a concurrent position change, cancel over a newer save, reopen and reload')

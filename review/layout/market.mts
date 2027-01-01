@@ -84,6 +84,7 @@ export async function checkShopTools(p:Page,report:(s:string)=>void){
   async function configure(type:string){
     await p.locator('#sw-next-settings').click()
     await dialog.getByRole('button',{name:'快捷工具'}).click()
+    await dialog.getByText('页面增强',{exact:true}).click()
     const choice=dialog.getByLabel('进店默认服装类型')
     const choices=choice.locator('option')
     assert.deepEqual(await choices.allTextContents(),['沿用游戏','女性及中性','仅女性','男性及中性','全部'])

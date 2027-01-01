@@ -3,6 +3,7 @@ import type {PreferenceStore} from './preferences'
 import {defaults,limits} from './preferences'
 import {currentPassage} from './passage'
 import {firstLine} from './reading'
+import {readingTrip} from './reading-trip'
 import type {ReadingCue} from './reading-cue'
 import {material} from './material'
 import css from './reader-tools.css?inline'
@@ -32,6 +33,7 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
   const exit=action('退出沉浸','退出沉浸',()=>end(true))
   const stopCue=store.subscribe(['readingCue'],p=>cue.bind(p.readingCue,[status,book]))
   let active=false,blocked=false
+  const trip=readingTrip(passages,layer.slot,()=>blocked||covered()||!!root.querySelector('.anchor:not([inert]) #shortcuts'))
   let origin:HTMLButtonElement|undefined
   let sheet:Sheet|undefined
   let releaseBack:(()=>void)|undefined
@@ -158,9 +160,10 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
   }
   return {available,open,end,
     get active(){return active},
-    mask(value:boolean){blocked=value;tools.hidden=value},
-    leave(){start=undefined;closeStatus()},
+    mask(value:boolean){blocked=value;tools.hidden=value;trip.schedule()},
+    leave(){start=undefined;closeStatus();trip.leave()},
     refresh(page?:HTMLElement){
+      trip.refresh(page)
       if(!active)return
       if(!page?.hasAttribute('data-swn-reading') || page.querySelector('.error'))return end()
       if(!sheet && !blocked && !covered()){
@@ -168,6 +171,6 @@ export function immersion(host:StoneFree,{passages,rail,caption}:Region,store:Pr
         book.hidden=!history.available()
       }
     },
-    dispose(){end();stopCue();cue.bind(false,[status,book]);layer.dispose()}
+    dispose(){trip.leave();end();stopCue();cue.bind(false,[status,book]);layer.dispose()}
   }
 }

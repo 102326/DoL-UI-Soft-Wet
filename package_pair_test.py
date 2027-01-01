@@ -40,7 +40,13 @@ class PairTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, key):
                         package(root, 'SoftWetNext')
             boot.write_bytes(current)
-            for name, error in [('soft-wet-next.host.js', 'embedded Host'), ('Vue-LICENSE.txt', 'Vue-LICENSE'),
+            script = ui / 'soft-wet-next.js'
+            original = script.read_bytes()
+            script.write_bytes(original.replace(b'/*! lit\n', b'/*! broken\n', 1))
+            with self.assertRaisesRegex(ValueError, 'Lit license'):
+                package(root, 'SoftWetNext')
+            script.write_bytes(original)
+            for name, error in [('soft-wet-next.host.js', 'embedded Host'),
                                 ('ribbons/rain.webp', 'ribbons/rain'), ('README.md', 'README')]:
                 with self.subTest(member=name):
                     path = ui / name

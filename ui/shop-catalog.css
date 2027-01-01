@@ -259,6 +259,10 @@
       & > span.noDivider {min-width:26px}
       & .tooltip-anchor {color:var(--swn-text)}
     }
+    & > [data-swn-owned] {
+      margin:8px 0;color:var(--swn-secondary);font-size:.92em;overflow-wrap:anywhere;
+      & strong {color:var(--swn-accent);font-weight:600}
+    }
     & > .clothing-colours-div {
       margin:12px 0;padding:12px 0;border-block:1px solid var(--swn-border-subtle);
       box-sizing:border-box;max-width:100%;min-height:0;

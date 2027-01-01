@@ -1,5 +1,4 @@
-import {createApp,h,shallowRef} from 'vue'
-import WardrobeShelf from './WardrobeShelf.vue'
+import {mountShelf} from './shelf-view'
 import {knownParts,wardrobeParts} from './wardrobe-parts'
 import {labels,partName,removedPiece,swatch,wardrobeIndex,type Closet,type Piece} from './wardrobe-index'
 
@@ -103,7 +102,16 @@ function samePiece(a:Piece|undefined,b:Piece|undefined){
 
 export function wardrobeShelf(area:Area,tools:HTMLElement){
   const index=wardrobeIndex()
-  const snapshot=shallowRef<Shelf>()
+  let snapshot:Shelf|undefined
+  function update(next:Shelf){
+    snapshot=next
+    // A synchronous native redraw supersedes the pending state. Disabling
+    // the focused button between those two writes would lose its anchor.
+    if(!next.pending)return app?.update(next)
+    if(app)queueMicrotask(()=>{
+      if(snapshot===next && !original)app?.update(next)
+    })
+  }
   let targets:ReturnType<typeof active>
   let stopped=false,original=false
   let pending:Link|undefined
@@ -134,7 +142,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     strip??=wardrobeParts(area.body,area.parts)
     strip.refresh()
   }
-  let app:ReturnType<typeof createApp>|undefined
+  let app:ReturnType<typeof mountShelf>|undefined
   function unmark(keepList=false){
     for(const row of marked){
       row.removeAttribute('data-swn-listed')
@@ -148,7 +156,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     unmark()
     app?.unmount()
     app=undefined
-    snapshot.value=undefined
+    snapshot=undefined
     targets=undefined
     pending=undefined
     pane.remove()
@@ -157,7 +165,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
   function raw(){
     original=true
     more.open=true
-    // Keep search, comparison and pagination in the detached Vue instance.
+    // Keep search, comparison and pagination in the detached view.
     // The native panel starts at its action selector, never at a stale item.
     unmark()
     targets=undefined
@@ -174,7 +182,7 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     if(view && live)return {view,live}
   }
   function activate(id:number){
-    const old=snapshot.value
+    const old=snapshot
     if(!old || pending || old.pending || !targets || stopped || original || !pane.isConnected ||
       pane.closest(unavailable) || document.querySelector(':modal,#ui-overlay.open'))return
     const fresh=read()
@@ -197,19 +205,19 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
         return
       }
       pending=link
-      snapshot.value={...old,pending:true,notice:''}
+      update({...old,pending:true,notice:''})
       // Only dispatch the current native control. A category choice
       // never queues a follow-up equip, even if it redraws synchronously.
       link.click()
       if(stopped || original)return
       const records=changes.takeRecords()
       if(!link.isConnected || to || records.length)sync()
-      else if(snapshot.value)snapshot.value={...snapshot.value,notice:'等待清单更新，也可打开「整理与扩展」。'}
+      else if(snapshot)update({...snapshot,notice:'等待清单更新，也可打开「整理与扩展」。'})
     }finally{
       if(row && marked.has(row) && row.isConnected)row.dataset.swnListed=''
     }
   }
-  // Read only the colours of the rendered page, after Vue has patched the
+  // Read only the colours of the rendered page, after Lit has patched the
   // rack. Resolve every native style before changing any of the copies.
   function tint(){
     if(!targets || !pane.isConnected)return
@@ -238,18 +246,18 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     if(!found){
       // A list may be briefly empty between render batches. Keep the old
       // image inert until the next mutation, never retry an action.
-      if(snapshot.value && !area.list.childElementCount && area.list.isConnected && !area.list.matches(foreign)){
-        snapshot.value={...snapshot.value,pending:true,notice:'正在更新清单…'}
+      if(snapshot && !area.list.childElementCount && area.list.isConnected && !area.list.matches(foreign)){
+        update({...snapshot,pending:true,notice:'正在更新清单…'})
         return
       }
       hide()
       return
     }
     const {live,view}=found
-    if(pending?.isConnected && snapshot.value && snapshot.value.slot===view.slot &&
-       samePiece(snapshot.value.worn,view.worn) && [...live.matches.values(),...live.groups.values()].includes(pending))return
+    if(pending?.isConnected && snapshot && snapshot.slot===view.slot &&
+       samePiece(snapshot.worn,view.worn) && [...live.matches.values(),...live.groups.values()].includes(pending))return
     pending=undefined
-    const fresh=removedPiece(snapshot.value,view)
+    const fresh=removedPiece(snapshot,view)
     if(fresh)recent.add(fresh)
     const ids=new Set(view.items.map(item=>item.id))
     for(const id of recent)if(!ids.has(id))recent.delete(id)
@@ -265,14 +273,13 @@ export function wardrobeShelf(area:Area,tools:HTMLElement){
     }
     if(!area.list.hasAttribute('data-swn-aux'))area.list.dataset.swnAux=''
     const icons=rowIcons(live.matches)
-    snapshot.value={...view,capacity:live.capacity,recent:new Set(recent),
+    update({...view,capacity:live.capacity,recent:new Set(recent),
       available:new Set(live.matches.keys()),icons,fromTop,parts:new Set(live.groups.keys()),
-      takeOff:live.matches.has(0),pending:false,notice}
+      takeOff:live.matches.has(0),pending:false,notice})
     if(!pane.isConnected || pane.nextElementSibling!==area.list)area.list.before(pane)
     if(!app){
       tools.insertBefore(more,tools.lastElementChild)
-      app=createApp({render:()=>h(WardrobeShelf,{view:snapshot.value!,activate,tint,original:raw})})
-      app.mount(pane)
+      app=mountShelf(pane,snapshot!,{activate,tint,original:raw})
     }
   }
   // Thalia replaces category links and rows, then resolves image sources

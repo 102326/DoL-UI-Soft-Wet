@@ -68,8 +68,8 @@ export async function inspectSheet(page:Page,theme:Theme,glass:boolean,choose:Ch
 }
 
 async function checkRail(page:Page,theme:Theme,size:number){
-  const launches=await paint(page.locator('#sw-next-settings,#sf-choose'))
-  assert.equal(launches.length,2)
+  const launches=await paint(page.locator('#sw-next-settings,#sf-choose:visible'))
+  assert.equal(launches.length,await page.locator('#sw-next-settings[data-sf-sole-interface]').count()?1:2)
   const buttons=await paint(page.locator('#startCaption button'))
   assert.equal(buttons.length,4)
   for(const n of [...launches,...buttons]){
@@ -81,7 +81,7 @@ async function checkRail(page:Page,theme:Theme,size:number){
   assert.ok(buttons[1]!.y>=buttons[0]!.y+buttons[0]!.height+4)
   assert.ok(buttons[2]!.x>=buttons[1]!.x+buttons[1]!.width+4)
   assert.ok(buttons[3]!.y>=buttons[2]!.y+buttons[2]!.height+4)
-  assert.equal(launches[1]!.x,buttons[0]!.x)
+  for(const n of launches)assert.equal(n.x,buttons[0]!.x)
 }
 
 async function inspectTitle(page:Page,choose:Choose,theme:Theme,size:number,normal:string,selected:string,pointer:boolean){

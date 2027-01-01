@@ -60,12 +60,13 @@ const assets=readdirSync(root).filter(n=>/\.(js|css|json)$/.test(n)).sort()
 const bootHash=hash(Buffer.from(assets.map(n=>hash(readFileSync(resolve(root,n)))+'  '+n+'\n').join('')))
 assert.equal(bootHash,'65b501f1a6771fb9697978aa967c55f4f381c96246cda6048e008490f71d8fbf','Thalia sidecars missing or changed')
 const folder=resolve(import.meta.dirname,'dist/mods')
-const scenarios=['--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
+const scenarios=['--catalog','--owned','--page-find','--layout','--extensions','--reading','--clothes','--round','--round-plan','--jumps','--shortcuts','--weather','--layers','--immersive','--overlays','--saves','--sessions','--appearance','--wardrobe','--slot-cards','--market',
   '--visual','--visual-play','--visual-journey','--visual-rooms','--visual-progress','--visual-glass','--visual-partners','--stability','--retention','--retention-control',
   '--retention-stock','--retention-solo','--venues',
   '--modhub','--modhub-after-ui','--modhub-import','--maple','--avatars','--cheats','--deadwood','--ecology','--compat-matrix','--compat-first','--host-order','--native-partners','--upgrade','--rollback']
 const withSocialFix=process.argv.includes('--with-social-fix')
-const selected=process.argv.slice(2).filter(a=>a!=='--isolated-adult-test'&&a!=='--with-social-fix')
+const baseline300=process.argv.includes('--baseline-300')
+const selected=process.argv.slice(2).filter(a=>a!=='--baseline-300'&&a!=='--isolated-adult-test'&&a!=='--with-social-fix')
 for(const option of selected)assert.ok(scenarios.includes(option),'Unknown Loader scenario '+option)
 assert.ok(selected.length<=1,'Choose a single Loader scenario')
 const scenario=selected[0]?.slice(2)??'start'
@@ -90,7 +91,9 @@ const ecologyTest=scenario==='ecology'
 const stabilityTest=scenario==='stability'
 const bundledRetention=scenario==='retention-stock'||scenario==='retention-solo'
 const retentionTest=scenario==='retention'||scenario==='retention-control'
-assert.ok(!withSocialFix||bundledRetention||retentionTest||stabilityTest,'Use --with-social-fix only with a retention or stability scenario')
+const pageFindTest=scenario==='page-find'
+assert.ok(!pageFindTest||withSocialFix,'Chinese page search requires --with-social-fix')
+assert.ok(!withSocialFix||bundledRetention||retentionTest||stabilityTest||pageFindTest||scenario==='jumps','Unexpected social patch scenario')
 const patchIds=withSocialFix?[socialFix.name]:[]
 const profile=withSocialFix?'patched':bundledRetention?'bundled':'mixed'
 const playAppearance=scenario==='visual-play'
@@ -111,7 +114,10 @@ const stable21=['2.1.0','d9fb8e22b17c5cd3d4a96ecdbab3749036959f3a56fd643ccebb83b
   'fc37ce04c2d37dc145c08b5d5c1bb480e922a761425341c0d8235343a2475879'] as const
 const stable22=['2.2.0','9a4d245afbb7068fcd75c3a048ef8170e501b37f5cfec3cb67a228d1ddccfe2e',
   'dfbac741add282135967c5eda820fdbf8a7c15c9bfcc59f4a83af54116a2b79d'] as const
-const stable2=[stable20,stable21,stable22] as const
+const stable30=['3.0.0','06eb474f0e1dda7f74a20909fe42c35c73879d8d054dd47af6cfe39f0463bb45',
+  '5ee21c69d87a7ce0d5d6a4975982f212f250c2c49314754879e7386503f830a9'] as const
+const host30='2f9053301dc2249a0d86570fc1509fd2d93b28cb374f90a2e35e02881dc4efa5'
+const paired=[stable20,stable21,stable22,stable30] as const
 const names=[ui]
 const files=new Map<string,string>()
 function packages(dir:string,ids:string[]){
@@ -128,7 +134,15 @@ function packages(dir:string,ids:string[]){
   })
 }
 const expected=packages(folder,[framework,ui])
-const embeddedVersion=expected[0]!.version
+const embeddedVersion=baseline300?'0.1.11':expected[0]!.version
+if(baseline300){
+  assert.equal(scenario,'stability')
+  const archive=resolve(folder,ui+'-'+stable30[0]+'.mod.zip')
+  assert.equal(hash(readFileSync(archive)),stable30[1])
+  files.set(ui,archive)
+  expected[1]={name:ui,version:stable30[0],zip:stable30[1],scripts:[
+    {file:'soft-wet-next.host.js',sha256:host30},{file:'soft-wet-next.js',sha256:stable30[2]}]}
+}
 if(scenario==='host-order'){
   const archive=process.env.DOL_NEXT_PREVIOUS_HOST
   assert.ok(archive,'Set DOL_NEXT_PREVIOUS_HOST to the standalone framework shipped with 2.2.0')
@@ -173,7 +187,7 @@ for(const name of [...patchIds,...(hubTest||visualTest?[hub]:[]),...(importTest|
   partnerInputs.push({name,...pin})
 }
 const browser=await chromium.launch({channel:'chrome'})
-const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:bundledRetention||weatherTest||scenario==='host-order'||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
+const context=await browser.newContext({viewport:{width:1280,height:800},serviceWorkers:'block',hasTouch:scenario==='catalog'||scenario==='owned'||pageFindTest||bundledRetention||weatherTest||scenario==='host-order'||scenario==='appearance'||scenario==='shortcuts'||scenario==='immersive'||scenario==='jumps'||scenario==='round-plan'||scenario==='market'||scenario==='slot-cards'||scenario==='wardrobe'||sessionTest||hubTest||clothingTest||roundTest||overlayTest||saveTest||layoutTest})
 let p=await context.newPage()
 context.setDefaultTimeout(8000)
 context.setDefaultNavigationTimeout(45000)
@@ -226,7 +240,7 @@ async function install(ids:string[]){
   await manager.locator('#MyConfig_field_AddMod_b').click()
   for(const name of ids)await removeList.locator('option[value="'+name+'"]').waitFor({state:'attached'})
 }
-async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start',product=expected[1]!){
+async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'native',at='#passage-start',product=expected[1]!,hiddenGrip=false){
   const previousWarnings=inactive
   const previousCheck=ceCompatible
   if(reload)await p.reload({waitUntil:'domcontentloaded'})
@@ -271,10 +285,10 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   }
   const provider=ids.includes(framework)||ids.includes(ui)
   const noHost=owned.some(name=>!compat.includes(name)) && !provider
-  // All pinned pre-3.0 products embed 0.1.7. The first provider to
+  // The pinned 3.0.0 embeds 0.1.11; earlier upgrade fixtures embed 0.1.7. The first provider to
   // load owns the Host, independently of the selected interface.
   const firstProvider=ids.find(id=>id===framework||id===ui)
-  const hostVersion=firstProvider===ui?(product===expected[1]?embeddedVersion:'0.1.7'):expected[0]!.version
+  const hostVersion=firstProvider===ui?(product===expected[1]?embeddedVersion:product.zip===stable30[1]?'0.1.11':'0.1.7'):expected[0]!.version
   assert.equal(result.host,firstProvider?hostVersion:undefined)
   const lateProvider=scenario==='host-order' && firstProvider===ui && ids.includes(framework)
   assert.equal(inactive-previousWarnings,Number(noHost || lateProvider))
@@ -287,13 +301,13 @@ async function start(ids:string[],reload=true,primary=ids.includes(ui)?ui:'nativ
   assert.equal(await p.locator('#sf-travel-notes').count(),ids.includes(notes)&&provider?1:0)
   assert.equal(await p.locator('#sw-weather-settings').count(),0)
   assert.equal(await opener.count(),active?1:0)
-  assert.equal(await grip.count(),active?1:0)
+  assert.equal(await grip.count(),active&&!hiddenGrip?1:0)
   assert.equal(await p.locator('[data-sw-next]').count(),active?2:0)
   assert.equal(await p.locator('#sf-choose').count(),Number((ids.includes(ui)&&!lateProvider)||ids.includes(reader)))
   const targets=['ModHub','maplebirch','NPC Avatars Mod','cheat extended','deadwood-reblooms']
   const enabled=compat.filter(id=>{
     const target=targets[adapters.findIndex(label=>id==='SoftWetCompat-'+label)]!
-    return active && (product===expected[1] || stable2.some(s=>product.zip===s[1])) &&
+    return active && (product===expected[1] || paired.some(s=>product.zip===s[1])) &&
       ids.includes(id) && (ids.includes(target)||result.native.some(value=>value.startsWith(target+'@')))
   })
   assert.deepEqual((await p.locator('style[data-swc-package]').evaluateAll(nodes=>
@@ -541,6 +555,43 @@ async function extensions(){
 
   await install([ui,notes])
   await start([ui,notes])
+  const preference='stone-free.next.interface'
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),preference),null)
+  const picker=p.locator('#sf-choose')
+  const toolsTab=modal.getByRole('button',{name:'快捷工具'})
+  const showGrip=modal.getByRole('switch',{name:'显示贴边工具柄'})
+  const saveSettings=modal.getByRole('button',{name:'保存',exact:true})
+  assert.ok(await picker.isHidden())
+  await opener.click()
+  await toolsTab.click()
+  assert.equal(await modal.locator('details[open]').count(),0)
+  await showGrip.uncheck()
+  await saveSettings.click()
+  await modal.waitFor({state:'hidden'})
+  await grip.waitFor({state:'hidden'})
+  await opener.click()
+  const about=modal.getByRole('button',{name:'版本与兼容'})
+  await about.click()
+  await modal.getByRole('button',{name:'在侧栏显示「选择主界面」'}).click()
+  await p.keyboard.press('Escape')
+  assert.ok(await about.evaluate(n=>n.matches(':focus')))
+  await p.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  assert.ok(await opener.evaluate(n=>n.matches(':focus')))
+  assert.ok(await picker.isVisible())
+  await select('native')
+  await start([ui,notes],true,'native')
+  assert.ok(await picker.isVisible())
+  await select(ui)
+  await start([ui,notes],true,ui,'#passage-start',expected[1]!,true)
+  assert.ok(await picker.isHidden())
+  await opener.click()
+  await toolsTab.click()
+  await showGrip.check()
+  await saveSettings.click()
+  await modal.waitFor({state:'hidden'})
+  await grip.waitFor()
+  check('Sole UI with hidden grip: reveal in version report, native reload, reselect Next, recover grip')
   await open(1,'#8fc9fc')
   await back()
   await manage()
@@ -613,11 +664,18 @@ async function extensions(){
   await p.setViewportSize({width:1280,height:800})
   await title(both,ui)
 
+  // Check the explicit selection first, then restore this test's initially
+  // absent key so the original first-install scenario still has no preference.
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),preference),ui)
+  await p.evaluate(k=>localStorage.removeItem(k),preference)
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),preference),null)
   await install([reader])
   await start(all,true,'native')
+  assert.ok(await p.locator('#sf-choose').isVisible())
   await select(reader)
   assert.equal(await p.locator('[data-sf-paper],[data-sw-next]').count(),0)
   await start(all,true,reader)
+  assert.ok(await p.locator('#sf-choose').isVisible())
   const wide=p.locator('#sf-reader-mode')
   await wide.click()
   assert.equal(await p.locator('#passages').getAttribute('data-sf-paper'),'wide')
@@ -669,7 +727,7 @@ async function upgrade(){
   assert.ok(previous,'Set DOL_NEXT_UPGRADE_FROM to a pinned single ZIP')
   const digest=hash(readFileSync(previous))
   const records=[
-    ...stable2,
+    ...paired,
     ['1.0.0','46afb33f89ec7c23d9ea3a550822a1c9e9fcc8274f722c038ebfd94edb374c58',
       '6a1dc09e6458158d1fc7efa0133b386baa4b4546023ab115d5ee6039bbc0295e'],
     ['0.0.27','88d62858e4fcdddd80014951991a6dfa540fdf3fbab9cf8c09297add3f2deccc',
@@ -679,9 +737,9 @@ async function upgrade(){
   ] as const
   const saved=records.find(row=>row[1]===digest)
   assert.ok(saved,'Unknown baseline ZIP')
-  const v2=stable2.some(s=>s===saved)
+  const separateAdapters=paired.some(s=>s===saved)
   const old={name:ui,version:saved[0],zip:digest,scripts:[
-    {file:'soft-wet-next.host.js',sha256:v2||saved[0]==='1.0.0'?
+    {file:'soft-wet-next.host.js',sha256:saved===stable30?host30:separateAdapters||saved[0]==='1.0.0'?
       'de48deed83573de763d29471cacd59c69bb604a8ee60296af49688797aed5402':'ec21bc15869e2b2092520d45533e8402014d2b2f711b91994f5894baed4f5d09'},
     {file:'soft-wet-next.js',sha256:saved[2]}]}
   const target=expected[1]!
@@ -689,9 +747,9 @@ async function upgrade(){
   // All 2.x builds support the same five adapters. Exercise solo upgrades
   // and a mixed round trip that replaces only the main ZIP. The 1.0 route
   // still checks withdrawal before returning to built-in integrations.
-  const retained=v2?(rollbackTest?[hub,npc,ce,...compat]:[]):rollbackTest?[hub,npc,ce]:[hub,...compat]
-  const extras=rollbackTest&&!v2?[...compat]:[]
-  if(rollbackTest&&!v2)assert.equal(saved[0],'1.0.0')
+  const retained=separateAdapters?(rollbackTest?[hub,npc,ce,...compat]:[]):rollbackTest?[hub,npc,ce]:[hub,...compat]
+  const extras=rollbackTest&&!separateAdapters?[...compat]:[]
+  if(rollbackTest&&!separateAdapters)assert.equal(saved[0],'1.0.0')
   const inventory=()=>removeList.locator('option').evaluateAll(nodes=>nodes.map(n=>(n as HTMLOptionElement).value))
   let prefs:string|undefined,step=0
   for(const next of [old,target,old,target]){
@@ -705,7 +763,7 @@ async function upgrade(){
       files.set(ui,incoming)
     }else{
       await manage()
-      if(rollbackTest && !v2 && next===old){
+      if(rollbackTest && !separateAdapters && next===old){
         for(const name of [...extras].reverse())await remove(name)
         assert.deepEqual(await inventory(),[...retained,ui])
         check('Removed five adapters before switching to 1.0. All target Mods still installed')
@@ -718,7 +776,13 @@ async function upgrade(){
       assert.deepEqual(await inventory(),order)
     }
     await start(order,true,ui,'#passage-start',next)
-    if(v2)await assertWeatherOff(p)
+    if(saved===stable30){
+      assert.deepEqual(await p.evaluate(async()=>[
+        Reflect.get(window,'SugarCube').Save.slots.count(),(await Reflect.get(window,'idb').getSaveDetails()).length,
+        document.querySelectorAll('dialog[open],[data-swn-shade],#passages[inert]').length
+      ]),[0,0,0],'No unrelated slot or surviving overlay across reload')
+    }
+    if(separateAdapters)await assertWeatherOff(p)
     else if(rollbackTest){
       if(step===1){
         await weatherSettings(p,'静态',45)
@@ -749,8 +813,8 @@ async function upgrade(){
       document.querySelector('#passage-start > #passage-content')!).fontSize)-19.2)<.01)
     await opener.click()
     assert.equal(await modal.getByRole('slider',{name:'正文字号'}).inputValue(),'120')
-    if(v2)assert.equal(await modal.getByRole('button',{name:'查找设置'}).count(),Number(next.zip!==stable20[1]))
-    if((v2||saved[0]==='1.0.0') && step>0){
+    if(separateAdapters)assert.equal(await modal.getByRole('button',{name:'查找设置'}).count(),Number(next.zip!==stable20[1]))
+    if((separateAdapters||saved[0]==='1.0.0') && step>0){
       if(saved===stable22){
         await modal.getByRole('button',{name:'界面外观',exact:true}).click()
         const light=modal.getByRole('radio',{name:'轻动态',exact:true})
@@ -766,10 +830,14 @@ async function upgrade(){
         }
       }
       await modal.getByRole('button',{name:'快捷工具'}).click()
+      for(const group of ['页面增强','手势与停靠']){
+        const summary=modal.locator('summary').filter({hasText:group})
+        if(await summary.count())await summary.click()
+      }
       const compact=modal.getByRole('switch',{name:'侧栏紧凑状态条'})
       if(step===1)await compact.check()
       if(step===2){
-        if(v2)assert.ok(await compact.isChecked())
+        if(separateAdapters)assert.ok(await compact.isChecked())
         else assert.equal(await compact.count(),0)
         await modal.getByRole('switch',{name:'向内轻扫开合'}).uncheck()
       }
@@ -968,11 +1036,22 @@ try{
   }
   else if(scenario==='immersive'){
     await singleAt120()
-    await bedroom(p)
+    const {checkReadingTrip}=await import('./review/layout/immersion.mts')
+    await checkReadingTrip(p,check)
     await checkLiveImmersion(p,check)
   }
+  else if(pageFindTest){
+    const all=[...patchIds,ui]
+    await install(all)
+    await start(all)
+    const {checkPageFind}=await import('./review/layout/page-find.mts')
+    await checkPageFind(p,check)
+  }
   else if(scenario==='jumps'){
-    await singleAt120()
+    const all=[...patchIds,ui]
+    await install(all)
+    await start(all)
+    await largeText()
     await bedroom(p)
     await checkJumps(p,check)
   }
@@ -980,6 +1059,18 @@ try{
     await singleAt120()
     await bedroom(p)
     await checkRoundPlan(p,check)
+  }
+  else if(scenario==='catalog'){
+    await install(names)
+    await start(names)
+    await bedroom(p)
+    await checkCatalog(p,check)
+  }
+  else if(scenario==='owned'){
+    await install(names)
+    await start(names)
+    const {checkOwned}=await import('./review/layout/shop-owned.mts')
+    await checkOwned(p,check)
   }
   else if(scenario==='market'){
     await install(names)

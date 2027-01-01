@@ -203,14 +203,14 @@ export async function checkRoomAppearance(p:Page,record:(msg:string)=>void,fixed
   await bedroom(p)
   await wait(p)
   record('Custom start · native settings tabs and return to Basic')
-  const navigationItems=p.locator('#overlayButtons button,#CE_Toggle > button,#sw-next-settings,#sf-choose')
+  const navigationItems=p.locator('#overlayButtons button,#CE_Toggle > button,#sw-next-settings,#sf-choose:visible')
   const entries=await paint(navigationItems)
-  assert.equal(entries.length,13)
+  assert.equal(entries.length,await p.locator('#sw-next-settings[data-sf-sole-interface]').count()?12:13)
   for(const [i,s] of entries.entries()){
     navigation(s,16)
     await hit(navigationItems.nth(i))
   }
-  record('Bedroom · 13 navigation entries including both cheat entries, ModHub, Next and the host, all centre hits')
+  record('Bedroom · '+entries.length+' visible navigation entries, all centre hits')
   for(const [index,theme] of themes.entries()){
     const compact=!fixedTablet&&index!==0
     await view(compact)

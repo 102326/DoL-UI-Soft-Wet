@@ -140,8 +140,8 @@ const digest=createHash('sha256').update(readFileSync(resolve(dir,archive))).dig
 assert.ok(readFileSync(resolve(dir,'SHA256SUMS.txt'),'utf8').split('\n').includes(digest+'  '+archive))
 assert.deepEqual(boot.scriptFileList,['soft-wet-next.host.js','soft-wet-next.js'])
 assert.deepEqual(boot.imgFileList,[])
-assert.deepEqual(boot.additionFile,['README.md','Vue-LICENSE.txt',...Object.keys(labels).map(name=>'ribbons/'+name+'.webp')])
-const assets=Object.fromEntries(boot.additionFile.slice(2).map((name:string)=>{
+assert.deepEqual(boot.additionFile,['README.md',...Object.keys(labels).map(name=>'ribbons/'+name+'.webp')])
+const assets=Object.fromEntries(boot.additionFile.filter((name:string)=>name.startsWith('ribbons/')).map((name:string)=>{
   const bytes=readFileSync(resolve(root,name))
   assert.deepEqual(bytes,readFileSync(resolve(import.meta.dirname,name)))
   return [name,bytes.toString('base64')]

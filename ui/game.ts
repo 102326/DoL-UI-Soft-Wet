@@ -142,13 +142,19 @@ function attach(host:StoneFree, opener:HTMLButtonElement, nodes:Region, publish:
     const climate=weatherPanel(host,nodes,store,root,view.watchSky)
     undo.push(climate.dispose)
     const settings=mountSettings(host.createDialog,opener,store,{root,fonts,returnTarget,weather:climate.preview,
-      report:()=>feedback(passages,store.read(),__NEXT_BUILD__,host.version,climate.preview.legacy),
+      report:()=>({
+        ...feedback(passages,store.read(),__NEXT_BUILD__,host.version,climate.preview.legacy),
+        revealPicker:opener.matches('[data-sf-sole-interface]:not([data-swn-revealed])')?()=>{
+          opener.toggleAttribute('data-swn-revealed',true)
+          return !!rail.querySelector<HTMLElement>('#sf-choose')?.getClientRects().length
+        }:undefined
+      }),
       reading(panel){
       const page=currentPassage(passages)
       if(page && page.getClientRects().length && !page.hasAttribute('data-swn-trial'))
         return readingPreview(page,panel)
     }})
-    undo.push(settings)
+    undo.push(settings,()=>opener.removeAttribute('data-swn-revealed'))
     let overlays:ReturnType<typeof nativeOverlays>|undefined
     let ready=false
     let covered=false

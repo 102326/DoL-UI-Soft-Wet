@@ -35,7 +35,7 @@ export function historySearch(book:ReturnType<typeof readingHistory>,wrapper:HTM
   const [prev,next]=bar.querySelectorAll('button')
   const footer=wrapper.querySelector('footer')!
   let release:(()=>void)|undefined
-  let original:DocumentFragment|undefined,top=0,footerHidden=false
+  let original:DocumentFragment|undefined,top=0,footerHidden:HTMLElement['hidden']=false
   let texts:string[]=[],hits:number[]=[],index=0,term=''
   function restore(){
     if(!original)return

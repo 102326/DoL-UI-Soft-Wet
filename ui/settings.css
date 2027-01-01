@@ -201,6 +201,8 @@ dialog.settings {
       &:disabled {opacity:.58}
     }
   }
+  & .tools-view {display:contents}
+  & .tools-view summary {cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0;font-weight:600;color:var(--swn-accent)}
   & .module-options legend {font-weight:600;color:var(--swn-accent);padding-bottom:6px}
   & .hint {max-width:31em;font-size:14px;line-height:1.7;margin-top:12px;color:var(--swn-muted)}
   & footer {

@@ -192,6 +192,7 @@ export async function checkCompactStats(p:Page){
   await dialog.getByRole('slider',{name:'正文字号'}).fill('150')
   await dialog.getByRole('slider',{name:'按钮大小'}).fill('140')
   await dialog.getByRole('button',{name:'快捷工具'}).click()
+  await dialog.getByText('页面增强',{exact:true}).click()
   await dialog.getByRole('switch',{name:'侧栏紧凑状态条'}).check()
   await dialog.getByRole('button',{name:'保存',exact:true}).click()
   await dialog.waitFor({state:'hidden'})
@@ -202,7 +203,7 @@ export async function checkCompactStats(p:Page){
   assert.equal(compact.display,'grid')
   assert.ok(compact.height<before.height,JSON.stringify([before.height,compact.height]))
   console.log('Stat meters before and after',before.height,compact.height)
-  for(const [width,height] of [[390,700],[320,505],[844,390]] as const){
+  for(const [width,height] of [[390,700],[320,505],[360,720],[402,826],[412,850],[844,390]] as const){
     await p.setViewportSize({width,height})
     await show()
     if(width===390){
@@ -228,7 +229,7 @@ export async function checkCompactStats(p:Page){
     const current=await profile()
     assert.deepEqual(current.labels,before.labels)
     assert.equal(current.overflow,false)
-    const last=p.locator('#sf-choose')
+    const last=p.locator('#sw-next-settings,#sf-choose:visible').last()
     await last.scrollIntoViewIfNeeded()
     assert.ok(await last.evaluate(n=>{
       const r=n.getBoundingClientRect()

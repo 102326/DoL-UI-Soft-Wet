@@ -159,8 +159,21 @@ export async function venues(p:Page,log:Log,capture?:Capture){
       await p.waitForTimeout(500)
     }
   }
-  await view(360)
+  // These three extension buttons deliberately retain the author's 32px
+  // size. Check the actual hit target independently of our 44px controls.
   await go('Museum')
+  const carry=p.locator('button.deadwood-reblooms-carry-slot:visible')
+  for(const width of [320,360,390,402,412]){
+    await view(width)
+    assert.equal(await carry.count(),3)
+    log('Carry slots '+width+' enabled: '+await carry.evaluateAll(list=>list.map(n=>!n.matches(':disabled'))))
+    for(const slot of await carry.all()){
+      await aim(slot,32)
+      if(await slot.isEnabled())await slot.tap({trial:true})
+    }
+  }
+  log('Three carry buttons: centre hits (trial tap only if enabled) at 320/360/390/402/412')
+  await view(360)
   await press(to('Museum Look around'),'Museum Look around')
   const gallery=root.locator('details.journal:has(> .itemCollectible)')
   const cells=gallery.locator('.itemCollectible > .item')
@@ -437,6 +450,7 @@ export async function venues(p:Page,log:Log,capture?:Capture){
     await p.locator('#shortcuts').getByText('界面设置',{exact:true}).tap()
     const dialog=p.getByRole('dialog',{name:'界面设置'})
     await dialog.getByRole('button',{name:'快捷工具',exact:true}).tap()
+    await dialog.getByText('页面增强',{exact:true}).tap()
     const shop=dialog.getByRole('switch',{name:'商店',exact:true})
     assert.equal(await shop.isChecked(),!enabled)
     await shop.setChecked(enabled)

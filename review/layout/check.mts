@@ -203,7 +203,10 @@ try {
   assert.deepEqual(await rect('#ui-bar-body'),[0,40,280,760])
   assert.deepEqual(await rect('#storyCaptionDiv'),[0,192,280,759])
   assert.deepEqual(await rect('#storyCaptionContent'),[0,218,280,568])
-  assert.equal(await page.locator('#storyCaptionContent').evaluate(e=>e.scrollHeight),744)
+  // The sole interface retires one 44px launcher and its 6px margin.
+  assert.equal(await page.locator('#sf-choose').count(),1)
+  assert.ok(await page.locator('#sf-choose').isHidden())
+  assert.equal(await page.locator('#storyCaptionContent').evaluate(e=>e.scrollHeight),694)
   assert.deepEqual(await rect('#overlayButtons'),[5,610,270,241])
   assert.deepEqual(await rect('#sw-next-settings'),[13,857,254,44])
   assert.deepEqual((await rect('#passages')).slice(0,3),[352,32,864])
@@ -214,7 +217,7 @@ try {
   await page.keyboard.press('Escape')
   await settingClosed()
   assert.equal(await focus(),'sw-next-settings')
-  for(const [link,height,y] of [['#stop1',765,878],['#stop2',787,900],['#stop0',744,857]] as const) {
+  for(const [link,height,y] of [['#stop1',715,878],['#stop2',737,900],['#stop0',694,857]] as const) {
     await page.locator('a[href="'+link+'"]').click()
     await settle()
     assert.equal(await page.locator('#storyCaptionContent').evaluate(e=>e.scrollHeight),height)
